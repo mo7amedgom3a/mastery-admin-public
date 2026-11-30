@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Alert } from "@/components/ui/kit";
 import { putProductReadme, studioKeys, studioQueries } from "@/lib/api";
@@ -35,8 +35,9 @@ const TEMPLATE = `## المقدمة
 `;
 
 /**
- * Markdown README of the product (replaces the HTML "about" sections). Text edits stream to the live
- * preview through `onChange`; "Save" writes `b2c.product_readme`, which the storefront reads.
+ * Markdown README of the product (replaces the HTML "about" sections). The text is owned by the studio page
+ * (`value`/`onChange`), which mirrors it to and from the block editor and streams it to the live preview;
+ * "Save" writes `b2c.product_readme`, which the storefront reads.
  *
  * A live diploma's README is its whole `/live/{slug}` page: it also gets the card elements (levels, training,
  * outcomes…): an insert bar adds one at the cursor, and each element in the text opens in a form editor.
@@ -44,31 +45,37 @@ const TEMPLATE = `## المقدمة
 export function ReadmePanel({
   productRef,
   editable,
+  value: current,
   onChange,
   kind,
+  notice,
 }: {
   productRef: string;
   editable: boolean;
+  /** The README being edited; null until the page has loaded it (the saved README is shown meanwhile). */
+  value: string | null;
+  /** Called on every edit made here. */
   onChange: (markdown: string) => void;
+  /** Shown above the text (the page uses it for the editor ⇄ README sync state). */
+  notice?: ReactNode;
   /** Product type; `live_diploma` turns on the card elements. */
   kind?: string | null;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery(studioQueries.readme(productRef));
-  const [text, setText] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
   const saved = query.data?.markdown ?? "";
-  const value = text ?? saved;
+  const value = current ?? saved;
   const live = kind === "live_diploma";
   const textarea = useRef<HTMLTextAreaElement>(null);
   const elements = useMemo(() => (live ? findElements(value) : []), [live, value]);
   const [editing, setEditing] = useState<FoundElement | null>(null);
 
   const update = (next: string) => {
-    setText(next);
+    onChange(next);
     setState("idle");
   };
 
@@ -82,17 +89,14 @@ export function ReadmePanel({
     update([before, template, after].filter(Boolean).join("\n\n") + "\n");
   };
 
-  useEffect(() => {
-    if (query.data) onChange(text ?? query.data.markdown);
-  }, [query.data, text, onChange]);
-
   const save = async () => {
     setState("saving");
     setError(null);
     try {
       const result = await putProductReadme(productRef, value);
       queryClient.setQueryData(studioKeys.readme(productRef), result);
-      setText(null);
+      // The server sanitises the markdown; keep the text identical to what was stored.
+      if (result.markdown !== value) onChange(result.markdown);
       setState("saved");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -106,6 +110,7 @@ export function ReadmePanel({
   const dirty = value !== saved;
   return (
     <div style={{ display: "grid", gap: "var(--space-3)" }}>
+      {notice}
       {query.data?.source === "sections" ? (
         <Alert kind="info" title={t("مُولَّد من الأقسام القديمة", "Generated from the legacy sections")}>
           {t("لم يُحفظ README بعد؛ احفظه ليصبح مصدر محتوى الصفحة.", "No README is saved yet; save it to make it the page's content source.")}
@@ -213,7 +218,7 @@ export function ReadmePanel({
               {state === "saving" ? t("جارٍ الحفظ…", "Saving…") : t("حفظ README", "Save README")}
             </button>
             {!value ? (
-              <button type="button" className="ma-btn" onClick={() => setText(TEMPLATE)}>
+              <button type="button" className="ma-btn" onClick={() => update(TEMPLATE)}>
                 {t("ابدأ بقالب", "Start from a template")}
               </button>
             ) : null}
