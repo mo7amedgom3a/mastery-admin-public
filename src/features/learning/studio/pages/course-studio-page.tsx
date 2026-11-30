@@ -35,6 +35,12 @@ import { markdownToStudioBlocks } from "@/features/learning/studio/editor/readme
 import type { StudioEditor as Editor, StudioPartialBlock } from "@/features/learning/studio/editor/schema";
 import { useDraftSaver, type SaveState } from "@/features/learning/studio/hooks/use-draft-saver";
 import { documentProblem, emptyMeta, outlineOf, toDocument } from "@/features/learning/studio/model/document";
+import {
+  hasNonMarkdownBlocks,
+  mergeNonMarkdownBlocks,
+  sameMarkdown,
+  studioBlocksToMarkdown,
+} from "@/features/learning/studio/model/markdown";
 import { AssetLibrary, AssetPickerDialog } from "@/features/learning/studio/panels/asset-library";
 import { MetaPanel, type MetaPanelCurrent } from "@/features/learning/studio/panels/meta-panel";
 import { VersionsPanel } from "@/features/learning/studio/panels/versions-panel";
@@ -73,6 +79,12 @@ function kindWords(productType: string | null | undefined, t: (ar: string, en: s
 
 type StudioSubPage = "editor" | "readme" | "package" | "bundle" | "curriculum" | "details" | "assets" | "history";
 type Picker = { kind?: "image" | "video" | "file"; resolve: (asset: StudioAsset | null) => void };
+/**
+ * Editor ⇄ README sync: `pending` until the README is loaded, `conflict` while the two hold different pages and
+ * the admin hasn't picked one, `off` for a live diploma (its README holds card elements blocks can't express).
+ */
+type SyncState = "pending" | "on" | "conflict" | "off";
+const SYNC_DELAY_MS = 350;
 
 const SAVE_LABEL: Record<SaveState, [string, string]> = {
   saved: ["تم الحفظ", "Saved"],
@@ -110,10 +122,23 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const [picker, setPicker] = useState<Picker | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
-  const [readmeText, setReadmeText] = useState<string | null>(null);
+  const [readmeText, setReadmeTextState] = useState<string | null>(null);
+  /** Latest README text, for timers and the publish mutation (state in their closures may be stale). */
+  const readmeRef = useRef<string | null>(null);
+  const setReadmeText = useCallback((next: string | null) => {
+    readmeRef.current = next;
+    setReadmeTextState(next);
+  }, []);
+  const [sync, setSync] = useState<SyncState>(initial.product_type === "live_diploma" ? "off" : "pending");
   const [published, setPublished] = useState<StudioPublishResult | null>(null);
   const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  const blocksRef = useRef<unknown[]>(initialBlocks);
+  blocksRef.current = blocks;
+  const metaRef = useRef(meta);
+  metaRef.current = meta;
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
 
   const handleApplyReadmeBlocks = (newBlocks: StudioPartialBlock[], mode: "replace" | "append") => {
     if (!editorRef.current) return;
@@ -157,9 +182,10 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const { reset } = saver;
   useEffect(() => reset(initial.draft_revision), [reset, initial.draft_revision]);
 
-  // The product README is the page's source of truth. When the studio opens a resource whose draft has no
-  // content yet, the README is parsed into blocks and rendered in the editor directly — no copy/paste
-  // through the README tab. A draft with blocks always wins, so studio edits are never overwritten.
+  // The block editor and the README tab edit one page: every edit in one is mirrored into the other. On open
+  // they are reconciled once: an empty draft is built from the README (seed only: opening a page never writes a
+  // draft); a README that was only generated (never saved) follows the draft; when both were authored and differ,
+  // the admin picks which one to keep (`conflict`).
   const readmeQuery = useQuery(studioQueries.readme(productRef));
   const readmeImport = useRef(false);
   const userEdited = useRef(false);
@@ -167,24 +193,38 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const pendingImport = useRef(false);
   const [importedFromReadme, setImportedFromReadme] = useState(false);
   useEffect(() => {
-    if (readmeImport.current || readmeQuery.isLoading || readmeQuery.isError) return;
+    if (readmeImport.current || readmeQuery.isLoading) return;
     readmeImport.current = true;
-    // A draft with content wins, and so does anything typed while the README was loading. An empty draft
-    // means nothing was authored yet, so the README is the right starting point.
-    if (initialBlocks.length > 0 || userEdited.current) return;
+    if (readmeQuery.isError) {
+      setSync("off");
+      return;
+    }
+    const markdown = readmeQuery.data?.markdown ?? "";
+    setReadmeText(markdown);
     // A live diploma's README holds `:::` card elements the block editor can't represent; it stays markdown.
     if (initial.product_type === "live_diploma") return;
-    const markdown = readmeQuery.data?.markdown ?? "";
-    if (!markdown.trim()) return;
-    const imported = markdownToStudioBlocks(markdown);
-    if (imported.length === 0) return;
-    // Seed only: the draft is written when the admin edits or publishes, so merely opening a page
-    // never creates one.
-    pendingImport.current = true;
-    setBlocks(imported);
-    setSeed({ key: `${initial.draft_revision}-readme`, blocks: imported });
-    setImportedFromReadme(true);
-    // Runs once per opened studio: afterwards the draft is the source of truth.
+    const current = userEdited.current ? blocksRef.current : initialBlocks;
+    if (current.length === 0) {
+      const imported = markdown.trim() ? markdownToStudioBlocks(markdown) : [];
+      if (imported.length > 0) {
+        pendingImport.current = true;
+        setBlocks(imported);
+        setSeed({ key: `${initial.draft_revision}-readme`, blocks: imported });
+        setImportedFromReadme(true);
+      }
+      setSync("on");
+      return;
+    }
+    const fromBlocks = studioBlocksToMarkdown(current);
+    if (!markdown.trim() || readmeQuery.data?.source !== "readme") {
+      // Nothing authored in the README yet: it follows the draft (saved with "Save README" or on publish).
+      if (fromBlocks.trim()) setReadmeText(fromBlocks);
+      setSync("on");
+      return;
+    }
+    const fromReadme = studioBlocksToMarkdown(markdownToStudioBlocks(markdown));
+    setSync(sameMarkdown(fromBlocks, fromReadme) ? "on" : "conflict");
+    // Runs once per opened studio: afterwards the two are kept in sync by the edit handlers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readmeQuery.isLoading, readmeQuery.isError, readmeQuery.data]);
 
@@ -282,15 +322,77 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
     setMeta(next);
     edit(next, blocks);
   };
+  // Mirroring is debounced (typing stays cheap) and flushed before a tab switch or a publish.
+  const toReadme = useRef<{ timer?: number; blocks?: unknown[] }>({});
+  const toBlocks = useRef<{ timer?: number; markdown?: string }>({});
+  const flushToReadme = useCallback(() => {
+    window.clearTimeout(toReadme.current.timer);
+    const pending = toReadme.current.blocks;
+    toReadme.current = {};
+    if (pending && syncRef.current === "on") setReadmeText(studioBlocksToMarkdown(pending));
+  }, [setReadmeText]);
+
+  /** Replaces the page's blocks from outside the editor (README edits, conflict resolution). */
+  const replaceBlocks = (next: unknown[]) => {
+    userEdited.current = true;
+    pendingImport.current = false;
+    setBlocks(next);
+    blocksRef.current = next;
+    // A new key rebuilds the editor (if it is mounted) from the new blocks.
+    setSeed({ key: `${saver.revision.current}-sync-${Date.now()}`, blocks: next });
+    edit(metaRef.current, next);
+  };
+
+  const flushToBlocks = () => {
+    window.clearTimeout(toBlocks.current.timer);
+    const markdown = toBlocks.current.markdown;
+    toBlocks.current = {};
+    if (markdown === undefined || syncRef.current !== "on") return;
+    replaceBlocks(mergeNonMarkdownBlocks(blocksRef.current, markdownToStudioBlocks(markdown)));
+  };
+
   const onBlocks = useCallback(
     (next: unknown[]) => {
       userEdited.current = true;
       pendingImport.current = false;
       setBlocks(next);
       edit(meta, next);
+      if (syncRef.current !== "on") return;
+      window.clearTimeout(toReadme.current.timer);
+      toReadme.current = { blocks: next, timer: window.setTimeout(flushToReadme, SYNC_DELAY_MS) };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [meta, editable],
+    [meta, editable, flushToReadme],
+  );
+
+  /** An edit in the README tab: kept as typed, and mirrored into the editor's blocks. */
+  const onReadme = (next: string) => {
+    setReadmeText(next);
+    if (!editable || syncRef.current !== "on") return;
+    window.clearTimeout(toBlocks.current.timer);
+    toBlocks.current = { markdown: next, timer: window.setTimeout(flushToBlocks, SYNC_DELAY_MS) };
+  };
+
+  /** Settles a conflict by keeping one side and overwriting the other with it. */
+  const resolveSync = (keep: "readme" | "editor") => {
+    setSync("on");
+    syncRef.current = "on";
+    if (keep === "editor") setReadmeText(studioBlocksToMarkdown(blocksRef.current));
+    else replaceBlocks(mergeNonMarkdownBlocks(blocksRef.current, markdownToStudioBlocks(readmeRef.current ?? "")));
+  };
+
+  const switchTo = (next: StudioSubPage) => {
+    flushToReadme();
+    flushToBlocks();
+    setSubPage(next);
+  };
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(toReadme.current.timer);
+      window.clearTimeout(toBlocks.current.timer);
+    },
+    [],
   );
 
   /** Replaces the editor with a draft loaded from the server (restore, reload after a conflict). */
@@ -302,6 +404,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
     setStatus({ version: content.published_version_no ?? null, changed: content.has_unpublished_changes, seeded: content.seeded });
     pendingImport.current = false;
     saver.reset(content.draft_revision);
+    if (syncRef.current === "on") setReadmeText(studioBlocksToMarkdown(nextBlocks));
   };
 
   const pickAsset = useCallback(
@@ -312,12 +415,15 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const publish = useMutation({
     mutationFn: async (note: string) => {
       if (problem) throw new Error(problem);
+      flushToReadme();
+      flushToBlocks();
       // A draft seeded from the README (or a brand-new page) is not saved yet; persist it first.
-      if (saver.revision.current === 0 || pendingImport.current) saver.schedule(document);
+      if (saver.revision.current === 0 || pendingImport.current) saver.schedule(toDocument(metaRef.current, blocksRef.current));
       await saver.flush();
       // README edits not saved with "Save README" yet go out with the publish (a live diploma's page is its README).
-      if (readmeText != null && readmeQuery.data && readmeText !== readmeQuery.data.markdown) {
-        queryClient.setQueryData(studioKeys.readme(productRef), await putProductReadme(productRef, readmeText));
+      const readme = readmeRef.current;
+      if (readme != null && readmeQuery.data && (readme !== readmeQuery.data.markdown || readmeQuery.data.source !== "readme")) {
+        queryClient.setQueryData(studioKeys.readme(productRef), await putProductReadme(productRef, readme));
       }
       return publishStudio(productRef, { note: note.trim() || null, base_revision: saver.revision.current });
     },
@@ -451,6 +557,24 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
         </Alert>
       ) : null}
 
+      {sync === "conflict" && (subPage === "editor" || subPage === "readme") ? (
+        <Alert kind="warning" title={t("المحرر وREADME يحملان محتوى مختلفًا", "The editor and the README hold different content")}>
+          {t(
+            "حُفظ README ومسودة المحرر كلٌّ على حدة، فاختلف المحتوى بينهما. اختر النسخة التي تريد الاحتفاظ بها؛ ستُكتب في الأخرى ويبقيان متزامنين بعد ذلك. لن يتغير شيء على المتجر قبل الحفظ أو النشر.",
+            "The README and the editor draft were saved separately and no longer match. Pick the one to keep: it is written into the other, and the two stay in sync from then on. Nothing changes on the storefront until you save or publish.",
+          )}
+          {hasNonMarkdownBlocks(blocks)
+            ? ` ${t("البانر وبطاقات المدربين والمعارض تبقى في المحرر في الحالتين.", "Banners, trainer cards and galleries stay in the editor either way.")}`
+            : ""}
+          {editable ? (
+            <div className="ma-studio-actions">
+              <Button sm kind="primary" label={t("استخدام README", "Use the README")} onClick={() => resolveSync("readme")} />
+              <Button sm kind="secondary" label={t("استخدام محتوى المحرر", "Use the editor content")} onClick={() => resolveSync("editor")} />
+            </div>
+          ) : null}
+        </Alert>
+      ) : null}
+
       <div className="ma-pagetabs" role="tablist" aria-label={t("أقسام الاستوديو", "Studio sub-pages")} style={{ marginBlock: "var(--space-3)" }}>
         {(
           [
@@ -470,7 +594,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
             role="tab"
             aria-selected={subPage === id}
             className={cn("ma-pagetab", subPage === id && "is-active")}
-            onClick={() => setSubPage(id)}
+            onClick={() => switchTo(id)}
           >
             {t(ar, en)}
           </button>
@@ -523,7 +647,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
             <StudioEditor
               productRef={productRef}
               editorKey={seed.key}
-              initialBlocks={seed.blocks}
+              initialBlocks={blocks}
               dir={initial.locale_code.startsWith("ar") ? "rtl" : "ltr"}
               onChange={onBlocks}
               onReady={(editor) => {
@@ -546,7 +670,26 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
         <div className={cn("ma-studio", "ma-studio--workspace", !showPreview && "is-no-preview")}>
           <section className="ma-studio__canvas" style={{ overflowY: "auto", maxHeight: "calc(100vh - 170px)", padding: "var(--space-2) var(--space-3)" }}>
             <Card title={t("README المنتج (Markdown)", "Product README (Markdown)")}>
-              <ReadmePanel productRef={productRef} editable={editable} onChange={setReadmeText} kind={initial.product_type} />
+              <ReadmePanel
+                productRef={productRef}
+                editable={editable && sync !== "conflict"}
+                value={readmeText}
+                onChange={onReadme}
+                kind={initial.product_type}
+                notice={
+                  sync === "on" ? (
+                    <p className="ma-studio__hint" style={{ margin: 0 }}>
+                      {t(
+                        "متزامن مع المحرر: أي تعديل هنا يظهر في المحرر والعكس. يُحفظ README بزر «حفظ README» أو عند النشر.",
+                        "Synced with the editor: edits here show in the editor and vice versa. The README is saved with “Save README” or on publish.",
+                      )}
+                      {hasNonMarkdownBlocks(blocks)
+                        ? ` ${t("البانر وبطاقات المدربين والمعارض لا تُكتب في README وتبقى في المحرر.", "Banners, trainer cards and galleries are not written to the README; they stay in the editor.")}`
+                        : ""}
+                    </p>
+                  ) : null
+                }
+              />
             </Card>
           </section>
           {showPreview ? (
