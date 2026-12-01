@@ -50,6 +50,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   reports: ["admin:operations:read", "admin:analytics:read", "admin:marketing:read"],
   settings: "admin:operations:read",
   audit: ["admin:audit:read", "admin:operations:read"],
+  // Mastery admin MCP: your AI tokens and the /mcp/admin endpoint.
+  ai: "admin:ai:use",
   retention: "admin:retention:read",
   // Content indexing console (vector index behind smart search and the advisor).
   searchIndex: ["admin:catalog:read", "admin:catalog:write"],
@@ -88,6 +90,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "labs.assign": ["admin:labs:assign"],
   // AI authoring: MCP access tokens (a per-admin kill switch; tokens never exceed the admin).
   "labs.ai": ["admin:labs:ai"],
+  // AI access page (admin MCP tokens).
+  "ai.use": ["admin:ai:use"],
 };
 
 function scopesSatisfy(scopes: string[], needed: string | string[]): boolean {

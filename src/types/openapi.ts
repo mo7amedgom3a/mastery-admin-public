@@ -1043,6 +1043,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether /mcp/admin is enabled, its URL, and client configuration snippets */
+        get: operations["admin_ai_connection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your admin MCP tokens (secrets are never returned again) */
+        get: operations["admin_ai_tokens_list"];
+        put?: never;
+        /** Create an admin MCP token (scopes ⊆ yours; the secret is shown once) */
+        post: operations["admin_ai_tokens_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one of your admin MCP tokens (takes effect on the next request) */
+        delete: operations["admin_ai_tokens_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/products": {
         parameters: {
             query?: never;
@@ -2403,7 +2455,7 @@ export interface paths {
         put?: never;
         /**
          * Soft-delete products from the vector index
-         * @description Starts the RAG workflow that removes the products' vectors from S3 Vectors. Their manifest rows are kept with status `deleted`, `deleted_at` and `reason`; indexing the product again restores it. Requires `admin:catalog:write`.
+         * @description Starts the RAG workflow that removes the products' vectors from the vector index. Their manifest rows are kept with status `deleted`, `deleted_at` and `reason`; indexing the product again restores it. Requires `admin:catalog:write`.
          */
         post: operations["delete_products_api_v1_admin_rag_delete_post"];
         delete?: never;
@@ -2426,6 +2478,126 @@ export interface paths {
         get: operations["product_status_api_v1_admin_rag_products__product_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vector index overview
+         * @description Store and model, index totals per product state, the weekly refresh schedule. Requires catalog read.
+         */
+        get: operations["overview_api_v1_admin_rag_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products with their vector index state
+         * @description `stale` = edited after its vectors were written. Archived products are listed only while they still have vectors (unless `status` is given). Stale and missing products come first. Requires catalog read.
+         */
+        get: operations["list_index_products_api_v1_admin_rag_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh the whole vector index now
+         * @description Starts the same catalog refresh as the weekly schedule: every product is re-read, changed text is re-embedded (`force` re-embeds everything) and products that left the catalog are removed. Requires `admin:catalog:write`.
+         */
+        post: operations["refresh_index_api_v1_admin_rag_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent index runs
+         * @description Newest RAG workflow runs on this environment's task queue (admin, catalog edits, schedule). Requires catalog read.
+         */
+        get: operations["list_runs_api_v1_admin_rag_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/runs/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One index run
+         * @description Live progress while running (batches done of total, chunk counts), the summary when done, the error when failed.
+         */
+        get: operations["run_detail_api_v1_admin_rag_runs__workflow_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rag/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Live-test a keyword against the index
+         * @description Embeds the query and returns the nearest chunks from the vector store (raw similarity), the products they belong to, and what the storefront search returns for it (hybrid, published only, not personalised). With `expected_product_ids`, reports where each expected product ranks and whether it matched. Requires catalog read.
+         */
+        post: operations["live_test_api_v1_admin_rag_test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4992,7 +5164,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** B2B library programs */
+        /**
+         * B2B library courses
+         * @description Every item is a B2B library course (one active `B2B_DEF_Course` row); no B2C
+         *     `MAS_DEF_Course` data is exposed. Categories come from the parent program.
+         */
         get: operations["list_courses_api_v1_b2b_courses_get"];
         put?: never;
         post?: never;
@@ -5009,8 +5185,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** B2B program/course detail */
+        /** B2B course detail */
         get: operations["get_course_api_v1_b2b_courses__program_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/b2b/trainers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * B2B library trainers
+         * @description Trainers of the B2B library, with how many library courses they teach and (when `track`
+         *     is sent) how many of those are in the track.
+         */
+        get: operations["list_trainers_api_v1_b2b_trainers_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5233,6 +5430,292 @@ export interface paths {
         head?: never;
         /** Edit a stat card */
         patch: operations["update_stat_api_v1_admin_b2b_stats__stat_key__patch"];
+        trace?: never;
+    };
+    "/api/v1/crm/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture a B2B Sales Academy lead (called by the landing-page server, not browsers) */
+        post: operations["submit_lead_api_v1_crm_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/webhooks/bitrix24": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bitrix24 outbound webhook (ONCRMLEAD*\/ONCRMDEAL*) */
+        post: operations["bitrix_webhook_api_v1_crm_webhooks_bitrix24_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leads */
+        get: operations["list_leads_api_v1_admin_crm_leads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/leads/{lead_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lead */
+        get: operations["get_lead_api_v1_admin_crm_leads__lead_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/leads/{lead_id}/wake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wake Lead
+         * @description Start the journey if it never started, or make it re-read Bitrix now.
+         */
+        post: operations["wake_lead_api_v1_admin_crm_leads__lead_id__wake_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Stages */
+        get: operations["list_stages_api_v1_admin_crm_stages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/stages/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Stages
+         * @description Pull lead statuses and deal stages from Bitrix; guesses a semantic key for new ones.
+         */
+        post: operations["sync_stages_api_v1_admin_crm_stages_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/stages/{entity_type}/{bitrix_stage_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Stage Key */
+        put: operations["set_stage_key_api_v1_admin_crm_stages__entity_type___bitrix_stage_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/stages/ensure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ensure Stages
+         * @description Create the sales-pipeline stages the journeys need (تم الاجتماع, متردد / نيرتشر) when
+         *     missing, then re-sync the stage map and pin their meanings. Safe to repeat: an existing
+         *     stage (same id or name) is reused. Defaults to ``dry_run=true``; needs an admin webhook.
+         */
+        post: operations["ensure_stages_api_v1_admin_crm_stages_ensure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/whatsapp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whatsapp Status
+         * @description API key works, the bot, plan balance/free conversations, kill switch and test filter.
+         */
+        get: operations["whatsapp_status_api_v1_admin_crm_whatsapp_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/whatsapp/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whatsapp Templates
+         * @description Every journey message with its template, approval status and variable check.
+         *     ``ready=false`` messages are skipped (logged) until fixed.
+         */
+        get: operations["whatsapp_templates_api_v1_admin_crm_whatsapp_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/whatsapp/templates/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Whatsapp Templates
+         * @description Send catalog drafts that are not on the bot yet to SendPulse for Meta approval.
+         *
+         *     Existing names are never resubmitted. ``dry_run`` (default) returns the payloads only.
+         *     Approval is asynchronous (minutes to 24 h); check ``GET /whatsapp/templates``.
+         */
+        post: operations["submit_whatsapp_templates_api_v1_admin_crm_whatsapp_templates_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/whatsapp/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Whatsapp Test
+         * @description Send one catalog message with sample values. Only to phones listed in
+         *     CRM_TEST_RECIPIENTS, in every environment.
+         */
+        post: operations["send_whatsapp_test_api_v1_admin_crm_whatsapp_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/whatsapp/contacts/{phone}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whatsapp Contact
+         * @description Support view: the SendPulse contact, our watch row and the last 20 messages.
+         */
+        get: operations["whatsapp_contact_api_v1_admin_crm_whatsapp_contacts__phone__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/crm/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile Now */
+        post: operations["reconcile_now_api_v1_admin_crm_reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/blog/posts": {
@@ -10529,6 +11012,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/autocomplete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Autocomplete
+         * @description Typeahead suggestions and matching programs for a partially typed query.
+         *
+         *     Public and caller-independent: no personalization, no embeddings, no heavy search
+         *     statement. Short or punctuation-only queries answer an empty payload without touching
+         *     the database, and Redis failures fall back to the live SQL reads.
+         */
+        get: operations["search_autocomplete_api_v1_search_autocomplete_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/products/{slug}/details": {
         parameters: {
             query?: never;
@@ -11569,6 +12076,26 @@ export interface paths {
          * @description Issue a voucher to one customer (by id or email).
          */
         post: operations["issue_voucher_api_v1_admin_vouchers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vouchers/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Audience
+         * @description Customers to pick from: search by name/email/phone, filter by spend or by course/diploma enrollment.
+         */
+        post: operations["list_audience_api_v1_admin_vouchers_audience_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12954,6 +13481,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention policies
+         * @description Every retention category with its effective policy, bounds and last run. `protected` categories (compliance audit trails) are disabled by default and cannot be enabled without acknowledgement. Requires `admin:retention:read` or `admin:operations:read`.
+         */
+        get: operations["list_retention_policies_api_v1_admin_retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/retention/policies/{category_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a retention policy
+         * @description Sets the retention period and enabled flag for one category. `422` when the period is outside the category bounds, or when a protected compliance trail is enabled without `acknowledge_protected=true`. Audited. Requires `admin:retention:manage` or `admin:operations:manage`.
+         */
+        put: operations["update_retention_policy_api_v1_admin_retention_policies__category_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/retention/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview eligible rows
+         * @description Counts rows that would be deleted now for the requested categories (all by default). Counts are capped: `eligible_rows` is the capped value and `capped` says more rows are eligible. Read-only; works for disabled categories too.
+         */
+        post: operations["preview_retention_api_v1_admin_retention_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/retention/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention run history
+         * @description Newest first. Requires `admin:retention:read` or `admin:operations:read`.
+         */
+        get: operations["list_retention_runs_api_v1_admin_retention_runs_get"];
+        put?: never;
+        /**
+         * Queue a retention run
+         * @description Queues a run for the retention worker (optionally restricted to some categories). The worker claims it within `RETENTION_QUEUE_POLL_SECONDS`. Set `dry_run=true` to only count rows. Poll `GET /runs/{run_id}` for progress. Requires `admin:retention:manage` or `admin:operations:manage`.
+         */
+        post: operations["queue_retention_run_api_v1_admin_retention_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/retention/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention run detail
+         * @description One run with its per-category results (cutoff, deleted, duration, error).
+         */
+        get: operations["get_retention_run_api_v1_admin_retention_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/advisor/conversations": {
         parameters: {
             query?: never;
@@ -13111,26 +13742,6 @@ export interface paths {
         get: operations["advisor_health_api_v1_advisor_health_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/vouchers/audience": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List Audience
-         * @description Customers to pick from: search by name/email/phone, filter by spend or by course/diploma enrollment.
-         */
-        post: operations["list_audience_api_v1_admin_vouchers_audience_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16022,127 +16633,6 @@ export interface components {
             /** Active Ticket Count */
             active_ticket_count: number;
         };
-        /** AiConnectionOut */
-        AiConnectionOut: {
-            /** Enabled */
-            enabled: boolean;
-            /** Mcp Url */
-            mcp_url: string;
-            /** Token Scopes */
-            token_scopes: string[];
-            /** Max Days */
-            max_days: number;
-            /** Claude Code */
-            claude_code: string;
-            /** Mcp Json */
-            mcp_json: {
-                [key: string]: unknown;
-            };
-            /**
-             * Oauth Enabled
-             * @default false
-             */
-            oauth_enabled: boolean;
-            /**
-             * Connector Url
-             * @description Paste into claude.ai / ChatGPT “add connector”
-             * @default
-             */
-            connector_url: string;
-        };
-        /** AiTokenCreatedOut */
-        AiTokenCreatedOut: {
-            /**
-             * Token Id
-             * Format: uuid
-             */
-            token_id: string;
-            /** Name */
-            name: string;
-            /** Token Prefix */
-            token_prefix: string;
-            /** Scopes */
-            scopes: string[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "active" | "expired" | "revoked";
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Last Used At */
-            last_used_at?: string | null;
-            /** Last Client */
-            last_client?: string | null;
-            /** Revoked At */
-            revoked_at?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Secret
-             * @description Shown once; store it in the AI client's settings
-             */
-            secret: string;
-        };
-        /** AiTokenIn */
-        AiTokenIn: {
-            /**
-             * Name
-             * @description Where it is used, e.g. “Claude Code · laptop”
-             */
-            name: string;
-            /**
-             * Scopes
-             * @description Subset of admin:labs:read, admin:labs:write, admin:labs:analytics
-             */
-            scopes: string[];
-            /**
-             * Days
-             * @default 30
-             */
-            days: number;
-        };
-        /** AiTokenOut */
-        AiTokenOut: {
-            /**
-             * Token Id
-             * Format: uuid
-             */
-            token_id: string;
-            /** Name */
-            name: string;
-            /** Token Prefix */
-            token_prefix: string;
-            /** Scopes */
-            scopes: string[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "active" | "expired" | "revoked";
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Last Used At */
-            last_used_at?: string | null;
-            /** Last Client */
-            last_client?: string | null;
-            /** Revoked At */
-            revoked_at?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-        };
         /** Announcement */
         Announcement: {
             /** Legacy Announcement Id */
@@ -16520,6 +17010,27 @@ export interface components {
             /** Verified */
             verified: boolean;
         };
+        /** AttributionIn */
+        AttributionIn: {
+            /** Utm Source */
+            utm_source?: string | null;
+            /** Utm Medium */
+            utm_medium?: string | null;
+            /** Utm Campaign */
+            utm_campaign?: string | null;
+            /** Utm Content */
+            utm_content?: string | null;
+            /** Utm Term */
+            utm_term?: string | null;
+            /** Gclid */
+            gclid?: string | null;
+            /** Fbclid */
+            fbclid?: string | null;
+            /** Referrer */
+            referrer?: string | null;
+            /** Landing Path */
+            landing_path?: string | null;
+        };
         /** AttributionOut */
         AttributionOut: {
             /**
@@ -16571,6 +17082,17 @@ export interface components {
             /** Users */
             users: number;
         };
+        /** AudiencePage */
+        AudiencePage: {
+            /** Items */
+            items: components["schemas"]["SegmentCustomerOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** AuthResponse */
         AuthResponse: {
             customer: components["schemas"]["CustomerAuthResponse"];
@@ -16581,6 +17103,57 @@ export interface components {
             legacy?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** AutocompleteResponse */
+        AutocompleteResponse: {
+            /** Query */
+            query: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["AutocompleteSuggestionResponse"][];
+            /** Results */
+            results?: components["schemas"]["AutocompleteResultResponse"][];
+        };
+        /** AutocompleteResultResponse */
+        AutocompleteResultResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @description Catalog product type (course, diploma, package, ...).
+             */
+            type: string;
+            /**
+             * Url
+             * @description Storefront path for direct navigation; null when the slug is unknown.
+             */
+            url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Image */
+            image?: string | null;
+            /** Rating */
+            rating?: number | null;
+        };
+        /** AutocompleteSuggestionResponse */
+        AutocompleteSuggestionResponse: {
+            /**
+             * Text
+             * @description The phrase to put in the search box.
+             */
+            text: string;
+            /**
+             * Type
+             * @description keyword: catalog term; popular_search: previously submitted query; spelling: a likely correction of what was typed.
+             * @enum {string}
+             */
+            type: "keyword" | "popular_search" | "spelling";
         };
         /** AvailabilityResponse */
         AvailabilityResponse: {
@@ -21396,6 +21969,128 @@ export interface components {
              */
             duration?: number | null;
         };
+        /** CrmExecutionOut */
+        CrmExecutionOut: {
+            /** Workflow Id */
+            workflow_id: string;
+            /** Kind */
+            kind: string;
+            /** Stage */
+            stage: string | null;
+            /** Bitrix Stage Id */
+            bitrix_stage_id: string | null;
+            /** Current Step */
+            current_step: string | null;
+            /** Status */
+            status: string;
+            /** Next Run At */
+            next_run_at: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CrmLeadDetail */
+        CrmLeadDetail: {
+            lead: components["schemas"]["CrmLeadOut"];
+            /** Executions */
+            executions: components["schemas"]["CrmExecutionOut"][];
+            /** Steps */
+            steps: components["schemas"]["CrmStepOut"][];
+        };
+        /** CrmLeadOut */
+        CrmLeadOut: {
+            /**
+             * Lead Id
+             * Format: uuid
+             */
+            lead_id: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Stage */
+            stage: string | null;
+            /** Company */
+            company: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Employees Band */
+            employees_band: string | null;
+            /** Sales Employees */
+            sales_employees: number | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Utm Source */
+            utm_source: string | null;
+            /** Utm Medium */
+            utm_medium: string | null;
+            /** Utm Campaign */
+            utm_campaign: string | null;
+            /** Bitrix Lead Id */
+            bitrix_lead_id: number | null;
+            /** Bitrix Deal Id */
+            bitrix_deal_id: number | null;
+            /** Assigned User Id */
+            assigned_user_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CrmLeadPage */
+        CrmLeadPage: {
+            /** Items */
+            items: components["schemas"]["CrmLeadOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** CrmStepOut */
+        CrmStepOut: {
+            /** Workflow Id */
+            workflow_id: string;
+            /** Step Key */
+            step_key: string;
+            /** Action */
+            action: string;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Detail */
+            detail: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Executed At */
+            executed_at: string | null;
+        };
         /** CurrencyAmountOut */
         CurrencyAmountOut: {
             /** Currency Code */
@@ -24138,6 +24833,49 @@ export interface components {
              * @default 0
              */
             instructors: number;
+        };
+        /**
+         * LeadIntakeIn
+         * @description Same rules as ``validateBooking`` in demo1/src/lib/booking.ts.
+         */
+        LeadIntakeIn: {
+            /** Company */
+            company: string;
+            /** Fullname */
+            fullName: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Employees */
+            employees: string;
+            /** Salesemployees */
+            salesEmployees: number;
+            /** Country */
+            country: string;
+            /** Countryname */
+            countryName: string;
+            /** Website */
+            website?: string | null;
+            /** Hp */
+            hp?: string | null;
+            /**
+             * Source
+             * @default booking_form
+             * @enum {string}
+             */
+            source: "booking_form" | "direct_form";
+            attribution?: components["schemas"]["AttributionIn"] | null;
+        };
+        /** LeadIntakeOut */
+        LeadIntakeOut: {
+            /** Lead Id */
+            lead_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "duplicate" | "skipped";
         };
         /**
          * Learner
@@ -28335,12 +29073,12 @@ export interface components {
         ProgramDetailOut: {
             /**
              * Program Id
-             * @description Opaque id: `course-<id>` for a program, `b2b-<id>` for a standalone B2B course.
+             * @description Opaque id of a B2B library course: always `b2b-<id>` (a `B2B_DEF_Course` row).
              */
             program_id: string;
             /**
              * Kind
-             * @description `program` or a standalone `course`.
+             * @description `program` when the B2B record belongs to a grouped program (`original_course_id` set); `course` for a standalone B2B course.
              * @enum {string}
              */
             kind: "program" | "course";
@@ -28358,11 +29096,16 @@ export interface components {
             lesson_count: number;
             /** Duration Seconds */
             duration_seconds: number | null;
+            /**
+             * Original Course Id
+             * @description `B2B_DEF_Course.originalCourseId`: the parent course of a program record; null for standalone courses.
+             */
+            original_course_id?: number | null;
             /** @description Primary category (first by display order). */
             category: components["schemas"]["CategoryRefOut"] | null;
             /**
              * Categories
-             * @description Every category the program belongs to.
+             * @description Every category the parent program belongs to.
              * @default []
              */
             categories: components["schemas"]["CategoryRefOut"][];
@@ -28392,12 +29135,12 @@ export interface components {
         ProgramOut: {
             /**
              * Program Id
-             * @description Opaque id: `course-<id>` for a program, `b2b-<id>` for a standalone B2B course.
+             * @description Opaque id of a B2B library course: always `b2b-<id>` (a `B2B_DEF_Course` row).
              */
             program_id: string;
             /**
              * Kind
-             * @description `program` or a standalone `course`.
+             * @description `program` when the B2B record belongs to a grouped program (`original_course_id` set); `course` for a standalone B2B course.
              * @enum {string}
              */
             kind: "program" | "course";
@@ -28415,11 +29158,16 @@ export interface components {
             lesson_count: number;
             /** Duration Seconds */
             duration_seconds: number | null;
+            /**
+             * Original Course Id
+             * @description `B2B_DEF_Course.originalCourseId`: the parent course of a program record; null for standalone courses.
+             */
+            original_course_id?: number | null;
             /** @description Primary category (first by display order). */
             category: components["schemas"]["CategoryRefOut"] | null;
             /**
              * Categories
-             * @description Every category the program belongs to.
+             * @description Every category the parent program belongs to.
              * @default []
              */
             categories: components["schemas"]["CategoryRefOut"][];
@@ -28774,6 +29522,65 @@ export interface components {
              */
             force: boolean;
         };
+        /** RagOverview */
+        RagOverview: {
+            store: components["schemas"]["RagStoreView"];
+            totals: components["schemas"]["RagTotalsView"];
+            schedule: components["schemas"]["RagScheduleView"] | null;
+            /**
+             * Auto Index Enabled
+             * @description Admin catalog edits start an index run immediately.
+             */
+            auto_index_enabled: boolean;
+            /** Semantic Search Enabled */
+            semantic_search_enabled: boolean;
+            /** Temporal Configured */
+            temporal_configured: boolean;
+        };
+        /** RagProductPage */
+        RagProductPage: {
+            /** Items */
+            items: components["schemas"]["RagProductRow"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** RagProductRow */
+        RagProductRow: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string | null;
+            /** Slug */
+            slug: string | null;
+            /** Product Type */
+            product_type: string | null;
+            /** Status */
+            status: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "indexed" | "stale" | "deleted" | "not_indexed";
+            /** Indexed Chunks */
+            indexed_chunks: number;
+            /** Deleted Chunks */
+            deleted_chunks: number;
+            /** Indexed At */
+            indexed_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Deleted Reason */
+            deleted_reason: string | null;
+        };
         /** RagProductStatus */
         RagProductStatus: {
             /**
@@ -28798,6 +29605,98 @@ export interface components {
             /** Deleted Reason */
             deleted_reason?: string | null;
         };
+        /** RagRefreshBody */
+        RagRefreshBody: {
+            /**
+             * Force
+             * @description Re-embed every chunk, not only those whose text changed.
+             * @default false
+             */
+            force: boolean;
+        };
+        /** RagRefreshStarted */
+        RagRefreshStarted: {
+            /** Workflow Id */
+            workflow_id: string;
+            /** Force */
+            force: boolean;
+        };
+        /** RagRunDetail */
+        RagRunDetail: {
+            /** Workflow Id */
+            workflow_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "index" | "delete" | "refresh";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed" | "canceled" | "terminated" | "continued_as_new" | "timed_out" | "unknown";
+            /** Started At */
+            started_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            progress: components["schemas"]["RagRunProgress"] | null;
+            result: components["schemas"]["RagRunResult"] | null;
+            /** Error */
+            error: string | null;
+        };
+        /** RagRunProgress */
+        RagRunProgress: {
+            /** Action */
+            action: string;
+            /** Products */
+            products: number;
+            /** Total Batches */
+            total_batches: number;
+            result: components["schemas"]["RagRunResult"] | null;
+        };
+        /** RagRunResult */
+        RagRunResult: {
+            /** Action */
+            action: string;
+            /** Batches */
+            batches: number;
+            /** Products */
+            products: number;
+            /** Chunks Indexed */
+            chunks_indexed: number;
+            /** Chunks Skipped */
+            chunks_skipped: number;
+            /** Chunks Deleted */
+            chunks_deleted: number;
+            /** Not Indexable */
+            not_indexable: string[];
+            /** Soft Deleted Products */
+            soft_deleted_products: string[];
+        };
+        /** RagRunSummary */
+        RagRunSummary: {
+            /** Workflow Id */
+            workflow_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "index" | "delete" | "refresh";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed" | "canceled" | "terminated" | "continued_as_new" | "timed_out" | "unknown";
+            /** Started At */
+            started_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Scheduled
+             * @default false
+             */
+            scheduled: boolean;
+        };
         /** RagRunView */
         RagRunView: {
             /** Workflow Id */
@@ -28809,6 +29708,176 @@ export interface components {
             action: "index" | "delete";
             /** Products */
             products: number;
+        };
+        /** RagScheduleView */
+        RagScheduleView: {
+            /** Schedule Id */
+            schedule_id: string;
+            /** Cron */
+            cron: string[];
+            /** Paused */
+            paused: boolean;
+            /** Next Runs */
+            next_runs: string[];
+            /** Last Run At */
+            last_run_at: string | null;
+        };
+        /** RagStoreView */
+        RagStoreView: {
+            /** Vector Store */
+            vector_store: string;
+            /** Index Name */
+            index_name: string | null;
+            /** Embedding Provider */
+            embedding_provider: string;
+            /** Embedding Model */
+            embedding_model: string;
+            /** Dimension */
+            dimension: number;
+            /**
+             * Vector Count
+             * @description Vectors the store reports (Vectorize only).
+             */
+            vector_count?: number | null;
+            /**
+             * Processed Up To
+             * @description Vectorize applies writes asynchronously.
+             */
+            processed_up_to?: string | null;
+        };
+        /** RagTestBody */
+        RagTestBody: {
+            /** Query */
+            query: string;
+            /**
+             * Top K
+             * @description Chunks fetched and storefront results shown.
+             * @default 10
+             */
+            top_k: number;
+            /**
+             * Expected Product Ids
+             * @description Products that should match; their ranks are reported.
+             */
+            expected_product_ids?: string[];
+        };
+        /** RagTestChunk */
+        RagTestChunk: {
+            /** Rank */
+            rank: number;
+            /** Similarity */
+            similarity: number;
+            /** Product Id */
+            product_id: string | null;
+            /** Title */
+            title: string | null;
+            /** Product Type */
+            product_type: string | null;
+            /** Status */
+            status: string | null;
+            /**
+             * Source
+             * @description Which text the chunk came from, e.g. catalog_product_context.
+             */
+            source: string | null;
+            /** Excerpt */
+            excerpt: string | null;
+        };
+        /** RagTestExpectation */
+        RagTestExpectation: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Semantic Rank
+             * @description Rank among products in the raw vector matches.
+             */
+            semantic_rank: number | null;
+            /**
+             * Search Rank
+             * @description Rank in the storefront search results.
+             */
+            search_rank: number | null;
+            /**
+             * Matched
+             * @description Found within top_k by the storefront search.
+             */
+            matched: boolean;
+        };
+        /** RagTestProduct */
+        RagTestProduct: {
+            /** Rank */
+            rank: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string | null;
+            /** Product Type */
+            product_type: string | null;
+            /** Score */
+            score: number;
+            /**
+             * Sources
+             * @description lexical / semantic.
+             */
+            sources?: string[];
+        };
+        /** RagTestResult */
+        RagTestResult: {
+            /** Query */
+            query: string;
+            /** Top K */
+            top_k: number;
+            /** Embed Ms */
+            embed_ms: number | null;
+            /** Vector Ms */
+            vector_ms: number | null;
+            /** Search Ms */
+            search_ms: number;
+            /** Semantic Error */
+            semantic_error: string | null;
+            /** Chunks */
+            chunks: components["schemas"]["RagTestChunk"][];
+            /** Semantic Products */
+            semantic_products: components["schemas"]["RagTestProduct"][];
+            /** Storefront */
+            storefront: components["schemas"]["RagTestProduct"][];
+            /** Storefront Semantic Used */
+            storefront_semantic_used: boolean;
+            /** Expectations */
+            expectations: components["schemas"]["RagTestExpectation"][];
+        };
+        /** RagTotalsView */
+        RagTotalsView: {
+            /** Indexable Products */
+            indexable_products: number;
+            /** Indexed Products */
+            indexed_products: number;
+            /** Stale Products */
+            stale_products: number;
+            /**
+             * Missing Products
+             * @description Draft/published products with no vectors (never indexed or removed).
+             */
+            missing_products: number;
+            /**
+             * Orphan Products
+             * @description Archived/unpublished products that still have vectors.
+             */
+            orphan_products: number;
+            /** Indexed Chunks */
+            indexed_chunks: number;
+            /** Deleted Chunks */
+            deleted_chunks: number;
+            /** Last Indexed At */
+            last_indexed_at: string | null;
         };
         /** ReadmeResponse */
         ReadmeResponse: {
@@ -29585,6 +30654,227 @@ export interface components {
              */
             reason?: string | null;
         };
+        /** RetentionEngineOut */
+        RetentionEngineOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Worker Interval Seconds */
+            worker_interval_seconds: number;
+            /** Queue Poll Seconds */
+            queue_poll_seconds: number;
+            /** Running Run Id */
+            running_run_id?: string | null;
+            /** Running Since */
+            running_since?: string | null;
+        };
+        /** RetentionPoliciesOut */
+        RetentionPoliciesOut: {
+            /** Items */
+            items: components["schemas"]["RetentionPolicyOut"][];
+            engine: components["schemas"]["RetentionEngineOut"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /** RetentionPolicyOut */
+        RetentionPolicyOut: {
+            /** Category Key */
+            category_key: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Description */
+            description: {
+                [key: string]: string;
+            };
+            /** Table */
+            table: string;
+            /** Timestamp Column */
+            timestamp_column: string;
+            /** Retention Days */
+            retention_days: number;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Batch Size */
+            batch_size: number;
+            /** Max Rows Per Run */
+            max_rows_per_run: number;
+            /** Min Days */
+            min_days: number;
+            /** Max Days */
+            max_days: number;
+            /** Default Days */
+            default_days: number;
+            /** Protected */
+            protected: boolean;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Last Deleted Count */
+            last_deleted_count?: number | null;
+            /** Last Status */
+            last_status?: string | null;
+        };
+        /** RetentionPolicyUpdateIn */
+        RetentionPolicyUpdateIn: {
+            /** Retention Days */
+            retention_days: number;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /**
+             * Acknowledge Protected
+             * @default false
+             */
+            acknowledge_protected: boolean;
+        };
+        /** RetentionPreviewIn */
+        RetentionPreviewIn: {
+            /** Category Keys */
+            category_keys?: string[] | null;
+        };
+        /** RetentionPreviewItemOut */
+        RetentionPreviewItemOut: {
+            /** Category Key */
+            category_key: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /** Retention Days */
+            retention_days: number;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /**
+             * Cutoff At
+             * Format: date-time
+             */
+            cutoff_at: string;
+            /** Eligible Rows */
+            eligible_rows: number;
+            /** Capped */
+            capped: boolean;
+        };
+        /** RetentionPreviewOut */
+        RetentionPreviewOut: {
+            /** Items */
+            items: components["schemas"]["RetentionPreviewItemOut"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /** RetentionRunDetailOut */
+        RetentionRunDetailOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Trigger Source */
+            trigger_source: string;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Status */
+            status: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Total Deleted */
+            total_deleted: number;
+            /** Error */
+            error?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Items */
+            items: components["schemas"]["RetentionRunItemOut"][];
+        };
+        /** RetentionRunItemOut */
+        RetentionRunItemOut: {
+            /** Category Key */
+            category_key: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+            /**
+             * Cutoff At
+             * Format: date-time
+             */
+            cutoff_at: string;
+            /** Deleted Count */
+            deleted_count: number;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Status */
+            status: string;
+            /** Truncated */
+            truncated: boolean;
+            /** Error */
+            error?: string | null;
+        };
+        /** RetentionRunOut */
+        RetentionRunOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Trigger Source */
+            trigger_source: string;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Status */
+            status: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Total Deleted */
+            total_deleted: number;
+            /** Error */
+            error?: string | null;
+            /** Created At */
+            created_at?: string | null;
+        };
+        /** RetentionRunPageOut */
+        RetentionRunPageOut: {
+            /** Items */
+            items: components["schemas"]["RetentionRunOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** RetentionRunQueueIn */
+        RetentionRunQueueIn: {
+            /** Category Keys */
+            category_keys?: string[] | null;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** RetentionRunQueuedOut */
+        RetentionRunQueuedOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+        };
         /** RevenueSummary */
         RevenueSummary: {
             /** Orders */
@@ -29865,6 +31155,29 @@ export interface components {
             /** Schema Version */
             schema_version?: number | null;
         };
+        /** ScopeGroupOut */
+        ScopeGroupOut: {
+            /** Area */
+            area: string;
+            label: components["schemas"]["ScopeLabelOut"];
+            /** Scopes */
+            scopes: components["schemas"]["ScopeOut"][];
+        };
+        /** ScopeLabelOut */
+        ScopeLabelOut: {
+            /** En */
+            en: string;
+            /** Ar */
+            ar: string;
+        };
+        /** ScopeOut */
+        ScopeOut: {
+            /** Scope */
+            scope: string;
+            /** Action */
+            action: string;
+            label: components["schemas"]["ScopeLabelOut"];
+        };
         /** SearchCategoryOptionResponse */
         SearchCategoryOptionResponse: {
             /** Code */
@@ -29954,6 +31267,10 @@ export interface components {
              * @default false
              */
             semantic_used: boolean;
+            /** @description Spelling/query-understanding decision, when one exists. */
+            query?: components["schemas"]["SearchQueryResponse"] | null;
+            /** @description Storefront-ready 'Did you mean' notice. */
+            suggestion?: components["schemas"]["SearchSuggestionResponse"] | null;
         };
         /** SearchProductDetailResponse */
         SearchProductDetailResponse: {
@@ -29968,6 +31285,39 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             related?: components["schemas"]["RelatedResourcesResponse"];
+        };
+        /** SearchQueryResponse */
+        SearchQueryResponse: {
+            /**
+             * Original
+             * @description Exactly what the visitor typed (trimmed).
+             */
+            original: string;
+            /**
+             * Corrected
+             * @description The suggested spelling, in the lexicon's display form.
+             */
+            corrected?: string | null;
+            /**
+             * Was Corrected
+             * @description True when retrieval used the corrected query (auto mode or an empty-result retry).
+             * @default false
+             */
+            was_corrected: boolean;
+            /**
+             * Correction Confidence
+             * @default 0
+             */
+            correction_confidence: number;
+            /** Alternatives */
+            alternatives?: string[];
+            /**
+             * Corrections
+             * @description Token-level replacements from the original text.
+             */
+            corrections?: {
+                [key: string]: string;
+            };
         };
         /** SearchRequest */
         SearchRequest: {
@@ -30029,6 +31379,13 @@ export interface components {
              * @enum {string}
              */
             search_mode: "hybrid" | "lexical" | "semantic";
+            /**
+             * Correction
+             * @description off never applies or retries a spelling correction for this request.
+             * @default auto
+             * @enum {string}
+             */
+            correction: "auto" | "off";
             /**
              * Include Debug
              * @default false
@@ -30131,6 +31488,28 @@ export interface components {
             package?: components["schemas"]["CollectionResponse"] | null;
             /** @description Legacy consultation record; set for consultation products. */
             consultation?: components["schemas"]["ConsultationResponse"] | null;
+        };
+        /** SearchSuggestionResponse */
+        SearchSuggestionResponse: {
+            /**
+             * Type
+             * @default spelling
+             * @constant
+             */
+            type: "spelling";
+            /** Text */
+            text: string;
+            /**
+             * Message
+             * @default did_you_mean
+             * @enum {string}
+             */
+            message: "did_you_mean" | "showing_results_for";
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
         };
         /** SectionOut */
         SectionOut: {
@@ -30726,6 +32105,28 @@ export interface components {
             gross: number;
             /** Gross By Currency */
             gross_by_currency?: components["schemas"]["MoneyAmount"][];
+        };
+        /** StageKeyIn */
+        StageKeyIn: {
+            /** Semantic Key */
+            semantic_key: string | null;
+        };
+        /** StageMapOut */
+        StageMapOut: {
+            /** Entity Type */
+            entity_type: string;
+            /** Bitrix Stage Id */
+            bitrix_stage_id: string;
+            /** Category Id */
+            category_id: number;
+            /** Name */
+            name: string | null;
+            /** Semantics */
+            semantics: string | null;
+            /** Semantic Key */
+            semantic_key: string | null;
+            /** Sort Order */
+            sort_order: number;
         };
         /** StatAdminListOut */
         StatAdminListOut: {
@@ -32426,6 +33827,11 @@ export interface components {
             /** Portfolioattachmentids */
             portfolioAttachmentIds?: string[];
         };
+        /** TrainerListOut */
+        TrainerListOut: {
+            /** Items */
+            items: components["schemas"]["TrainerSummaryOut"][];
+        };
         /** TrainerRefOut */
         TrainerRefOut: {
             /** Trainer Id */
@@ -32439,6 +33845,29 @@ export interface components {
              * @description Key for `/catalog/experts/{key}` when the trainer has a B2C profile.
              */
             expert_key?: string | null;
+        };
+        /** TrainerSummaryOut */
+        TrainerSummaryOut: {
+            /** Trainer Id */
+            trainer_id: number;
+            /** Name */
+            name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Expert Key */
+            expert_key: string | null;
+            /**
+             * Course Count
+             * @description B2B library courses taught.
+             */
+            course_count: number;
+            /**
+             * Track Course Count
+             * @description Courses in the requested track; 0 when no track was sent.
+             */
+            track_course_count: number;
+            /** Top Category */
+            top_category: string | null;
         };
         /** TrainingAreaListOut */
         TrainingAreaListOut: {
@@ -33037,6 +34466,11 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
         };
+        /** WebhookAck */
+        WebhookAck: {
+            /** Status */
+            status: string;
+        };
         /** WebhookAckResponse */
         WebhookAckResponse: {
             /**
@@ -33052,6 +34486,36 @@ export interface components {
             external_event_id: string;
             /** Status */
             status: string;
+        };
+        /**
+         * WhatsAppSubmitIn
+         * @description Submit catalog drafts to SendPulse/Meta. ``messages`` empty = every missing draft.
+         */
+        WhatsAppSubmitIn: {
+            /** Messages */
+            messages?: string[];
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+        };
+        /**
+         * WhatsAppTestIn
+         * @description Send one catalog message with sample values to a phone in CRM_TEST_RECIPIENTS.
+         */
+        WhatsAppTestIn: {
+            /** Phone */
+            phone: string;
+            /**
+             * Message
+             * @default lead_welcome
+             */
+            message: string;
+            /** Values */
+            values?: {
+                [key: string]: string;
+            };
         };
         /** WishlistAddRequest */
         WishlistAddRequest: {
@@ -33105,6 +34569,159 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** AiConnectionOut */
+        app__modules__admin__presentation__routers__ai_router__AiConnectionOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Mcp Url */
+            mcp_url: string;
+            /** Token Scopes */
+            token_scopes: string[];
+            /**
+             * Scope Catalog
+             * @description Domain → scope → label, filtered to the scopes tools use
+             */
+            scope_catalog?: components["schemas"]["ScopeGroupOut"][];
+            /** Capabilities */
+            capabilities: string[];
+            /**
+             * Capability Labels
+             * @description Human labels for the capability codes
+             */
+            capability_labels?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Groups */
+            groups: string[];
+            /** Max Days */
+            max_days: number;
+            /** Claude Code */
+            claude_code: string;
+            /** Mcp Json */
+            mcp_json: {
+                [key: string]: unknown;
+            };
+            /**
+             * Oauth Enabled
+             * @default false
+             */
+            oauth_enabled: boolean;
+            /**
+             * Guide Uri
+             * @default mastery://guide/operations
+             */
+            guide_uri: string;
+        };
+        /** AiTokenCreatedOut */
+        app__modules__admin__presentation__routers__ai_router__AiTokenCreatedOut: {
+            /**
+             * Token Id
+             * Format: uuid
+             */
+            token_id: string;
+            /** Name */
+            name: string;
+            /** Token Prefix */
+            token_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /** Capabilities */
+            capabilities: string[];
+            /** Groups */
+            groups: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "expired" | "revoked";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Last Client */
+            last_client?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Secret
+             * @description Shown once; paste it into the AI client's settings
+             */
+            secret: string;
+        };
+        /** AiTokenIn */
+        app__modules__admin__presentation__routers__ai_router__AiTokenIn: {
+            /**
+             * Name
+             * @description Where it is used, e.g. “Claude Code · laptop”
+             */
+            name: string;
+            /**
+             * Scopes
+             * @description Subset of the offered scopes you hold
+             */
+            scopes: string[];
+            /** Capabilities */
+            capabilities?: ("publish" | "destructive" | "finance")[];
+            /**
+             * Groups
+             * @description Empty = every area your scopes allow
+             */
+            groups?: string[];
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+        };
+        /** AiTokenOut */
+        app__modules__admin__presentation__routers__ai_router__AiTokenOut: {
+            /**
+             * Token Id
+             * Format: uuid
+             */
+            token_id: string;
+            /** Name */
+            name: string;
+            /** Token Prefix */
+            token_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /** Capabilities */
+            capabilities: string[];
+            /** Groups */
+            groups: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "expired" | "revoked";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Last Client */
+            last_client?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** MessageResponse */
         app__modules__advisor__presentation__schemas__MessageResponse: {
@@ -33343,6 +34960,127 @@ export interface components {
             refunds_pending: number;
             next_booking: components["schemas"]["BookingResponse"] | null;
         };
+        /** AiConnectionOut */
+        app__modules__labs__presentation__ai_router__AiConnectionOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Mcp Url */
+            mcp_url: string;
+            /** Token Scopes */
+            token_scopes: string[];
+            /** Max Days */
+            max_days: number;
+            /** Claude Code */
+            claude_code: string;
+            /** Mcp Json */
+            mcp_json: {
+                [key: string]: unknown;
+            };
+            /**
+             * Oauth Enabled
+             * @default false
+             */
+            oauth_enabled: boolean;
+            /**
+             * Connector Url
+             * @description Paste into claude.ai / ChatGPT “add connector”
+             * @default
+             */
+            connector_url: string;
+        };
+        /** AiTokenCreatedOut */
+        app__modules__labs__presentation__ai_router__AiTokenCreatedOut: {
+            /**
+             * Token Id
+             * Format: uuid
+             */
+            token_id: string;
+            /** Name */
+            name: string;
+            /** Token Prefix */
+            token_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "expired" | "revoked";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Last Client */
+            last_client?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Secret
+             * @description Shown once; store it in the AI client's settings
+             */
+            secret: string;
+        };
+        /** AiTokenIn */
+        app__modules__labs__presentation__ai_router__AiTokenIn: {
+            /**
+             * Name
+             * @description Where it is used, e.g. “Claude Code · laptop”
+             */
+            name: string;
+            /**
+             * Scopes
+             * @description Subset of admin:labs:read, admin:labs:write, admin:labs:analytics
+             */
+            scopes: string[];
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+        };
+        /** AiTokenOut */
+        app__modules__labs__presentation__ai_router__AiTokenOut: {
+            /**
+             * Token Id
+             * Format: uuid
+             */
+            token_id: string;
+            /** Name */
+            name: string;
+            /** Token Prefix */
+            token_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "expired" | "revoked";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Last Client */
+            last_client?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AnalyticsOut */
         app__modules__labs__presentation__schemas__AnalyticsOut: {
             /**
@@ -33480,17 +35218,6 @@ export interface components {
             created_at: string;
             /** Attachments */
             attachments?: components["schemas"]["AttachmentResponse"][];
-        };
-        /** AudiencePage */
-        AudiencePage: {
-            /** Items */
-            items: components["schemas"]["SegmentCustomerOut"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
         };
     };
     responses: never;
@@ -35791,6 +37518,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__admin__presentation__routers__ai_router__AiConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_tokens_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__admin__presentation__routers__ai_router__AiTokenOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_tokens_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__admin__presentation__routers__ai_router__AiTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__admin__presentation__routers__ai_router__AiTokenCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_tokens_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__admin__presentation__routers__ai_router__AiTokenOut"];
                 };
             };
             /** @description Validation Error */
@@ -39014,6 +40875,217 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RagProductStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_admin_rag_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_index_products_api_v1_admin_rag_products_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                state?: ("indexed" | "stale" | "deleted" | "not_indexed") | null;
+                product_type?: ("course" | "diploma" | "package" | "bundle" | "consultation" | "live_diploma") | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagProductPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_index_api_v1_admin_rag_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RagRefreshBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagRefreshStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_admin_rag_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagRunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_detail_api_v1_admin_rag_runs__workflow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagRunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_test_api_v1_admin_rag_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RagTestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagTestResult"];
                 };
             };
             /** @description Validation Error */
@@ -44360,9 +46432,9 @@ export interface operations {
                 sub_library_id?: number | null;
                 /** @description Only diplomas (`true`) or only courses (`false`). */
                 is_diploma?: boolean | null;
-                /** @description `program` for a grouped course program, `course` for a standalone B2B course. */
+                /** @description Record origin: `program` for a B2B record that belongs to a grouped program, `course` for a standalone B2B course. Omit to return the whole library. */
                 kind?: ("program" | "course") | null;
-                /** @description Search in the program title and description. */
+                /** @description Search in the course title and description. */
                 q?: string | null;
                 /** @description Page size. */
                 limit?: number;
@@ -44400,7 +46472,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A `program_id` from `/b2b/courses`. */
+                /** @description A `program_id` from `/b2b/courses` (always `b2b-<id>`). */
                 program_id: string;
             };
             cookie?: never;
@@ -44414,6 +46486,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgramDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trainers_api_v1_b2b_trainers_get: {
+        parameters: {
+            query?: {
+                /** @description Curated category group from `/b2b/tracks`. */
+                track?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainerListOut"];
                 };
             };
             /** @description Validation Error */
@@ -44938,6 +47043,523 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_lead_api_v1_crm_leads_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Intake-Key"?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadIntakeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadIntakeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bitrix_webhook_api_v1_crm_webhooks_bitrix24_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+        };
+    };
+    list_leads_api_v1_admin_crm_leads_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                stage?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmLeadPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lead_api_v1_admin_crm_leads__lead_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmLeadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wake_lead_api_v1_admin_crm_leads__lead_id__wake_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stages_api_v1_admin_crm_stages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageMapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_stages_api_v1_admin_crm_stages_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageMapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_stage_key_api_v1_admin_crm_stages__entity_type___bitrix_stage_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_type: "lead" | "deal";
+                bitrix_stage_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageKeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageMapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ensure_stages_api_v1_admin_crm_stages_ensure_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_status_api_v1_admin_crm_whatsapp_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_templates_api_v1_admin_crm_whatsapp_templates_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_whatsapp_templates_api_v1_admin_crm_whatsapp_templates_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppSubmitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_whatsapp_test_api_v1_admin_crm_whatsapp_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppTestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_contact_api_v1_admin_crm_whatsapp_contacts__phone__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phone: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_now_api_v1_admin_crm_reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -51897,7 +54519,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AiConnectionOut"];
+                    "application/json": components["schemas"]["app__modules__labs__presentation__ai_router__AiConnectionOut"];
                 };
             };
             /** @description Validation Error */
@@ -51929,7 +54551,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AiTokenOut"][];
+                    "application/json": components["schemas"]["app__modules__labs__presentation__ai_router__AiTokenOut"][];
                 };
             };
             /** @description Validation Error */
@@ -51955,7 +54577,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AiTokenIn"];
+                "application/json": components["schemas"]["app__modules__labs__presentation__ai_router__AiTokenIn"];
             };
         };
         responses: {
@@ -51965,7 +54587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AiTokenCreatedOut"];
+                    "application/json": components["schemas"]["app__modules__labs__presentation__ai_router__AiTokenCreatedOut"];
                 };
             };
             /** @description Validation Error */
@@ -51999,7 +54621,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AiTokenOut"];
+                    "application/json": components["schemas"]["app__modules__labs__presentation__ai_router__AiTokenOut"];
                 };
             };
             /** @description Validation Error */
@@ -56702,6 +59324,7 @@ export interface operations {
                 expert_instructor_only?: boolean;
                 sort?: string;
                 search_mode?: "hybrid" | "lexical" | "semantic";
+                correction?: "auto" | "off";
                 include_debug?: boolean;
                 personalize?: boolean;
                 limit?: number;
@@ -56841,6 +59464,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchInstructorResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_autocomplete_api_v1_search_autocomplete_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutocompleteResponse"];
                 };
             };
             /** @description Validation Error */
@@ -59124,6 +61779,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoucherOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audience_api_v1_admin_vouchers_audience_post: {
+        parameters: {
+            query?: {
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudiencePage"];
                 };
             };
             /** @description Validation Error */
@@ -62190,6 +64886,218 @@ export interface operations {
             };
         };
     };
+    list_retention_policies_api_v1_admin_retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionPoliciesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_retention_policy_api_v1_admin_retention_policies__category_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Retention category key, e.g. `behavior_events`. */
+                category_key: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionPolicyUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_retention_api_v1_admin_retention_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_retention_runs_api_v1_admin_retention_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionRunPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queue_retention_run_api_v1_admin_retention_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionRunQueueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionRunQueuedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_retention_run_api_v1_admin_retention_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionRunDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_conversation_api_v1_advisor_conversations_post: {
         parameters: {
             query?: never;
@@ -62514,47 +65422,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
-                };
-            };
-        };
-    };
-    list_audience_api_v1_admin_vouchers_audience_post: {
-        parameters: {
-            query?: {
-                /** @description Page size (max items returned). */
-                limit?: number;
-                /** @description Number of items to skip (for paging). */
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: {
-                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
-                b2c_admin_access_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SegmentIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AudiencePage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

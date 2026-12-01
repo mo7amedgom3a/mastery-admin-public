@@ -119,6 +119,7 @@ The product's analytics panels read `/admin/catalog/products/{ref}/{sales,behavi
 | `marketing/promotions.ts`, `marketing/referrals.ts`, `marketing/content.ts` | `/admin/promotions`, `/admin/referrals`, `/admin/marketing` | |
 | `subscriptions/admin.ts` | `/admin/subscriptions/*` | Plans (products = what a plan grants, features, benefits, discount), stats, team leads, and customer subscriptions: list, detail and the lifecycle actions `cancel` (`{immediate, reason?}`), `resume`, `extend` (`{days, reason}`), `revoke` (`{reason}`). Lifecycle calls reach Stripe and send an `Idempotency-Key` |
 | `entitlements/admin.ts` | `/admin/entitlements/*`, `/admin/customers/{ref}/entitlements` | Per-access extend / suspend / reinstate / revoke with a reason |
+| `settings/ai-access.ts` | `/admin/ai/*` | Admin MCP tokens for `/mcp/admin`: connection snippets, token list/create/revoke with scopes, capabilities (publish / destructive / finance) and tool areas (see `newwebsitebackend/app/modules/admin/AI-MCP.md`) |
 | `settings/settings.ts` | `/admin/settings/*` | |
 | `settings/integrations.ts` | `/admin/settings/integrations/*` | **Disabled**: env vars are the single source of truth for secrets/configuration, so the backend answers 404 and the page/nav entry is hidden (redirect to `/settings/general`). The module and page are retained for a deliberate re-enable. When enabled: the listing never returns a secret value (`is_set` + `fingerprint` only); reveal/replace/clear/test require the unlock token from `vault/unlock`, held in memory (see the backend `docs/runtime-settings.md`) |
 | `learning/bundles.ts`, `system/fx.ts`, `analytics/behavior.ts` | `/admin/bundles`, `/admin/fx`, `/admin/analytics` (+ `/admin/analytics/posthog/*`) | Pure-B2C module APIs |
@@ -131,6 +132,7 @@ To show a simple resource as a table, pass its query to `AdminListPanel` (`compo
 ## 6. Adding a screen or an endpoint
 
 1. **Endpoint first.** Add the resource to the backend admin module (see its `ADMIN_API.md`, "Adding or changing an admin resource"). Never call another backend API to get around it.
+   AI-facing endpoints additionally document their MCP tool contract in the backend `AI-MCP.md`.
 2. Re-export `openapi.json` and run `npm run api:types`.
 3. Add the operation to the area's module in `src/lib/api/`: an operation type alias, a path, keys, queries and a service function.
 4. In the page:

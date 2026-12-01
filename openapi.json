@@ -5187,6 +5187,252 @@
         }
       }
     },
+    "/api/v1/admin/ai/connection": {
+      "get": {
+        "tags": [
+          "Admin AI"
+        ],
+        "summary": "Whether /mcp/admin is enabled, its URL, and client configuration snippets",
+        "operationId": "admin_ai_connection",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__admin__presentation__routers__ai_router__AiConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai/tokens": {
+      "get": {
+        "tags": [
+          "Admin AI"
+        ],
+        "summary": "Your admin MCP tokens (secrets are never returned again)",
+        "operationId": "admin_ai_tokens_list",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/app__modules__admin__presentation__routers__ai_router__AiTokenOut"
+                  },
+                  "title": "Response Admin Ai Tokens List"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin AI"
+        ],
+        "summary": "Create an admin MCP token (scopes ⊆ yours; the secret is shown once)",
+        "operationId": "admin_ai_tokens_create",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__admin__presentation__routers__ai_router__AiTokenIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__admin__presentation__routers__ai_router__AiTokenCreatedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai/tokens/{token_id}": {
+      "delete": {
+        "tags": [
+          "Admin AI"
+        ],
+        "summary": "Revoke one of your admin MCP tokens (takes effect on the next request)",
+        "operationId": "admin_ai_tokens_revoke",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Token Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__admin__presentation__routers__ai_router__AiTokenOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/products": {
       "get": {
         "tags": [
@@ -12428,7 +12674,7 @@
           "Admin RAG"
         ],
         "summary": "Soft-delete products from the vector index",
-        "description": "Starts the RAG workflow that removes the products' vectors from S3 Vectors. Their manifest rows are kept with status `deleted`, `deleted_at` and `reason`; indexing the product again restores it. Requires `admin:catalog:write`.",
+        "description": "Starts the RAG workflow that removes the products' vectors from the vector index. Their manifest rows are kept with status `deleted`, `deleted_at` and `reason`; indexing the product again restores it. Requires `admin:catalog:write`.",
         "operationId": "delete_products_api_v1_admin_rag_delete_post",
         "security": [
           {
@@ -12539,6 +12785,496 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RagProductStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/overview": {
+      "get": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "Vector index overview",
+        "description": "Store and model, index totals per product state, the weekly refresh schedule. Requires catalog read.",
+        "operationId": "overview_api_v1_admin_rag_overview_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/products": {
+      "get": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "Products with their vector index state",
+        "description": "`stale` = edited after its vectors were written. Archived products are listed only while they still have vectors (unless `status` is given). Stale and missing products come first. Requires catalog read.",
+        "operationId": "list_index_products_api_v1_admin_rag_products_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "indexed",
+                    "stale",
+                    "deleted",
+                    "not_indexed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "product_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "course",
+                    "diploma",
+                    "package",
+                    "bundle",
+                    "consultation",
+                    "live_diploma"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Type"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagProductPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/refresh": {
+      "post": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "Refresh the whole vector index now",
+        "description": "Starts the same catalog refresh as the weekly schedule: every product is re-read, changed text is re-embedded (`force` re-embeds everything) and products that left the catalog are removed. Requires `admin:catalog:write`.",
+        "operationId": "refresh_index_api_v1_admin_rag_refresh_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagRefreshBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagRefreshStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/runs": {
+      "get": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "Recent index runs",
+        "description": "Newest RAG workflow runs on this environment's task queue (admin, catalog edits, schedule). Requires catalog read.",
+        "operationId": "list_runs_api_v1_admin_rag_runs_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RagRunSummary"
+                  },
+                  "title": "Response List Runs Api V1 Admin Rag Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/runs/{workflow_id}": {
+      "get": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "One index run",
+        "description": "Live progress while running (batches done of total, chunk counts), the summary when done, the error when failed.",
+        "operationId": "run_detail_api_v1_admin_rag_runs__workflow_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagRunDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rag/test": {
+      "post": {
+        "tags": [
+          "Admin RAG"
+        ],
+        "summary": "Live-test a keyword against the index",
+        "description": "Embeds the query and returns the nearest chunks from the vector store (raw similarity), the products they belong to, and what the storefront search returns for it (hybrid, published only, not personalised). With `expected_product_ids`, reports where each expected product ranks and whether it matched. Requires catalog read.",
+        "operationId": "live_test_api_v1_admin_rag_test_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RagTestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagTestResult"
                 }
               }
             }
@@ -24711,7 +25447,8 @@
         "tags": [
           "B2B"
         ],
-        "summary": "B2B library programs",
+        "summary": "B2B library courses",
+        "description": "Every item is a B2B library course (one active `B2B_DEF_Course` row); no B2C\n`MAS_DEF_Course` data is exposed. Categories come from the parent program.",
         "operationId": "list_courses_api_v1_b2b_courses_get",
         "parameters": [
           {
@@ -24824,10 +25561,10 @@
                   "type": "null"
                 }
               ],
-              "description": "`program` for a grouped course program, `course` for a standalone B2B course.",
+              "description": "Record origin: `program` for a B2B record that belongs to a grouped program, `course` for a standalone B2B course. Omit to return the whole library.",
               "title": "Kind"
             },
-            "description": "`program` for a grouped course program, `course` for a standalone B2B course."
+            "description": "Record origin: `program` for a B2B record that belongs to a grouped program, `course` for a standalone B2B course. Omit to return the whole library."
           },
           {
             "name": "q",
@@ -24843,10 +25580,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Search in the program title and description.",
+              "description": "Search in the course title and description.",
               "title": "Q"
             },
-            "description": "Search in the program title and description."
+            "description": "Search in the course title and description."
           },
           {
             "name": "limit",
@@ -24905,7 +25642,7 @@
         "tags": [
           "B2B"
         ],
-        "summary": "B2B program/course detail",
+        "summary": "B2B course detail",
         "operationId": "get_course_api_v1_b2b_courses__program_id__get",
         "parameters": [
           {
@@ -24914,11 +25651,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^(course|b2b)-\\d+$",
-              "description": "A `program_id` from `/b2b/courses`.",
+              "pattern": "^b2b-\\d+$",
+              "description": "A `program_id` from `/b2b/courses` (always `b2b-<id>`).",
               "title": "Program Id"
             },
-            "description": "A `program_id` from `/b2b/courses`."
+            "description": "A `program_id` from `/b2b/courses` (always `b2b-<id>`)."
           }
         ],
         "responses": {
@@ -24928,6 +25665,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProgramDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2b/trainers": {
+      "get": {
+        "tags": [
+          "B2B"
+        ],
+        "summary": "B2B library trainers",
+        "description": "Trainers of the B2B library, with how many library courses they teach and (when `track`\nis sent) how many of those are in the track.",
+        "operationId": "list_trainers_api_v1_b2b_trainers_get",
+        "parameters": [
+          {
+            "name": "track",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z-]{2,40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Curated category group from `/b2b/tracks`.",
+              "title": "Track"
+            },
+            "description": "Curated category group from `/b2b/tracks`."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerListOut"
                 }
               }
             }
@@ -25970,6 +26772,1010 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/leads": {
+      "post": {
+        "tags": [
+          "CRM"
+        ],
+        "summary": "Capture a B2B Sales Academy lead (called by the landing-page server, not browsers)",
+        "operationId": "submit_lead_api_v1_crm_leads_post",
+        "parameters": [
+          {
+            "name": "X-Intake-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Intake-Key"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadIntakeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadIntakeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/webhooks/bitrix24": {
+      "post": {
+        "tags": [
+          "CRM"
+        ],
+        "summary": "Bitrix24 outbound webhook (ONCRMLEAD*/ONCRMDEAL*)",
+        "operationId": "bitrix_webhook_api_v1_crm_webhooks_bitrix24_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/leads": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "List Leads",
+        "operationId": "list_leads_api_v1_admin_crm_leads_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmLeadPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/leads/{lead_id}": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Get Lead",
+        "operationId": "get_lead_api_v1_admin_crm_leads__lead_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmLeadDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/leads/{lead_id}/wake": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Wake Lead",
+        "description": "Start the journey if it never started, or make it re-read Bitrix now.",
+        "operationId": "wake_lead_api_v1_admin_crm_leads__lead_id__wake_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lead Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Wake Lead Api V1 Admin Crm Leads  Lead Id  Wake Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/stages": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "List Stages",
+        "operationId": "list_stages_api_v1_admin_crm_stages_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageMapOut"
+                  },
+                  "title": "Response List Stages Api V1 Admin Crm Stages Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/stages/sync": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Sync Stages",
+        "description": "Pull lead statuses and deal stages from Bitrix; guesses a semantic key for new ones.",
+        "operationId": "sync_stages_api_v1_admin_crm_stages_sync_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageMapOut"
+                  },
+                  "title": "Response Sync Stages Api V1 Admin Crm Stages Sync Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/stages/{entity_type}/{bitrix_stage_id}": {
+      "put": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Set Stage Key",
+        "operationId": "set_stage_key_api_v1_admin_crm_stages__entity_type___bitrix_stage_id__put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "lead",
+                "deal"
+              ],
+              "type": "string",
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "bitrix_stage_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bitrix Stage Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageKeyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageMapOut"
+                  },
+                  "title": "Response Set Stage Key Api V1 Admin Crm Stages  Entity Type   Bitrix Stage Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/stages/ensure": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Ensure Stages",
+        "description": "Create the sales-pipeline stages the journeys need (تم الاجتماع, متردد / نيرتشر) when\nmissing, then re-sync the stage map and pin their meanings. Safe to repeat: an existing\nstage (same id or name) is reused. Defaults to ``dry_run=true``; needs an admin webhook.",
+        "operationId": "ensure_stages_api_v1_admin_crm_stages_ensure_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Dry Run"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ensure Stages Api V1 Admin Crm Stages Ensure Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/whatsapp/status": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Whatsapp Status",
+        "description": "API key works, the bot, plan balance/free conversations, kill switch and test filter.",
+        "operationId": "whatsapp_status_api_v1_admin_crm_whatsapp_status_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Whatsapp Status Api V1 Admin Crm Whatsapp Status Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/whatsapp/templates": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Whatsapp Templates",
+        "description": "Every journey message with its template, approval status and variable check.\n``ready=false`` messages are skipped (logged) until fixed.",
+        "operationId": "whatsapp_templates_api_v1_admin_crm_whatsapp_templates_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Refresh"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Whatsapp Templates Api V1 Admin Crm Whatsapp Templates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/whatsapp/templates/submit": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Submit Whatsapp Templates",
+        "description": "Send catalog drafts that are not on the bot yet to SendPulse for Meta approval.\n\nExisting names are never resubmitted. ``dry_run`` (default) returns the payloads only.\nApproval is asynchronous (minutes to 24 h); check ``GET /whatsapp/templates``.",
+        "operationId": "submit_whatsapp_templates_api_v1_admin_crm_whatsapp_templates_submit_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppSubmitIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Submit Whatsapp Templates Api V1 Admin Crm Whatsapp Templates Submit Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/whatsapp/test": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Send Whatsapp Test",
+        "description": "Send one catalog message with sample values. Only to phones listed in\nCRM_TEST_RECIPIENTS, in every environment.",
+        "operationId": "send_whatsapp_test_api_v1_admin_crm_whatsapp_test_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppTestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Send Whatsapp Test Api V1 Admin Crm Whatsapp Test Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/whatsapp/contacts/{phone}": {
+      "get": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Whatsapp Contact",
+        "description": "Support view: the SendPulse contact, our watch row and the last 20 messages.",
+        "operationId": "whatsapp_contact_api_v1_admin_crm_whatsapp_contacts__phone__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Phone"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Whatsapp Contact Api V1 Admin Crm Whatsapp Contacts  Phone  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crm/reconcile": {
+      "post": {
+        "tags": [
+          "Admin CRM"
+        ],
+        "summary": "Reconcile Now",
+        "operationId": "reconcile_now_api_v1_admin_crm_reconcile_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Reconcile Now Api V1 Admin Crm Reconcile Post"
                 }
               }
             }
@@ -40349,7 +42155,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AiConnectionOut"
+                  "$ref": "#/components/schemas/app__modules__labs__presentation__ai_router__AiConnectionOut"
                 }
               }
             }
@@ -40407,7 +42213,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AiTokenOut"
+                    "$ref": "#/components/schemas/app__modules__labs__presentation__ai_router__AiTokenOut"
                   },
                   "title": "Response Admin Labs Ai Tokens List"
                 }
@@ -40462,7 +42268,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AiTokenIn"
+                "$ref": "#/components/schemas/app__modules__labs__presentation__ai_router__AiTokenIn"
               }
             }
           }
@@ -40473,7 +42279,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AiTokenCreatedOut"
+                  "$ref": "#/components/schemas/app__modules__labs__presentation__ai_router__AiTokenCreatedOut"
                 }
               }
             }
@@ -40539,7 +42345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AiTokenOut"
+                  "$ref": "#/components/schemas/app__modules__labs__presentation__ai_router__AiTokenOut"
                 }
               }
             }
@@ -50689,6 +52495,20 @@
             }
           },
           {
+            "name": "correction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "auto",
+                "off"
+              ],
+              "type": "string",
+              "default": "auto",
+              "title": "Correction"
+            }
+          },
+          {
             "name": "include_debug",
             "in": "query",
             "required": false,
@@ -51194,6 +53014,63 @@
                     "$ref": "#/components/schemas/SearchInstructorResponse"
                   },
                   "title": "Response Search Instructors Api V1 Search Instructors Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/autocomplete": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search Autocomplete",
+        "description": "Typeahead suggestions and matching programs for a partially typed query.\n\nPublic and caller-independent: no personalization, no embeddings, no heavy search\nstatement. Short or punctuation-only queries answer an empty payload without touching\nthe database, and Redis failures fall back to the live SQL reads.",
+        "operationId": "search_autocomplete_api_v1_search_autocomplete_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutocompleteResponse"
                 }
               }
             }
@@ -55888,6 +57765,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoucherOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/vouchers/audience": {
+      "post": {
+        "tags": [
+          "Admin Vouchers"
+        ],
+        "summary": "List Audience",
+        "description": "Customers to pick from: search by name/email/phone, filter by spend or by course/diploma enrollment.",
+        "operationId": "list_audience_api_v1_admin_vouchers_audience_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size (max items returned).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size (max items returned)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of items to skip (for paging).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of items to skip (for paging)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudiencePage"
                 }
               }
             }
@@ -62481,6 +64452,420 @@
         }
       }
     },
+    "/api/v1/admin/retention": {
+      "get": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Retention policies",
+        "description": "Every retention category with its effective policy, bounds and last run. `protected` categories (compliance audit trails) are disabled by default and cannot be enabled without acknowledgement. Requires `admin:retention:read` or `admin:operations:read`.",
+        "operationId": "list_retention_policies_api_v1_admin_retention_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPoliciesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retention/policies/{category_key}": {
+      "put": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Update a retention policy",
+        "description": "Sets the retention period and enabled flag for one category. `422` when the period is outside the category bounds, or when a protected compliance trail is enabled without `acknowledge_protected=true`. Audited. Requires `admin:retention:manage` or `admin:operations:manage`.",
+        "operationId": "update_retention_policy_api_v1_admin_retention_policies__category_key__put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Retention category key, e.g. `behavior_events`.",
+              "title": "Category Key"
+            },
+            "description": "Retention category key, e.g. `behavior_events`."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionPolicyUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retention/preview": {
+      "post": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Preview eligible rows",
+        "description": "Counts rows that would be deleted now for the requested categories (all by default). Counts are capped: `eligible_rows` is the capped value and `capped` says more rows are eligible. Read-only; works for disabled categories too.",
+        "operationId": "preview_retention_api_v1_admin_retention_preview_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionPreviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retention/runs": {
+      "post": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Queue a retention run",
+        "description": "Queues a run for the retention worker (optionally restricted to some categories). The worker claims it within `RETENTION_QUEUE_POLL_SECONDS`. Set `dry_run=true` to only count rows. Poll `GET /runs/{run_id}` for progress. Requires `admin:retention:manage` or `admin:operations:manage`.",
+        "operationId": "queue_retention_run_api_v1_admin_retention_runs_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionRunQueueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionRunQueuedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Retention run history",
+        "description": "Newest first. Requires `admin:retention:read` or `admin:operations:read`.",
+        "operationId": "list_retention_runs_api_v1_admin_retention_runs_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionRunPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retention/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Admin retention"
+        ],
+        "summary": "Retention run detail",
+        "description": "One run with its per-category results (cutoff, deleted, duration, error).",
+        "operationId": "get_retention_run_api_v1_admin_retention_runs__run_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionRunDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/advisor/conversations": {
       "post": {
         "tags": [
@@ -63104,100 +65489,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdvisorHealthResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/vouchers/audience": {
-      "post": {
-        "tags": [
-          "Admin Vouchers"
-        ],
-        "summary": "List Audience",
-        "description": "Customers to pick from: search by name/email/phone, filter by spend or by course/diploma enrollment.",
-        "operationId": "list_audience_api_v1_admin_vouchers_audience_post",
-        "security": [
-          {
-            "B2C Admin JWT": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "minimum": 1,
-              "description": "Page size (max items returned).",
-              "default": 50,
-              "title": "Limit"
-            },
-            "description": "Page size (max items returned)."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Number of items to skip (for paging).",
-              "default": 0,
-              "title": "Offset"
-            },
-            "description": "Number of items to skip (for paging)."
-          },
-          {
-            "name": "b2c_admin_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
-              "title": "B2C Admin Access Token"
-            },
-            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AudiencePage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -72035,276 +74326,6 @@
         ],
         "title": "AgentInfoResponse"
       },
-      "AiConnectionOut": {
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "mcp_url": {
-            "type": "string",
-            "title": "Mcp Url"
-          },
-          "token_scopes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Token Scopes"
-          },
-          "max_days": {
-            "type": "integer",
-            "title": "Max Days"
-          },
-          "claude_code": {
-            "type": "string",
-            "title": "Claude Code"
-          },
-          "mcp_json": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Mcp Json"
-          },
-          "oauth_enabled": {
-            "type": "boolean",
-            "title": "Oauth Enabled",
-            "default": false
-          },
-          "connector_url": {
-            "type": "string",
-            "title": "Connector Url",
-            "description": "Paste into claude.ai / ChatGPT “add connector”",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "required": [
-          "enabled",
-          "mcp_url",
-          "token_scopes",
-          "max_days",
-          "claude_code",
-          "mcp_json"
-        ],
-        "title": "AiConnectionOut"
-      },
-      "AiTokenCreatedOut": {
-        "properties": {
-          "token_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Token Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "token_prefix": {
-            "type": "string",
-            "title": "Token Prefix"
-          },
-          "scopes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Scopes"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "expired",
-              "revoked"
-            ],
-            "title": "Status"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          },
-          "last_used_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Used At"
-          },
-          "last_client": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Client"
-          },
-          "revoked_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revoked At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "secret": {
-            "type": "string",
-            "title": "Secret",
-            "description": "Shown once; store it in the AI client's settings"
-          }
-        },
-        "type": "object",
-        "required": [
-          "token_id",
-          "name",
-          "token_prefix",
-          "scopes",
-          "status",
-          "expires_at",
-          "created_at",
-          "secret"
-        ],
-        "title": "AiTokenCreatedOut"
-      },
-      "AiTokenIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Name",
-            "description": "Where it is used, e.g. “Claude Code · laptop”"
-          },
-          "scopes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Scopes",
-            "description": "Subset of admin:labs:read, admin:labs:write, admin:labs:analytics"
-          },
-          "days": {
-            "type": "integer",
-            "maximum": 90.0,
-            "minimum": 1.0,
-            "title": "Days",
-            "default": 30
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "scopes"
-        ],
-        "title": "AiTokenIn"
-      },
-      "AiTokenOut": {
-        "properties": {
-          "token_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Token Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "token_prefix": {
-            "type": "string",
-            "title": "Token Prefix"
-          },
-          "scopes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Scopes"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "expired",
-              "revoked"
-            ],
-            "title": "Status"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          },
-          "last_used_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Used At"
-          },
-          "last_client": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Client"
-          },
-          "revoked_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revoked At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "token_id",
-          "name",
-          "token_prefix",
-          "scopes",
-          "status",
-          "expires_at",
-          "created_at"
-        ],
-        "title": "AiTokenOut"
-      },
       "Announcement": {
         "properties": {
           "legacy_announcement_id": {
@@ -73314,6 +75335,111 @@
         ],
         "title": "AttemptOut"
       },
+      "AttributionIn": {
+        "properties": {
+          "utm_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Source"
+          },
+          "utm_medium": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Medium"
+          },
+          "utm_campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Campaign"
+          },
+          "utm_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Content"
+          },
+          "utm_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Term"
+          },
+          "gclid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gclid"
+          },
+          "fbclid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fbclid"
+          },
+          "referrer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referrer"
+          },
+          "landing_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing Path"
+          }
+        },
+        "type": "object",
+        "title": "AttributionIn"
+      },
       "AttributionOut": {
         "properties": {
           "customer_id": {
@@ -73476,6 +75602,37 @@
         ],
         "title": "AudienceBandResponse"
       },
+      "AudiencePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentCustomerOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AudiencePage"
+      },
       "AuthResponse": {
         "properties": {
           "customer": {
@@ -73508,6 +75665,139 @@
           "tokens"
         ],
         "title": "AuthResponse"
+      },
+      "AutocompleteResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AutocompleteSuggestionResponse"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AutocompleteResultResponse"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "AutocompleteResponse"
+      },
+      "AutocompleteResultResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Catalog product type (course, diploma, package, ...)."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Storefront path for direct navigation; null when the slug is unknown."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "type"
+        ],
+        "title": "AutocompleteResultResponse"
+      },
+      "AutocompleteSuggestionResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The phrase to put in the search box."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "keyword",
+              "popular_search",
+              "spelling"
+            ],
+            "title": "Type",
+            "description": "keyword: catalog term; popular_search: previously submitted query; spelling: a likely correction of what was typed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "type"
+        ],
+        "title": "AutocompleteSuggestionResponse"
       },
       "AvailabilityResponse": {
         "properties": {
@@ -87914,6 +90204,441 @@
         ],
         "title": "CreateUnitRequest"
       },
+      "CrmExecutionOut": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "bitrix_stage_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bitrix Stage Id"
+          },
+          "current_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Step"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "kind",
+          "stage",
+          "bitrix_stage_id",
+          "current_step",
+          "status",
+          "next_run_at",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "CrmExecutionOut"
+      },
+      "CrmLeadDetail": {
+        "properties": {
+          "lead": {
+            "$ref": "#/components/schemas/CrmLeadOut"
+          },
+          "executions": {
+            "items": {
+              "$ref": "#/components/schemas/CrmExecutionOut"
+            },
+            "type": "array",
+            "title": "Executions"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CrmStepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lead",
+          "executions",
+          "steps"
+        ],
+        "title": "CrmLeadDetail"
+      },
+      "CrmLeadOut": {
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lead Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "employees_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employees Band"
+          },
+          "sales_employees": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Employees"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "utm_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Source"
+          },
+          "utm_medium": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Medium"
+          },
+          "utm_campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utm Campaign"
+          },
+          "bitrix_lead_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bitrix Lead Id"
+          },
+          "bitrix_deal_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bitrix Deal Id"
+          },
+          "assigned_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned User Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lead_id",
+          "source",
+          "status",
+          "stage",
+          "company",
+          "full_name",
+          "email",
+          "phone",
+          "employees_band",
+          "sales_employees",
+          "country_code",
+          "utm_source",
+          "utm_medium",
+          "utm_campaign",
+          "bitrix_lead_id",
+          "bitrix_deal_id",
+          "assigned_user_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CrmLeadOut"
+      },
+      "CrmLeadPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CrmLeadOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "CrmLeadPage"
+      },
+      "CrmStepOut": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "step_key": {
+            "type": "string",
+            "title": "Step Key"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "step_key",
+          "action",
+          "status",
+          "attempts",
+          "provider_reference",
+          "detail",
+          "error",
+          "created_at",
+          "executed_at"
+        ],
+        "title": "CrmStepOut"
+      },
       "CurrencyAmountOut": {
         "properties": {
           "currency_code": {
@@ -95813,6 +98538,140 @@
         },
         "type": "object",
         "title": "LandingStatsResponse"
+      },
+      "LeadIntakeIn": {
+        "properties": {
+          "company": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Company"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Fullname"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "employees": {
+            "type": "string",
+            "title": "Employees"
+          },
+          "salesEmployees": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Salesemployees"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country"
+          },
+          "countryName": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Countryname"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "hp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hp"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "booking_form",
+              "direct_form"
+            ],
+            "title": "Source",
+            "default": "booking_form"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttributionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "fullName",
+          "phone",
+          "email",
+          "employees",
+          "salesEmployees",
+          "country",
+          "countryName"
+        ],
+        "title": "LeadIntakeIn",
+        "description": "Same rules as ``validateBooking`` in demo1/src/lib/booking.ts."
+      },
+      "LeadIntakeOut": {
+        "properties": {
+          "lead_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "duplicate",
+              "skipped"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lead_id",
+          "status"
+        ],
+        "title": "LeadIntakeOut"
       },
       "Learner": {
         "properties": {
@@ -107843,7 +110702,7 @@
           "program_id": {
             "type": "string",
             "title": "Program Id",
-            "description": "Opaque id: `course-<id>` for a program, `b2b-<id>` for a standalone B2B course."
+            "description": "Opaque id of a B2B library course: always `b2b-<id>` (a `B2B_DEF_Course` row)."
           },
           "kind": {
             "type": "string",
@@ -107852,7 +110711,7 @@
               "course"
             ],
             "title": "Kind",
-            "description": "`program` or a standalone `course`."
+            "description": "`program` when the B2B record belongs to a grouped program (`original_course_id` set); `course` for a standalone B2B course."
           },
           "title": {
             "type": "string",
@@ -107910,6 +110769,18 @@
             ],
             "title": "Duration Seconds"
           },
+          "original_course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Course Id",
+            "description": "`B2B_DEF_Course.originalCourseId`: the parent course of a program record; null for standalone courses."
+          },
           "category": {
             "anyOf": [
               {
@@ -107927,7 +110798,7 @@
             },
             "type": "array",
             "title": "Categories",
-            "description": "Every category the program belongs to.",
+            "description": "Every category the parent program belongs to.",
             "default": []
           },
           "trainers": {
@@ -108017,7 +110888,7 @@
           "program_id": {
             "type": "string",
             "title": "Program Id",
-            "description": "Opaque id: `course-<id>` for a program, `b2b-<id>` for a standalone B2B course."
+            "description": "Opaque id of a B2B library course: always `b2b-<id>` (a `B2B_DEF_Course` row)."
           },
           "kind": {
             "type": "string",
@@ -108026,7 +110897,7 @@
               "course"
             ],
             "title": "Kind",
-            "description": "`program` or a standalone `course`."
+            "description": "`program` when the B2B record belongs to a grouped program (`original_course_id` set); `course` for a standalone B2B course."
           },
           "title": {
             "type": "string",
@@ -108084,6 +110955,18 @@
             ],
             "title": "Duration Seconds"
           },
+          "original_course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Course Id",
+            "description": "`B2B_DEF_Course.originalCourseId`: the parent course of a program record; null for standalone courses."
+          },
           "category": {
             "anyOf": [
               {
@@ -108101,7 +110984,7 @@
             },
             "type": "array",
             "title": "Categories",
-            "description": "Every category the program belongs to.",
+            "description": "Every category the parent program belongs to.",
             "default": []
           },
           "trainers": {
@@ -109187,6 +112070,214 @@
         "type": "object",
         "title": "RagIndexBody"
       },
+      "RagOverview": {
+        "properties": {
+          "store": {
+            "$ref": "#/components/schemas/RagStoreView"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RagTotalsView"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagScheduleView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "auto_index_enabled": {
+            "type": "boolean",
+            "title": "Auto Index Enabled",
+            "description": "Admin catalog edits start an index run immediately."
+          },
+          "semantic_search_enabled": {
+            "type": "boolean",
+            "title": "Semantic Search Enabled"
+          },
+          "temporal_configured": {
+            "type": "boolean",
+            "title": "Temporal Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "store",
+          "totals",
+          "schedule",
+          "auto_index_enabled",
+          "semantic_search_enabled",
+          "temporal_configured"
+        ],
+        "title": "RagOverview"
+      },
+      "RagProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RagProductRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "RagProductPage"
+      },
+      "RagProductRow": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "indexed",
+              "stale",
+              "deleted",
+              "not_indexed"
+            ],
+            "title": "State"
+          },
+          "indexed_chunks": {
+            "type": "integer",
+            "title": "Indexed Chunks"
+          },
+          "deleted_chunks": {
+            "type": "integer",
+            "title": "Deleted Chunks"
+          },
+          "indexed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "deleted_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "title",
+          "slug",
+          "product_type",
+          "status",
+          "state",
+          "indexed_chunks",
+          "deleted_chunks",
+          "indexed_at",
+          "updated_at",
+          "deleted_at",
+          "deleted_reason"
+        ],
+        "title": "RagProductRow"
+      },
       "RagProductStatus": {
         "properties": {
           "product_id": {
@@ -109257,6 +112348,291 @@
         ],
         "title": "RagProductStatus"
       },
+      "RagRefreshBody": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Re-embed every chunk, not only those whose text changed.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RagRefreshBody"
+      },
+      "RagRefreshStarted": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "force"
+        ],
+        "title": "RagRefreshStarted"
+      },
+      "RagRunDetail": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "index",
+              "delete",
+              "refresh"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "canceled",
+              "terminated",
+              "continued_as_new",
+              "timed_out",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagRunProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagRunResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "kind",
+          "status",
+          "started_at",
+          "closed_at",
+          "progress",
+          "result",
+          "error"
+        ],
+        "title": "RagRunDetail"
+      },
+      "RagRunProgress": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "total_batches": {
+            "type": "integer",
+            "title": "Total Batches"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagRunResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "products",
+          "total_batches",
+          "result"
+        ],
+        "title": "RagRunProgress"
+      },
+      "RagRunResult": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "chunks_indexed": {
+            "type": "integer",
+            "title": "Chunks Indexed"
+          },
+          "chunks_skipped": {
+            "type": "integer",
+            "title": "Chunks Skipped"
+          },
+          "chunks_deleted": {
+            "type": "integer",
+            "title": "Chunks Deleted"
+          },
+          "not_indexable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Indexable"
+          },
+          "soft_deleted_products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Soft Deleted Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "batches",
+          "products",
+          "chunks_indexed",
+          "chunks_skipped",
+          "chunks_deleted",
+          "not_indexable",
+          "soft_deleted_products"
+        ],
+        "title": "RagRunResult"
+      },
+      "RagRunSummary": {
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "title": "Workflow Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "index",
+              "delete",
+              "refresh"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "canceled",
+              "terminated",
+              "continued_as_new",
+              "timed_out",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "scheduled": {
+            "type": "boolean",
+            "title": "Scheduled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "workflow_id",
+          "kind",
+          "status",
+          "started_at",
+          "closed_at"
+        ],
+        "title": "RagRunSummary"
+      },
       "RagRunView": {
         "properties": {
           "workflow_id": {
@@ -109283,6 +112659,512 @@
           "products"
         ],
         "title": "RagRunView"
+      },
+      "RagScheduleView": {
+        "properties": {
+          "schedule_id": {
+            "type": "string",
+            "title": "Schedule Id"
+          },
+          "cron": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cron"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "next_runs": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Next Runs"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule_id",
+          "cron",
+          "paused",
+          "next_runs",
+          "last_run_at"
+        ],
+        "title": "RagScheduleView"
+      },
+      "RagStoreView": {
+        "properties": {
+          "vector_store": {
+            "type": "string",
+            "title": "Vector Store"
+          },
+          "index_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Name"
+          },
+          "embedding_provider": {
+            "type": "string",
+            "title": "Embedding Provider"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "dimension": {
+            "type": "integer",
+            "title": "Dimension"
+          },
+          "vector_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector Count",
+            "description": "Vectors the store reports (Vectorize only)."
+          },
+          "processed_up_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed Up To",
+            "description": "Vectorize applies writes asynchronously."
+          }
+        },
+        "type": "object",
+        "required": [
+          "vector_store",
+          "index_name",
+          "embedding_provider",
+          "embedding_model",
+          "dimension"
+        ],
+        "title": "RagStoreView"
+      },
+      "RagTestBody": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "description": "Chunks fetched and storefront results shown.",
+            "default": 10
+          },
+          "expected_product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Expected Product Ids",
+            "description": "Products that should match; their ranks are reported."
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "RagTestBody"
+      },
+      "RagTestChunk": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "Which text the chunk came from, e.g. catalog_product_context."
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "similarity",
+          "product_id",
+          "title",
+          "product_type",
+          "status",
+          "source",
+          "excerpt"
+        ],
+        "title": "RagTestChunk"
+      },
+      "RagTestExpectation": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "semantic_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Rank",
+            "description": "Rank among products in the raw vector matches."
+          },
+          "search_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Rank",
+            "description": "Rank in the storefront search results."
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched",
+            "description": "Found within top_k by the storefront search."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "title",
+          "semantic_rank",
+          "search_rank",
+          "matched"
+        ],
+        "title": "RagTestExpectation"
+      },
+      "RagTestProduct": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "lexical / semantic."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "product_id",
+          "title",
+          "product_type",
+          "score"
+        ],
+        "title": "RagTestProduct"
+      },
+      "RagTestResult": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K"
+          },
+          "embed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embed Ms"
+          },
+          "vector_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector Ms"
+          },
+          "search_ms": {
+            "type": "number",
+            "title": "Search Ms"
+          },
+          "semantic_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Error"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RagTestChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          },
+          "semantic_products": {
+            "items": {
+              "$ref": "#/components/schemas/RagTestProduct"
+            },
+            "type": "array",
+            "title": "Semantic Products"
+          },
+          "storefront": {
+            "items": {
+              "$ref": "#/components/schemas/RagTestProduct"
+            },
+            "type": "array",
+            "title": "Storefront"
+          },
+          "storefront_semantic_used": {
+            "type": "boolean",
+            "title": "Storefront Semantic Used"
+          },
+          "expectations": {
+            "items": {
+              "$ref": "#/components/schemas/RagTestExpectation"
+            },
+            "type": "array",
+            "title": "Expectations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "top_k",
+          "embed_ms",
+          "vector_ms",
+          "search_ms",
+          "semantic_error",
+          "chunks",
+          "semantic_products",
+          "storefront",
+          "storefront_semantic_used",
+          "expectations"
+        ],
+        "title": "RagTestResult"
+      },
+      "RagTotalsView": {
+        "properties": {
+          "indexable_products": {
+            "type": "integer",
+            "title": "Indexable Products"
+          },
+          "indexed_products": {
+            "type": "integer",
+            "title": "Indexed Products"
+          },
+          "stale_products": {
+            "type": "integer",
+            "title": "Stale Products"
+          },
+          "missing_products": {
+            "type": "integer",
+            "title": "Missing Products",
+            "description": "Draft/published products with no vectors (never indexed or removed)."
+          },
+          "orphan_products": {
+            "type": "integer",
+            "title": "Orphan Products",
+            "description": "Archived/unpublished products that still have vectors."
+          },
+          "indexed_chunks": {
+            "type": "integer",
+            "title": "Indexed Chunks"
+          },
+          "deleted_chunks": {
+            "type": "integer",
+            "title": "Deleted Chunks"
+          },
+          "last_indexed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Indexed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indexable_products",
+          "indexed_products",
+          "stale_products",
+          "missing_products",
+          "orphan_products",
+          "indexed_chunks",
+          "deleted_chunks",
+          "last_indexed_at"
+        ],
+        "title": "RagTotalsView"
       },
       "ReadmeResponse": {
         "properties": {
@@ -111707,6 +115589,644 @@
         "type": "object",
         "title": "ResumeSubscriptionRequest"
       },
+      "RetentionEngineOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "worker_interval_seconds": {
+            "type": "integer",
+            "title": "Worker Interval Seconds"
+          },
+          "queue_poll_seconds": {
+            "type": "integer",
+            "title": "Queue Poll Seconds"
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id"
+          },
+          "running_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "worker_interval_seconds",
+          "queue_poll_seconds"
+        ],
+        "title": "RetentionEngineOut"
+      },
+      "RetentionPoliciesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionPolicyOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "engine": {
+            "$ref": "#/components/schemas/RetentionEngineOut"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "engine",
+          "generated_at"
+        ],
+        "title": "RetentionPoliciesOut"
+      },
+      "RetentionPolicyOut": {
+        "properties": {
+          "category_key": {
+            "type": "string",
+            "title": "Category Key"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "description": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Description"
+          },
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "timestamp_column": {
+            "type": "string",
+            "title": "Timestamp Column"
+          },
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "batch_size": {
+            "type": "integer",
+            "title": "Batch Size"
+          },
+          "max_rows_per_run": {
+            "type": "integer",
+            "title": "Max Rows Per Run"
+          },
+          "min_days": {
+            "type": "integer",
+            "title": "Min Days"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days"
+          },
+          "default_days": {
+            "type": "integer",
+            "title": "Default Days"
+          },
+          "protected": {
+            "type": "boolean",
+            "title": "Protected"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_deleted_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Deleted Count"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_key",
+          "label",
+          "description",
+          "table",
+          "timestamp_column",
+          "retention_days",
+          "is_enabled",
+          "batch_size",
+          "max_rows_per_run",
+          "min_days",
+          "max_days",
+          "default_days",
+          "protected"
+        ],
+        "title": "RetentionPolicyOut"
+      },
+      "RetentionPolicyUpdateIn": {
+        "properties": {
+          "retention_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Retention Days"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "acknowledge_protected": {
+            "type": "boolean",
+            "title": "Acknowledge Protected",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "retention_days",
+          "is_enabled"
+        ],
+        "title": "RetentionPolicyUpdateIn"
+      },
+      "RetentionPreviewIn": {
+        "properties": {
+          "category_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RetentionPreviewIn"
+      },
+      "RetentionPreviewItemOut": {
+        "properties": {
+          "category_key": {
+            "type": "string",
+            "title": "Category Key"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cutoff At"
+          },
+          "eligible_rows": {
+            "type": "integer",
+            "title": "Eligible Rows"
+          },
+          "capped": {
+            "type": "boolean",
+            "title": "Capped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_key",
+          "label",
+          "retention_days",
+          "is_enabled",
+          "cutoff_at",
+          "eligible_rows",
+          "capped"
+        ],
+        "title": "RetentionPreviewItemOut"
+      },
+      "RetentionPreviewOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionPreviewItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "generated_at"
+        ],
+        "title": "RetentionPreviewOut"
+      },
+      "RetentionRunDetailOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "trigger_source": {
+            "type": "string",
+            "title": "Trigger Source"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "total_deleted": {
+            "type": "integer",
+            "title": "Total Deleted"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionRunItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger_source",
+          "dry_run",
+          "status",
+          "total_deleted",
+          "items"
+        ],
+        "title": "RetentionRunDetailOut"
+      },
+      "RetentionRunItemOut": {
+        "properties": {
+          "category_key": {
+            "type": "string",
+            "title": "Category Key"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "cutoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cutoff At"
+          },
+          "deleted_count": {
+            "type": "integer",
+            "title": "Deleted Count"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_key",
+          "label",
+          "cutoff_at",
+          "deleted_count",
+          "status",
+          "truncated"
+        ],
+        "title": "RetentionRunItemOut"
+      },
+      "RetentionRunOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "trigger_source": {
+            "type": "string",
+            "title": "Trigger Source"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "total_deleted": {
+            "type": "integer",
+            "title": "Total Deleted"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger_source",
+          "dry_run",
+          "status",
+          "total_deleted"
+        ],
+        "title": "RetentionRunOut"
+      },
+      "RetentionRunPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionRunOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "RetentionRunPageOut"
+      },
+      "RetentionRunQueueIn": {
+        "properties": {
+          "category_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Keys"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RetentionRunQueueIn"
+      },
+      "RetentionRunQueuedOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "RetentionRunQueuedOut"
+      },
       "RevenueSummary": {
         "properties": {
           "orders": {
@@ -112419,6 +116939,71 @@
         ],
         "title": "ScenarioValidateIn"
       },
+      "ScopeGroupOut": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "label": {
+            "$ref": "#/components/schemas/ScopeLabelOut"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeOut"
+            },
+            "type": "array",
+            "title": "Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "label",
+          "scopes"
+        ],
+        "title": "ScopeGroupOut"
+      },
+      "ScopeLabelOut": {
+        "properties": {
+          "en": {
+            "type": "string",
+            "title": "En"
+          },
+          "ar": {
+            "type": "string",
+            "title": "Ar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "en",
+          "ar"
+        ],
+        "title": "ScopeLabelOut"
+      },
+      "ScopeOut": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "label": {
+            "$ref": "#/components/schemas/ScopeLabelOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "action",
+          "label"
+        ],
+        "title": "ScopeOut"
+      },
       "SearchCategoryOptionResponse": {
         "properties": {
           "code": {
@@ -112717,6 +117302,28 @@
             "title": "Semantic Used",
             "description": "False when a smart (hybrid) search had to fall back to lexical results.",
             "default": false
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchQueryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Spelling/query-understanding decision, when one exists."
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchSuggestionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Storefront-ready 'Did you mean' notice."
           }
         },
         "type": "object",
@@ -112764,6 +117371,60 @@
           "resources"
         ],
         "title": "SearchProductDetailResponse"
+      },
+      "SearchQueryResponse": {
+        "properties": {
+          "original": {
+            "type": "string",
+            "title": "Original",
+            "description": "Exactly what the visitor typed (trimmed)."
+          },
+          "corrected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected",
+            "description": "The suggested spelling, in the lexicon's display form."
+          },
+          "was_corrected": {
+            "type": "boolean",
+            "title": "Was Corrected",
+            "description": "True when retrieval used the corrected query (auto mode or an empty-result retry).",
+            "default": false
+          },
+          "correction_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Correction Confidence",
+            "default": 0.0
+          },
+          "alternatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "corrections": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Corrections",
+            "description": "Token-level replacements from the original text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "original"
+        ],
+        "title": "SearchQueryResponse"
       },
       "SearchRequest": {
         "properties": {
@@ -112997,6 +117658,16 @@
             ],
             "title": "Search Mode",
             "default": "hybrid"
+          },
+          "correction": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Correction",
+            "description": "off never applies or retries a spelling correction for this request.",
+            "default": "auto"
           },
           "include_debug": {
             "type": "boolean",
@@ -113316,6 +117987,41 @@
           "matched_fields"
         ],
         "title": "SearchResultResponse"
+      },
+      "SearchSuggestionResponse": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "spelling",
+            "title": "Type",
+            "default": "spelling"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "did_you_mean",
+              "showing_results_for"
+            ],
+            "title": "Message",
+            "default": "did_you_mean"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SearchSuggestionResponse"
       },
       "SectionOut": {
         "properties": {
@@ -114882,6 +119588,90 @@
         ],
         "title": "SourceSales",
         "description": "Sales of one system of record (`b2c` or `legacy`) inside a report."
+      },
+      "StageKeyIn": {
+        "properties": {
+          "semantic_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semantic_key"
+        ],
+        "title": "StageKeyIn"
+      },
+      "StageMapOut": {
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "bitrix_stage_id": {
+            "type": "string",
+            "title": "Bitrix Stage Id"
+          },
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "semantics": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantics"
+          },
+          "semantic_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic Key"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_type",
+          "bitrix_stage_id",
+          "category_id",
+          "name",
+          "semantics",
+          "semantic_key",
+          "sort_order"
+        ],
+        "title": "StageMapOut"
       },
       "StatAdminListOut": {
         "properties": {
@@ -120126,6 +124916,22 @@
         ],
         "title": "TrainerApplicationRequest"
       },
+      "TrainerListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TrainerListOut"
+      },
       "TrainerRefOut": {
         "properties": {
           "trainer_id": {
@@ -120167,6 +124973,72 @@
           "avatar_url"
         ],
         "title": "TrainerRefOut"
+      },
+      "TrainerSummaryOut": {
+        "properties": {
+          "trainer_id": {
+            "type": "integer",
+            "title": "Trainer Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "expert_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expert Key"
+          },
+          "course_count": {
+            "type": "integer",
+            "title": "Course Count",
+            "description": "B2B library courses taught."
+          },
+          "track_course_count": {
+            "type": "integer",
+            "title": "Track Course Count",
+            "description": "Courses in the requested track; 0 when no track was sent."
+          },
+          "top_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trainer_id",
+          "name",
+          "avatar_url",
+          "expert_key",
+          "course_count",
+          "track_course_count",
+          "top_category"
+        ],
+        "title": "TrainerSummaryOut"
       },
       "TrainingAreaListOut": {
         "properties": {
@@ -122314,6 +127186,19 @@
         ],
         "title": "WaitlistView"
       },
+      "WebhookAck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "WebhookAck"
+      },
       "WebhookAckResponse": {
         "properties": {
           "webhook_id": {
@@ -122347,6 +127232,54 @@
           "status"
         ],
         "title": "WebhookAckResponse"
+      },
+      "WhatsAppSubmitIn": {
+        "properties": {
+          "messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "WhatsAppSubmitIn",
+        "description": "Submit catalog drafts to SendPulse/Meta. ``messages`` empty = every missing draft."
+      },
+      "WhatsAppTestIn": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 8,
+            "title": "Phone"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Message",
+            "default": "lead_welcome"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "title": "WhatsAppTestIn",
+        "description": "Send one catalog message with sample values to a phone in CRM_TEST_RECIPIENTS."
       },
       "WishlistAddRequest": {
         "properties": {
@@ -122490,6 +127423,362 @@
           "offset"
         ],
         "title": "WishlistPageResponse"
+      },
+      "app__modules__admin__presentation__routers__ai_router__AiConnectionOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "mcp_url": {
+            "type": "string",
+            "title": "Mcp Url"
+          },
+          "token_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Token Scopes"
+          },
+          "scope_catalog": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeGroupOut"
+            },
+            "type": "array",
+            "title": "Scope Catalog",
+            "description": "Domain → scope → label, filtered to the scopes tools use"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "capability_labels": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Capability Labels",
+            "description": "Human labels for the capability codes"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days"
+          },
+          "claude_code": {
+            "type": "string",
+            "title": "Claude Code"
+          },
+          "mcp_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mcp Json"
+          },
+          "oauth_enabled": {
+            "type": "boolean",
+            "title": "Oauth Enabled",
+            "default": false
+          },
+          "guide_uri": {
+            "type": "string",
+            "title": "Guide Uri",
+            "default": "mastery://guide/operations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "mcp_url",
+          "token_scopes",
+          "capabilities",
+          "groups",
+          "max_days",
+          "claude_code",
+          "mcp_json"
+        ],
+        "title": "AiConnectionOut"
+      },
+      "app__modules__admin__presentation__routers__ai_router__AiTokenCreatedOut": {
+        "properties": {
+          "token_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "token_prefix": {
+            "type": "string",
+            "title": "Token Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Client"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret",
+            "description": "Shown once; paste it into the AI client's settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_id",
+          "name",
+          "token_prefix",
+          "scopes",
+          "capabilities",
+          "groups",
+          "status",
+          "expires_at",
+          "created_at",
+          "secret"
+        ],
+        "title": "AiTokenCreatedOut"
+      },
+      "app__modules__admin__presentation__routers__ai_router__AiTokenIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Where it is used, e.g. “Claude Code · laptop”"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Scopes",
+            "description": "Subset of the offered scopes you hold"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "publish",
+                "destructive",
+                "finance"
+              ]
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups",
+            "description": "Empty = every area your scopes allow"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "title": "AiTokenIn"
+      },
+      "app__modules__admin__presentation__routers__ai_router__AiTokenOut": {
+        "properties": {
+          "token_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "token_prefix": {
+            "type": "string",
+            "title": "Token Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Client"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_id",
+          "name",
+          "token_prefix",
+          "scopes",
+          "capabilities",
+          "groups",
+          "status",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "AiTokenOut"
       },
       "app__modules__advisor__presentation__schemas__MessageResponse": {
         "properties": {
@@ -123163,6 +128452,276 @@
         ],
         "title": "ExpertSummaryResponse"
       },
+      "app__modules__labs__presentation__ai_router__AiConnectionOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "mcp_url": {
+            "type": "string",
+            "title": "Mcp Url"
+          },
+          "token_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Token Scopes"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days"
+          },
+          "claude_code": {
+            "type": "string",
+            "title": "Claude Code"
+          },
+          "mcp_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mcp Json"
+          },
+          "oauth_enabled": {
+            "type": "boolean",
+            "title": "Oauth Enabled",
+            "default": false
+          },
+          "connector_url": {
+            "type": "string",
+            "title": "Connector Url",
+            "description": "Paste into claude.ai / ChatGPT “add connector”",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "mcp_url",
+          "token_scopes",
+          "max_days",
+          "claude_code",
+          "mcp_json"
+        ],
+        "title": "AiConnectionOut"
+      },
+      "app__modules__labs__presentation__ai_router__AiTokenCreatedOut": {
+        "properties": {
+          "token_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "token_prefix": {
+            "type": "string",
+            "title": "Token Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Client"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret",
+            "description": "Shown once; store it in the AI client's settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_id",
+          "name",
+          "token_prefix",
+          "scopes",
+          "status",
+          "expires_at",
+          "created_at",
+          "secret"
+        ],
+        "title": "AiTokenCreatedOut"
+      },
+      "app__modules__labs__presentation__ai_router__AiTokenIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Where it is used, e.g. “Claude Code · laptop”"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Scopes",
+            "description": "Subset of admin:labs:read, admin:labs:write, admin:labs:analytics"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "title": "AiTokenIn"
+      },
+      "app__modules__labs__presentation__ai_router__AiTokenOut": {
+        "properties": {
+          "token_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "token_prefix": {
+            "type": "string",
+            "title": "Token Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "last_client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Client"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_id",
+          "name",
+          "token_prefix",
+          "scopes",
+          "status",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "AiTokenOut"
+      },
       "app__modules__labs__presentation__schemas__AnalyticsOut": {
         "properties": {
           "lab_id": {
@@ -123499,37 +129058,6 @@
           "created_at"
         ],
         "title": "MessageResponse"
-      },
-      "AudiencePage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/SegmentCustomerOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "offset"
-        ],
-        "title": "AudiencePage"
       }
     },
     "securitySchemes": {
