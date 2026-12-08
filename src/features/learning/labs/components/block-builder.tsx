@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -24,6 +24,18 @@ import { toast } from "@/components/ui/toast";
 
 import { IssueList, SchemaForm, type JsonSchema, type SchemaIssue } from "../schema-form";
 import { useDocumentEditor, type DocumentEditor, type SaveState } from "../use-document-editor";
+import {
+  allBlockIds,
+  blockPaths,
+  cloneWithNewIds,
+  insertBlock,
+  issueOwner,
+  locate,
+  mapBlock,
+  removeBlock,
+  shiftBlock,
+  uniqueBlockId,
+} from "../block-tree";
 import { HistoryPanel } from "./history-panel";
 import { ScenarioFlowPanel } from "../graph/scenario-flow-panel";
 
@@ -33,6 +45,9 @@ type Props = {
   scenarios: LabScenario[];
   canWrite: boolean;
 };
+
+// A container at depth 0–2 can take children: three levels of nesting, as the server enforces.
+const MAX_NESTING = 3;
 
 const CATEGORY_LABEL: Record<string, { ar: string; en: string }> = {
   layout: { ar: "التخطيط", en: "Layout" },
@@ -129,6 +144,8 @@ function BuilderBody({
   const [activePageId, setActivePageId] = useState(pages[0]?.id ?? "");
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
+  // When set, the palette adds into this container instead of next to the selection.
+  const [addParentId, setAddParentId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   // A manual validation applies to the revision it ran against; a later save supersedes it.
   const [validation, setValidation] = useState<{ revision: number; issues: SchemaIssue[] } | null>(null);
@@ -139,7 +156,7 @@ function BuilderBody({
   const [flowOpen, setFlowOpen] = useState(false);
 
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
-  const selectedBlock = activePage?.blocks.find((block) => block.id === selectedBlockId) ?? null;
+  const selectedBlock = activePage ? (locate(activePage.blocks, selectedBlockId)?.block ?? null) : null;
   const selectedType = catalog.items.find((item) => item.type === selectedBlock?.type);
 
   // Ctrl/Cmd+S saves immediately.
@@ -167,11 +184,9 @@ function BuilderBody({
       pages: current.pages.map((page) => (page.id === pageId ? update(page) : page)),
     }), key);
 
-  const addBlock = (type: BlockTypeDef) => {
-    if (!activePage) return;
-    const id = uniqueBlockId(pages, type.type);
+  const newBlock = (type: BlockTypeDef, taken: Set<string>): BlockNode => {
     const block: BlockNode = {
-      id,
+      id: uniqueBlockId(taken, type.type),
       type: type.type,
       props: structuredClone(type.defaults) as Record<string, unknown>,
       children: [],
@@ -179,39 +194,50 @@ function BuilderBody({
       admin_only: false,
       version: 1,
     };
+    // Columns and tabs start with two panels, so the container is usable right away.
+    const panel = catalog.items.find((item) => item.type === "panel");
+    if ((type.type === "columns" || type.type === "tabs") && panel) {
+      block.children = [0, 1].map((index) => {
+        const child = newBlock(panel, taken);
+        child.props = { ...child.props, title: { ar: `لوحة ${index + 1}`, en: `Panel ${index + 1}` } };
+        return child;
+      });
+    }
+    return block;
+  };
+
+  const addBlock = (type: BlockTypeDef) => {
+    if (!activePage) return;
+    const block = newBlock(type, allBlockIds(pages));
     editPage(activePage.id, (page) => {
-      const at = selectedBlockId ? page.blocks.findIndex((item) => item.id === selectedBlockId) : -1;
-      const blocks = [...page.blocks];
-      blocks.splice(at >= 0 ? at + 1 : blocks.length, 0, block);
-      return { ...page, blocks };
+      if (addParentId) return { ...page, blocks: insertBlock(page.blocks, addParentId, block) };
+      const anchor = locate(page.blocks, selectedBlockId);
+      return { ...page, blocks: insertBlock(page.blocks, anchor?.parentId ?? null, block, anchor?.block.id ?? null) };
     });
-    setSelectedBlockId(id);
+    setSelectedBlockId(block.id);
     setPalette(false);
+    setAddParentId(null);
+  };
+
+  const openPalette = (parentId: string | null) => {
+    setAddParentId(parentId);
+    setPalette(true);
   };
 
   const moveBlock = (blockId: string, delta: number) =>
-    activePage &&
-    editPage(activePage.id, (page) => {
-      const from = page.blocks.findIndex((item) => item.id === blockId);
-      const to = from + delta;
-      if (from < 0 || to < 0 || to >= page.blocks.length) return page;
-      const blocks = [...page.blocks];
-      const [moved] = blocks.splice(from, 1);
-      blocks.splice(to, 0, moved);
-      return { ...page, blocks };
-    });
+    activePage && editPage(activePage.id, (page) => ({ ...page, blocks: shiftBlock(page.blocks, blockId, delta) }));
 
   const moveBlockToPage = (blockId: string, targetPageId: string) => {
     if (!activePage || targetPageId === activePage.id) return;
     change((current) => {
       const source = current.pages.find((page) => page.id === activePage.id);
-      const block = source?.blocks.find((item) => item.id === blockId);
+      const block = source ? locate(source.blocks, blockId)?.block : undefined;
       if (!block) return current;
       return {
         ...current,
         pages: current.pages.map((page) =>
           page.id === activePage.id
-            ? { ...page, blocks: page.blocks.filter((item) => item.id !== blockId) }
+            ? { ...page, blocks: removeBlock(page.blocks, blockId) }
             : page.id === targetPageId
               ? { ...page, blocks: [...page.blocks, block] }
               : page,
@@ -224,26 +250,21 @@ function BuilderBody({
   const duplicateBlock = (blockId: string) =>
     activePage &&
     editPage(activePage.id, (page) => {
-      const index = page.blocks.findIndex((item) => item.id === blockId);
-      if (index < 0) return page;
-      const copy = { ...structuredClone(page.blocks[index]), id: uniqueBlockId(pages, page.blocks[index].type) };
-      const blocks = [...page.blocks];
-      blocks.splice(index + 1, 0, copy);
-      return { ...page, blocks };
+      const found = locate(page.blocks, blockId);
+      if (!found) return page;
+      const copy = cloneWithNewIds(found.block, allBlockIds(pages));
+      return { ...page, blocks: insertBlock(page.blocks, found.parentId, copy, blockId) };
     });
 
   const deleteBlock = (blockId: string) => {
     if (!activePage) return;
-    editPage(activePage.id, (page) => ({ ...page, blocks: page.blocks.filter((item) => item.id !== blockId) }));
+    editPage(activePage.id, (page) => ({ ...page, blocks: removeBlock(page.blocks, blockId) }));
     if (selectedBlockId === blockId) setSelectedBlockId(null);
   };
 
   const updateBlock = (blockId: string, update: (block: BlockNode) => BlockNode, key: string) =>
     activePage &&
-    editPage(activePage.id, (page) => ({
-      ...page,
-      blocks: page.blocks.map((item) => (item.id === blockId ? update(item) : item)),
-    }), key);
+    editPage(activePage.id, (page) => ({ ...page, blocks: mapBlock(page.blocks, blockId, update) }), key);
 
   const addPage = () => {
     const id = uniquePageId(pages, `section-${pages.length + 1}`);
@@ -360,23 +381,96 @@ function BuilderBody({
   );
   const previewChannel = usePreviewChannel("/preview/lab", previewMessage);
 
+  // Issue paths use indices (/pages/0/blocks/2/children/1/props/…); map them back to block ids.
+  const paths = useMemo(() => blockPaths(pages), [pages]);
+  const owned = issues.map((issue) => ({ issue, owner: issueOwner(issue.path, paths) }));
   const blockIssues = selectedBlock
-    ? issues
-        .filter((issue) => issue.path.includes(`/blocks/${selectedBlock.id}/props`))
-        .map((issue) => ({ ...issue, path: `/${issue.path.split("/props").at(-1)?.replace(/^\//, "") ?? ""}`.replace(/^\/$/, "") }))
+    ? owned
+        .filter(({ owner }) => owner?.blockId === selectedBlock.id && owner.rest.startsWith("/props"))
+        .map(({ issue, owner }) => ({ ...issue, path: owner!.rest.slice("/props".length) }))
     : [];
-  const issueCount = (blockId: string) => issues.filter((issue) => issue.path.includes(`/blocks/${blockId}/`)).length;
+  const issueCount = (blockId: string) => owned.filter(({ owner }) => owner?.blockId === blockId).length;
 
   const documentSchema = catalog.document_schema as JsonSchema;
-  const librarySchema = (name: "fields" | "personas", title: string): JsonSchema => ({
+  const librarySchema = (name: "fields" | "personas" | "variables", title: string): JsonSchema => ({
     ...(documentSchema.properties?.[name] ?? { type: "array" }),
     title,
     $defs: documentSchema.$defs,
   });
+  const pageEffectsSchema = {
+    ...((documentSchema.$defs?.Page as JsonSchema | undefined)?.properties?.on_enter ?? { type: "array" }),
+    $defs: documentSchema.$defs,
+  } as JsonSchema;
+  const pageIndex = activePage ? pages.findIndex((page) => page.id === activePage.id) : -1;
+  const pageEffectIssues = issues
+    .filter((issue) => issue.path.startsWith(`/pages/${pageIndex}/on_enter`))
+    .map((issue) => ({ ...issue, path: issue.path.slice(`/pages/${pageIndex}/on_enter`.length) }));
   const libraryIssues = (name: string) =>
     issues
       .filter((issue) => issue.path.startsWith(`/${name}`) || issue.path.startsWith(`${name}/`))
       .map((issue) => ({ ...issue, path: issue.path.startsWith("/") ? issue.path.slice(name.length + 1) : issue.path.slice(name.length) }));
+
+  // One row per block; container blocks list their children indented underneath.
+  const renderRows = (list: BlockNode[], depth: number): ReactNode =>
+    list.map((block, index) => {
+      const definition = catalog.items.find((item) => item.type === block.type);
+      const count = issueCount(block.id);
+      const selected = selectedBlockId === block.id;
+      return (
+        <div key={block.id} style={{ display: "grid", gap: "var(--space-2)" }}>
+          <div
+            className="ma-cell-flex"
+            style={{
+              justifyContent: "space-between",
+              gap: 12,
+              padding: "var(--space-3)",
+              marginInlineStart: depth ? depth * 24 : 0,
+              border: selected ? "2px solid var(--accent)" : "1px solid var(--line)",
+              borderInlineStart: depth && !selected ? "3px solid var(--line)" : undefined,
+              borderRadius: "var(--radius-control)",
+              background: "var(--surface)",
+            }}
+          >
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setSelectedBlockId(selected ? null : block.id)}
+              style={{ background: "none", border: 0, textAlign: "start", cursor: "pointer", flex: 1, color: "inherit" }}
+            >
+              <div className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap" }}>
+                <Badge def={{ label: { ar: definition?.label.ar ?? block.type, en: definition?.label.en ?? block.type }, tone: definition?.containers ? "neutral" : "info" }} />
+                <strong>{summaryOf(block, t)}</strong>
+                {block.admin_only ? <Badge def={{ label: { ar: "إداري", en: "Admin" }, tone: "warning" }} /> : null}
+                {count ? <Badge def={{ label: { ar: `${count} ملاحظة`, en: `${count} issue(s)` }, tone: "danger" }} /> : null}
+              </div>
+              <div className="ma-help">
+                <bdi>{block.id}</bdi> · {block.type}
+                {definition?.containers ? ` · ${t(`${block.children?.length ?? 0} بلوك داخلي`, `${block.children?.length ?? 0} inside`)}` : ""}
+              </div>
+            </button>
+            {canWrite ? (
+              <div className="ma-cell-flex" style={{ gap: 4 }}>
+                {definition?.containers && depth < MAX_NESTING ? (
+                  <Button sm kind="soft" icon="plus" label={t("أضف داخله", "Add inside")} onClick={() => openPalette(block.id)} />
+                ) : null}
+                <Button sm kind="ghost" icon="up" label={t("أعلى", "Up")} disabled={index === 0} onClick={() => moveBlock(block.id, -1)} />
+                <Button sm kind="ghost" icon="down" label={t("أسفل", "Down")} disabled={index === list.length - 1} onClick={() => moveBlock(block.id, 1)} />
+                <Button sm kind="ghost" icon="copy" label={t("نسخ", "Duplicate")} onClick={() => duplicateBlock(block.id)} />
+                <Button sm kind="ghost" icon="trash" label={t("حذف", "Delete")} onClick={() => deleteBlock(block.id)} />
+              </div>
+            ) : null}
+          </div>
+          {block.children?.length ? renderRows(block.children, depth + 1) : null}
+        </div>
+      );
+    });
+
+  // The palette offers only what the target container accepts (tabs take panels only).
+  const paletteParent = addParentId && activePage ? locate(activePage.blocks, addParentId)?.block : undefined;
+  const paletteAccepts = paletteParent ? catalog.items.find((item) => item.type === paletteParent.type)?.accepts : null;
+  const paletteGroups = paletteAccepts?.length
+    ? groups.map(([category, items]) => [category, items.filter((item) => paletteAccepts.includes(item.type))] as const).filter(([, items]) => items.length)
+    : groups;
 
   return (
     <>
@@ -556,56 +650,31 @@ function BuilderBody({
               ) : null}
             </div>
 
+            <details>
+              <summary className="ma-help" style={{ cursor: "pointer" }}>
+                {t(
+                  `تأثيرات عند دخول القسم (${activePage.on_enter?.length ?? 0})`,
+                  `Effects when the section opens (${activePage.on_enter?.length ?? 0})`,
+                )}
+              </summary>
+              <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: "var(--space-2) 0 0" }}>
+                <SchemaForm
+                  key={`on-enter:${activePage.id}`}
+                  schema={{ ...pageEffectsSchema, title: t("تُطبَّق مرة واحدة أول مرة يفتح فيها الطالب القسم", "Applied once, the first time the learner opens the section") }}
+                  value={activePage.on_enter ?? []}
+                  onChange={(effects) => editPage(activePage.id, (page) => ({ ...page, on_enter: effects as unknown[] }), `on-enter:${activePage.id}`)}
+                  issues={pageEffectIssues}
+                />
+              </fieldset>
+            </details>
+
             {activePage.blocks.length === 0 ? (
               <Empty
                 text={t("القسم فارغ. أضف أول بلوك.", "Empty section. Add the first block.")}
-                action={canWrite ? <Button sm kind="primary" label={t("إضافة بلوك", "Add block")} onClick={() => setPalette(true)} /> : undefined}
+                action={canWrite ? <Button sm kind="primary" label={t("إضافة بلوك", "Add block")} onClick={() => openPalette(null)} /> : undefined}
               />
             ) : (
-              activePage.blocks.map((block, index) => {
-                const definition = catalog.items.find((item) => item.type === block.type);
-                const count = issueCount(block.id);
-                const selected = selectedBlockId === block.id;
-                return (
-                  <div
-                    key={block.id}
-                    className="ma-cell-flex"
-                    style={{
-                      justifyContent: "space-between",
-                      gap: 12,
-                      padding: "var(--space-3)",
-                      border: selected ? "2px solid var(--accent)" : "1px solid var(--line)",
-                      borderRadius: "var(--radius-control)",
-                      background: "var(--surface)",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setSelectedBlockId(selected ? null : block.id)}
-                      style={{ background: "none", border: 0, textAlign: "start", cursor: "pointer", flex: 1, color: "inherit" }}
-                    >
-                      <div className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap" }}>
-                        <Badge def={{ label: { ar: definition?.label.ar ?? block.type, en: definition?.label.en ?? block.type }, tone: "info" }} />
-                        <strong>{summaryOf(block, t)}</strong>
-                        {block.admin_only ? <Badge def={{ label: { ar: "إداري", en: "Admin" }, tone: "warning" }} /> : null}
-                        {count ? <Badge def={{ label: { ar: `${count} ملاحظة`, en: `${count} issue(s)` }, tone: "danger" }} /> : null}
-                      </div>
-                      <div className="ma-help">
-                        <bdi>{block.id}</bdi> · {block.type}
-                      </div>
-                    </button>
-                    {canWrite ? (
-                      <div className="ma-cell-flex" style={{ gap: 4 }}>
-                        <Button sm kind="ghost" icon="up" label={t("أعلى", "Up")} disabled={index === 0} onClick={() => moveBlock(block.id, -1)} />
-                        <Button sm kind="ghost" icon="down" label={t("أسفل", "Down")} disabled={index === activePage.blocks.length - 1} onClick={() => moveBlock(block.id, 1)} />
-                        <Button sm kind="ghost" icon="copy" label={t("نسخ", "Duplicate")} onClick={() => duplicateBlock(block.id)} />
-                        <Button sm kind="ghost" icon="trash" label={t("حذف", "Delete")} onClick={() => deleteBlock(block.id)} />
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })
+              renderRows(activePage.blocks, 0)
             )}
             {canWrite ? (
               <Button
@@ -613,7 +682,7 @@ function BuilderBody({
                 kind="soft"
                 icon="plus"
                 label={selectedBlock ? t("إضافة بلوك بعد المحدد", "Add block after selection") : t("إضافة بلوك", "Add block")}
-                onClick={() => setPalette(true)}
+                onClick={() => openPalette(null)}
               />
             ) : null}
           </div>
@@ -701,6 +770,46 @@ function BuilderBody({
         </fieldset>
       </Card>
 
+      <Card title={t("الحالة الحية والتقييم الناتج", "Live state & outcome rubric")}>
+        <p className="ma-help">
+          {t(
+            "المتغيرات أرقام أو نصوص أو مفاتيح تغيّرها اختيارات الطالب وأحداث الواجهات (effects). تظهر في البطاقات والرسوم عبر {{var.id}} وتُقيَّم في التقييم الناتج. التقييم الناتج اختياري: يحسب درجات الأبعاد من الحالة النهائية بشروط مثل var.trust >= 70.",
+            "Variables are numbers, text or flags that learner choices and widget events change (effects). Show them in tiles and charts with {{var.id}} and score them in the outcome rubric. The rubric is optional: it scores dimensions from the final state with terms like var.trust >= 70.",
+          )}
+        </p>
+        <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "var(--space-4)" }}>
+          <SchemaForm
+            schema={librarySchema("variables", t("المتغيرات", "Variables"))}
+            value={doc.variables ?? []}
+            onChange={(variables) => change((current) => ({ ...current, variables: variables as unknown[] }), "state:variables")}
+            issues={libraryIssues("variables")}
+          />
+          {doc.rubric ? (
+            <div style={{ display: "grid", gap: "var(--space-2)" }}>
+              <SchemaForm
+                schema={{ ...(documentSchema.$defs?.OutcomeRubric ?? { type: "object" }), title: t("التقييم الناتج", "Outcome rubric"), $defs: documentSchema.$defs } as JsonSchema}
+                value={doc.rubric}
+                onChange={(rubric) => change((current) => ({ ...current, rubric }), "state:rubric")}
+                issues={libraryIssues("rubric")}
+              />
+              <span>
+                <Button sm kind="ghost" icon="trash" label={t("إزالة التقييم الناتج", "Remove outcome rubric")} onClick={() => change((current) => ({ ...current, rubric: null }))} />
+              </span>
+            </div>
+          ) : (
+            <span>
+              <Button
+                sm
+                kind="soft"
+                icon="plus"
+                label={t("إضافة تقييم ناتج", "Add outcome rubric")}
+                onClick={() => change((current) => ({ ...current, rubric: { dimensions: [], verdicts: [], highlights: [] } }))}
+              />
+            </span>
+          )}
+        </fieldset>
+      </Card>
+
       {showHistory ? (
         <HistoryPanel
           labId={labId}
@@ -719,12 +828,15 @@ function BuilderBody({
 
       <Modal
         open={palette}
-        onOpenChange={setPalette}
-        title={t("إضافة بلوك", "Add block")}
+        onOpenChange={(open) => {
+          setPalette(open);
+          if (!open) setAddParentId(null);
+        }}
+        title={paletteParent ? t(`إضافة داخل ${paletteParent.id}`, `Add inside ${paletteParent.id}`) : t("إضافة بلوك", "Add block")}
         size="lg"
         description={t("اختر نوع البلوك. تُملأ الخصائص الافتراضية ويمكنك تعديلها بعد الإضافة.", "Pick a block type. Defaults are filled; edit the props after adding.")}
       >
-        {groups.map(([category, items]) => (
+        {paletteGroups.map(([category, items]) => (
           <div key={category} className="ma-field">
             <span className="ma-label">{t(CATEGORY_LABEL[category]?.ar ?? category, CATEGORY_LABEL[category]?.en ?? category)}</span>
             <div className="ma-form-grid">
@@ -775,19 +887,20 @@ function summaryOf(block: BlockNode, t: (ar: string, en: string) => string): str
       return (value as { ar: string }).ar.slice(0, 80);
     }
   }
+  // Messenger threads are named after the contact; tabs and columns after their panels.
+  const contact = (props.contact as { name?: string } | undefined)?.name;
+  if (contact) return contact.slice(0, 80);
+  const panels = (block.children ?? []).map((child) => summaryOf(child, t)).filter((label) => label !== blockFallback(t));
+  if (panels.length) return panels.join(" · ").slice(0, 80);
+  return blockFallback(t);
+}
+
+function blockFallback(t: (ar: string, en: string) => string): string {
   return t("بلوك", "Block");
 }
 
 function slug(value: string): string {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "block";
-}
-
-/** Block ids are unique across the whole document (the server validates that). */
-function uniqueBlockId(pages: BlockPage[], type: string): string {
-  const known = new Set(pages.flatMap((page) => page.blocks.map((block) => block.id)));
-  let index = known.size + 1;
-  while (known.has(`${slug(type)}-${index}`)) index += 1;
-  return `${slug(type)}-${index}`;
 }
 
 function uniquePageId(pages: BlockPage[], title: string): string {

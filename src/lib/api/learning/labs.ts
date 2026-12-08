@@ -85,8 +85,19 @@ export type BlockPageInput = RequestBody<AddPageOp>;
 export type BlockInput = RequestBody<AddBlockOp>;
 export type BlockMoveInput = RequestBody<MoveBlockOp>;
 export type BlockNode = { id: string; type: string; props: Record<string, unknown>; children?: BlockNode[]; visible_when?: unknown[]; admin_only?: boolean; version?: number };
-export type BlockPage = { id: string; title?: { ar: string; en?: string | null } | null; blocks: BlockNode[]; next_page?: string | null; show_in_trail?: boolean };
-export type BlockDocumentContent = { schema_version?: number; title?: { ar: string; en?: string | null } | null; intro?: string | null; pages: BlockPage[]; fields?: unknown[]; personas?: unknown[] };
+export type BlockPage = { id: string; title?: { ar: string; en?: string | null } | null; blocks: BlockNode[]; next_page?: string | null; show_in_trail?: boolean; on_enter?: unknown[] };
+export type BlockDocumentContent = {
+  schema_version?: number;
+  title?: { ar: string; en?: string | null } | null;
+  intro?: string | null;
+  pages: BlockPage[];
+  fields?: unknown[];
+  personas?: unknown[];
+  /** Live state: numbers, text and flags that choices and events change (see the live kit). */
+  variables?: unknown[];
+  /** Outcome rubric: dimension scores computed from the final state, verdicts and highlights. */
+  rubric?: unknown;
+};
 export type ScenarioHistory = SuccessResponse<HistoryOp>;
 export type ScenarioSnapshot = SuccessResponse<SnapshotOp>;
 export type ScenarioSnapshotSummary = ScenarioHistory["items"][number];

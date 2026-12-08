@@ -14,6 +14,7 @@ type GetOp = "get_instructor_api_v1_admin_catalog_instructors__key__get";
 type UpdateOp = "update_instructor_api_v1_admin_catalog_instructors__key__patch";
 type CreateOp = "create_instructor_api_v1_admin_catalog_instructors_post";
 type ImageOp = "upload_instructor_image_api_v1_admin_catalog_instructors__key__images_post";
+type SignatureDeleteOp = "delete_instructor_signature_api_v1_admin_catalog_instructors__key__signature_delete";
 type ReadmeOp = "get_instructor_readme_api_v1_admin_catalog_instructors__key__readme_get";
 type PutReadmeOp = "put_instructor_readme_api_v1_admin_catalog_instructors__key__readme_put";
 type ExpertiseOp = "put_instructor_expertise_api_v1_admin_catalog_instructors__key__expertise_put";
@@ -36,6 +37,7 @@ export const expertProfilesPaths = {
   list: "admin/catalog/instructors",
   detail: "admin/catalog/instructors/{key}",
   images: "admin/catalog/instructors/{key}/images",
+  signature: "admin/catalog/instructors/{key}/signature",
   readme: "admin/catalog/instructors/{key}/readme",
   expertise: "admin/catalog/instructors/{key}/expertise",
   products: "admin/catalog/instructors/{key}/products",
@@ -71,14 +73,24 @@ export function updateExpertProfile(key: string, body: ExpertProfileUpdate): Pro
   return apiPatch(expertProfilesPaths.detail, { path: { key }, body });
 }
 
-/** Uploads the avatar or cover (JPEG, PNG or WebP, ≤ 5 MB) and sets it on the profile. */
-export function uploadExpertImage(key: string, file: File, kind: "avatar" | "cover"): Promise<ExpertImageResult> {
+export type ExpertImageKind = "avatar" | "cover" | "signature";
+
+/**
+ * Uploads the avatar, cover or signature (JPEG, PNG or WebP, ≤ 5 MB) and sets it on the profile. The
+ * signature stays in private storage: its `url` is a short-lived link for the preview only.
+ */
+export function uploadExpertImage(key: string, file: File, kind: ExpertImageKind): Promise<ExpertImageResult> {
   return apiPost(expertProfilesPaths.images, {
     path: { key },
     query: { kind, filename: file.name },
     body: file,
     headers: { "Content-Type": file.type || "application/octet-stream" },
   });
+}
+
+/** Removes the signature image and deletes it from storage. */
+export function deleteExpertSignature(key: string): Promise<SuccessResponse<SignatureDeleteOp>> {
+  return apiDelete(expertProfilesPaths.signature, { path: { key } });
 }
 
 export function getExpertReadme(key: string): Promise<ExpertReadme> {
