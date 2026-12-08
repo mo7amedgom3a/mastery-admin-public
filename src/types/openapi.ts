@@ -2713,8 +2713,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Upload the expert's avatar or cover
-         * @description The raw image is the request body (JPEG, PNG or WebP, up to 5 MB). It is stored on S3 and set on the profile.
+         * Upload the expert's avatar, cover or signature
+         * @description The raw image is the request body (JPEG, PNG or WebP, up to 5 MB). It is stored on S3 and set on the profile. `kind=signature` goes to the private bucket and is never public: the response `url` is a short-lived link (a PNG with a transparent background prints best).
          */
         post: operations["upload_instructor_image_api_v1_admin_catalog_instructors__key__images_post"];
         delete?: never;
@@ -13748,6 +13748,817 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/agents/specialists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Specialists
+         * @description The specialists this admin can talk to, with how many tools their permissions unlock.
+         */
+        get: operations["admin_agents_specialists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Threads
+         * @description The admin's own conversations, most recent first.
+         */
+        get: operations["admin_agents_threads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Thread */
+        get: operations["admin_agents_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/threads/{thread_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Thread */
+        post: operations["admin_agents_thread_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Turn
+         * @description Send one message to the agents (SSE). Events: run_started, thought, tool_call, tool_result,
+         *     proposal, handoff, step, then final (answer + proposals) or error.
+         */
+        post: operations["admin_agents_turn_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Actions
+         * @description Proposals from the admin's own conversations (default: waiting for approval).
+         */
+        get: operations["admin_agents_actions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/actions/{action_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Action
+         * @description Execute a proposal as the calling admin. `changed` means the record moved since the preview:
+         *     review the new preview and approve again. `edits` rewrites the action's `editable` fields first.
+         */
+        post: operations["admin_agents_action_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/actions/{action_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Action
+         * @description Reject a proposal; the agent sees the reason on the next turn of that conversation.
+         */
+        post: operations["admin_agents_action_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/instructors/{key}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the expert's signature
+         * @description Clears the signature image and deletes it from storage.
+         */
+        delete: operations["delete_instructor_signature_api_v1_admin_catalog_instructors__key__signature_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Org
+         * @description The organization chart: departments, their specialists and the KPIs each owns.
+         */
+        get: operations["admin_executive_org"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kpis
+         * @description Company KPIs computed by the KPI engine for a window (complete UTC days ending yesterday), with
+         *     the previous window of the same length.
+         */
+        get: operations["admin_executive_kpis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/kpis/{metric}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kpi History
+         * @description Stored snapshots of one metric for windows `days` long, newest first.
+         */
+        get: operations["admin_executive_kpi_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/kpis/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Snapshot
+         * @description Store today's KPI snapshots (1/7/30-day windows) and raise any KPI alerts to the CEO. The daily
+         *     cycle (O3) runs the same thing on a schedule; a re-run the same day overwrites and never repeats
+         *     an alert.
+         */
+        post: operations["admin_executive_kpi_snapshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Alerts
+         * @description KPI alert rules checked now against the stored history.
+         */
+        get: operations["admin_executive_alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Strategies
+         * @description Strategies, the active/approved one first, then drafts.
+         */
+        get: operations["admin_executive_strategies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/strategies/{strategy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Strategy
+         * @description A strategy with its objective tree; approved key results carry live progress from the KPI engine.
+         */
+        get: operations["admin_executive_strategy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/strategies/{strategy_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Strategy
+         * @description Approve the CEO's draft: its objectives become approved and department objectives are assigned
+         *     to their managers. Any earlier approved strategy closes.
+         */
+        post: operations["admin_executive_strategy_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/strategies/{strategy_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Strategy
+         * @description Reject the draft with a reason; the CEO sees it in the conversation and can redraft.
+         */
+        post: operations["admin_executive_strategy_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/objectives/{objective_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Objective
+         * @description Edit an objective of a draft strategy (target, baseline, deadline, owner, title, priority).
+         */
+        patch: operations["admin_executive_objective_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/executive/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Messages
+         * @description The organization's protocol messages (alerts, approvals requested, objectives assigned…), newest first.
+         */
+        get: operations["admin_executive_messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Turn
+         * @description Send one message to the CEO agent (SSE, same events as the copilot: run_started, thought,
+         *     tool_call, tool_result, step, then final or error).
+         */
+        post: operations["admin_executive_turn_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Threads
+         * @description The admin's own conversations with the CEO, most recent first.
+         */
+        get: operations["admin_executive_threads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Thread */
+        get: operations["admin_executive_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description Execution plans the CEO proposed, newest first (optionally for one strategy).
+         */
+        get: operations["admin_executive_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plan
+         * @description A plan with its missions (department missions and the specialists' tasks) once approved.
+         */
+        get: operations["admin_executive_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Plan
+         * @description Approve the CEO's plan (optionally removing missions). The departments start at once, in the
+         *     background; every business change they prepare still waits for approval as a proposal.
+         */
+        post: operations["admin_executive_plan_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/plans/{plan_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Plan
+         * @description Reject the plan with a reason; the CEO sees it and can propose another.
+         */
+        post: operations["admin_executive_plan_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/plans/{plan_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Plan
+         * @description Continue an approved plan whose run stopped (e.g. the server restarted): unfinished missions run,
+         *     finished ones are kept.
+         */
+        post: operations["admin_executive_plan_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/missions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Missions
+         * @description Missions in creation order (a plan's, or the CEO's review requests with kind=review).
+         */
+        get: operations["admin_executive_missions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/missions/{mission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Mission
+         * @description A mission with its specialists' tasks and every report delivered for it.
+         */
+        get: operations["admin_executive_mission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/missions/{mission_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Mission
+         * @description Run a failed or blocked department mission again (its finished tasks are kept), or pick up one
+         *     that was interrupted (queued/running with no workflow or task working on it).
+         */
+        post: operations["admin_executive_mission_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reports
+         * @description Reports from the organization, newest first: executive (the CEO's), department (managers') and
+         *     deliverable (specialists').
+         */
+        get: operations["admin_executive_reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cycles
+         * @description The daily, weekly and monthly cycles: their schedule and their latest report.
+         */
+        get: operations["admin_executive_cycles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/cycles/{kind}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Cycle
+         * @description Run a cycle now, acting as you (the same run its schedule starts; once per period: a cycle that
+         *     already reported for today / this week / this month does nothing). Its report appears in Reports.
+         */
+        post: operations["admin_executive_cycle_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evaluations
+         * @description Performance evaluations of every agent, manager, department and the CEO (computed by code each
+         *     weekly / monthly cycle), plus the CEO's own monthly self-review.
+         */
+        get: operations["admin_executive_evaluations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/evaluations/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Evaluations
+         * @description Compute the evaluations of the last 7 (or 30) complete days now. Code only, no model call.
+         */
+        post: operations["admin_executive_evaluations_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Memory
+         * @description What the organization remembers: the vision, your decisions on the CEO's drafts, your standing
+         *     instructions and policies, and lessons (rejected proposals, the CEO's self-reviews). Newest first.
+         */
+        get: operations["admin_executive_memory"];
+        put?: never;
+        /**
+         * Add Memory
+         * @description Add a standing instruction or policy. The CEO (and, for a department scope, its manager) reads it
+         *     in every turn from now on.
+         */
+        post: operations["admin_executive_memory_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/memory/{memory_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Memory
+         * @description Archive a memory item: the agents stop reading it. Nothing is deleted.
+         */
+        post: operations["admin_executive_memory_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/kpis/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kpi Series
+         * @description Per-day values of the trend metrics (net revenue, paid orders, new customers, tickets, bookings,
+         *     lab attempts) for the last `2 × days` complete days, so each period has one to compare with.
+         */
+        get: operations["admin_executive_kpi_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/threads/{thread_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Thread
+         * @description Hide one of your conversations with the CEO from the history (it is kept, never deleted).
+         */
+        post: operations["admin_executive_thread_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15154,6 +15965,19 @@ export interface components {
             merged_at?: string | null;
             /** Created At */
             created_at?: string | null;
+            /**
+             * Has Signature
+             * @description A signature image is on file (private storage).
+             * @default false
+             */
+            has_signature: boolean;
+            /**
+             * Signature Url
+             * @description Short-lived (15 min) link to the signature image, for the admin preview only.
+             */
+            signature_url?: string | null;
+            /** Signature Updated At */
+            signature_updated_at?: string | null;
         };
         /** AdminInstructorPage */
         AdminInstructorPage: {
@@ -16617,6 +17441,79 @@ export interface components {
              */
             financial_account_id?: string | null;
         };
+        /** AgentActionOut */
+        AgentActionOut: {
+            /**
+             * Action Id
+             * Format: uuid
+             */
+            action_id: string;
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Run Id */
+            run_id: string | null;
+            /** Specialist */
+            specialist: string;
+            /** Tool */
+            tool: string;
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "publish" | "destructive" | "finance";
+            /** Summary */
+            summary: string;
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            };
+            /** Preview */
+            preview: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "executed" | "failed" | "rejected" | "expired" | "superseded";
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Editable
+             * @description Input fields the approver may rewrite
+             */
+            editable?: string[];
+        };
+        /** AgentDecisionOut */
+        AgentDecisionOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "executed" | "failed" | "changed" | "rejected";
+            action: components["schemas"]["AgentActionOut"];
+        };
         /** AgentInfoResponse */
         AgentInfoResponse: {
             /**
@@ -16632,6 +17529,132 @@ export interface components {
             roles?: string[];
             /** Active Ticket Count */
             active_ticket_count: number;
+        };
+        /** AgentRejectIn */
+        AgentRejectIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AgentRunOut */
+        AgentRunOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Specialist */
+            specialist: string;
+            /** Message */
+            message: string;
+            /** Outcome */
+            outcome: string;
+            /** Answer */
+            answer: string | null;
+            /** Trace */
+            trace: {
+                [key: string]: unknown;
+            }[];
+            /** Usage */
+            usage: {
+                [key: string]: unknown;
+            };
+            /** Stop Reason */
+            stop_reason: string | null;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AgentSpecialistOut */
+        AgentSpecialistOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Tools */
+            tools: number;
+            /** Skills */
+            skills: {
+                [key: string]: string;
+            }[];
+            /** Examples */
+            examples: string[];
+            /**
+             * Routes
+             * @description Dashboard pages this specialist answers for
+             */
+            routes?: string[];
+        };
+        /** AgentThreadDetailOut */
+        AgentThreadDetailOut: {
+            thread: components["schemas"]["AgentThreadOut"];
+            /** Runs */
+            runs: components["schemas"]["AgentRunOut"][];
+            /** Actions */
+            actions: components["schemas"]["AgentActionOut"][];
+        };
+        /** AgentThreadOut */
+        AgentThreadOut: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /** Specialist */
+            specialist: string;
+            /** Title */
+            title: string | null;
+            /** Context Route */
+            context_route: string | null;
+            /** Context Ref */
+            context_ref: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AgentTurnIn */
+        AgentTurnIn: {
+            /** Message */
+            message: string;
+            /** Thread Id */
+            thread_id?: string | null;
+            /**
+             * Specialist
+             * @description Force a specialist (else routed)
+             */
+            specialist?: string | null;
+            /**
+             * Route
+             * @description Dashboard page the admin is on
+             */
+            route?: string | null;
+            /**
+             * Entity Ref
+             * @description Record the page is about
+             */
+            entity_ref?: string | null;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
         };
         /** Announcement */
         Announcement: {
@@ -17908,6 +18931,8 @@ export interface components {
             };
             /** Page Id */
             page_id?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
             /** Index */
             index?: number | null;
             /** Base Revision */
@@ -17918,7 +18943,9 @@ export interface components {
         /** BlockMoveIn */
         BlockMoveIn: {
             /** Page Id */
-            page_id: string;
+            page_id?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
             /** Index */
             index: number;
             /** Base Revision */
@@ -17965,6 +18992,8 @@ export interface components {
             };
             /** Containers */
             containers: boolean;
+            /** Accepts */
+            accepts?: string[] | null;
             /** Singleton */
             singleton: boolean;
             /** Supports */
@@ -34254,6 +35283,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** ValidationOut */
         ValidationOut: {
@@ -35218,6 +36251,536 @@ export interface components {
             created_at: string;
             /** Attachments */
             attachments?: components["schemas"]["AttachmentResponse"][];
+        };
+        /** AgentApproveIn */
+        AgentApproveIn: {
+            /**
+             * Edits
+             * @description New values for the action's `editable` fields (e.g. the reply body)
+             */
+            edits?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** StrategyOut */
+        StrategyOut: {
+            /**
+             * Strategy Id
+             * Format: uuid
+             */
+            strategy_id: string;
+            /** Title */
+            title: string;
+            /** Vision */
+            vision: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "approved" | "active" | "closed" | "rejected";
+            /** Rationale */
+            rationale: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ObjectiveOut */
+        ObjectiveOut: {
+            /**
+             * Objective Id
+             * Format: uuid
+             */
+            objective_id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "company" | "department" | "key_result";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Owner */
+            owner: string;
+            /** Metric */
+            metric: string | null;
+            /** Baseline */
+            baseline: number | null;
+            /** Target */
+            target: number | null;
+            /** Direction */
+            direction: ("up" | "down") | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Priority */
+            priority: number;
+            /** Constraints */
+            constraints: string[];
+            /** Status */
+            status: string;
+            /** Current */
+            current?: number | null;
+            /** Progress Pct */
+            progress_pct?: number | null;
+            /** Projected */
+            projected?: number | null;
+            /** On Track */
+            on_track?: boolean | null;
+        };
+        /** ExecutiveTurnIn */
+        ExecutiveTurnIn: {
+            /** Message */
+            message: string;
+            /** Thread Id */
+            thread_id?: string | null;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "ar" | "en";
+        };
+        /** StrategyDecisionIn */
+        StrategyDecisionIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Correlation Id */
+            correlation_id: string | null;
+            /** Causation Id */
+            causation_id: string | null;
+            /** Type */
+            type: string;
+            /** Sender */
+            sender: string;
+            /** Sender Role */
+            sender_role: string;
+            /** Recipient */
+            recipient: string;
+            /** Priority */
+            priority: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Delivery Status */
+            delivery_status: string;
+            /** Delivery Error */
+            delivery_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StrategyDetailOut */
+        StrategyDetailOut: {
+            strategy: components["schemas"]["StrategyOut"];
+            /** Objectives */
+            objectives: components["schemas"]["ObjectiveOut"][];
+        };
+        /** ObjectiveEditIn */
+        ObjectiveEditIn: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Owner */
+            owner?: ("ceo" | "revenue" | "product" | "customer" | "growth") | null;
+            /** Baseline */
+            baseline?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Priority */
+            priority?: number | null;
+        };
+        /** KpiSnapshotOut */
+        KpiSnapshotOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Stored */
+            stored: number;
+            /** Errors */
+            errors: {
+                [key: string]: string;
+            };
+            /** Alerts */
+            alerts: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** PlanDetailOut */
+        PlanDetailOut: {
+            plan: components["schemas"]["PlanOut"];
+            /** Missions */
+            missions: components["schemas"]["MissionOut"][];
+            /**
+             * Running
+             * @description True while the plan's missions are executing (a workflow or a background task)
+             */
+            running: boolean;
+        };
+        /** PlanApproveIn */
+        PlanApproveIn: {
+            /**
+             * Removed
+             * @description Positions (0-based) of the proposed missions to drop before approving
+             */
+            removed?: number[];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Strategy Id
+             * Format: uuid
+             */
+            strategy_id: string;
+            /** Version */
+            version: number;
+            /** Summary */
+            summary: string;
+            /** Missions */
+            missions: components["schemas"]["PlannedMissionOut"][];
+            /** Expected Impact */
+            expected_impact: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected" | "superseded";
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /**
+             * Removed
+             * @description Positions of the missions removed on approval
+             */
+            removed?: number[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /** Author */
+            author: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deliverable" | "department" | "executive" | "daily" | "weekly" | "monthly" | "diagnosis";
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Findings */
+            findings: {
+                [key: string]: unknown;
+            };
+            /** Metrics */
+            metrics: unknown[];
+            /** Proposals */
+            proposals: unknown[];
+            /** Mission Id */
+            mission_id: string | null;
+            /** Objective Id */
+            objective_id: string | null;
+            /** Strategy Id */
+            strategy_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MissionDetailOut */
+        MissionDetailOut: {
+            mission: components["schemas"]["MissionOut"];
+            /** Children */
+            children: components["schemas"]["MissionOut"][];
+            /** Reports */
+            reports: components["schemas"]["ReportOut"][];
+            /**
+             * Running
+             * @description True while a workflow (or this process) is executing the mission. A queued or running mission that is not running was interrupted and can be retried
+             */
+            running: boolean;
+        };
+        /** MissionOut */
+        MissionOut: {
+            /**
+             * Mission Id
+             * Format: uuid
+             */
+            mission_id: string;
+            /** Parent Mission Id */
+            parent_mission_id: string | null;
+            /** Objective Id */
+            objective_id: string | null;
+            /** Plan Id */
+            plan_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "review" | "execute";
+            /** Assigner */
+            assigner: string;
+            /** Assignee */
+            assignee: string;
+            /** Depth */
+            depth: number;
+            /** Brief */
+            brief: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "blocked" | "done" | "failed" | "cancelled";
+            /** Blocked Reason */
+            blocked_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** PlannedMissionOut */
+        PlannedMissionOut: {
+            /** Department */
+            department: string;
+            /**
+             * Objective Id
+             * Format: uuid
+             */
+            objective_id: string;
+            /** Objective Title */
+            objective_title?: string | null;
+            /** Brief */
+            brief: string;
+            /** Deliverable */
+            deliverable?: string | null;
+            /**
+             * Priority
+             * @default 2
+             */
+            priority: number;
+        };
+        /** PlanRejectIn */
+        PlanRejectIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** CycleScheduleOut */
+        CycleScheduleOut: {
+            /** Schedule Id */
+            schedule_id: string;
+            /** Paused */
+            paused: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Calendar
+             * @description The schedule's times as Temporal describes them
+             */
+            calendar?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
+            /** Next Runs */
+            next_runs?: string[];
+            /** Last Run */
+            last_run?: string | null;
+        };
+        /** CycleOut */
+        CycleOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily" | "weekly" | "monthly";
+            /** @description Null when the schedule is not created (see scripts/schedule_org_cycles.py) or Temporal is unreachable */
+            schedule: components["schemas"]["CycleScheduleOut"] | null;
+            last_report: components["schemas"]["ReportOut"] | null;
+            /**
+             * Runner
+             * @description temporal or inline (ADMIN_ORG_RUNNER)
+             */
+            runner: string;
+        };
+        /** CycleRunOut */
+        CycleRunOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Runner
+             * @description Where it runs: temporal (durable) or inline (this API process)
+             */
+            runner: string;
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /**
+             * Subject Kind
+             * @enum {string}
+             */
+            subject_kind: "specialist" | "manager" | "department" | "ceo";
+            /** Subject Key */
+            subject_key: string;
+            /**
+             * Evaluator
+             * @description system = computed by code; ceo = the CEO's self-review
+             * @enum {string}
+             */
+            evaluator: "system" | "ceo";
+            /**
+             * Score
+             * @description 0–100; null when the window had no activity to score
+             */
+            score: number | null;
+            /** Grade */
+            grade: ("good" | "watch" | "poor") | null;
+            /** Summary */
+            summary: string | null;
+            /**
+             * Scores
+             * @description The parts of the score (rates 0..1, counts, cost in USD)
+             */
+            scores: {
+                [key: string]: unknown;
+            };
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** EvaluationsOut */
+        EvaluationsOut: {
+            /** Window Days */
+            window_days: number;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Evaluations */
+            evaluations: components["schemas"]["EvaluationOut"][];
+        };
+        /** EvaluationsRefreshIn */
+        EvaluationsRefreshIn: {
+            /**
+             * Days
+             * @default 7
+             * @enum {integer}
+             */
+            days: 7 | 30;
+        };
+        /** OrgMemoryIn */
+        OrgMemoryIn: {
+            /**
+             * Scope
+             * @description company or revenue | product | customer | growth
+             * @default company
+             */
+            scope: string;
+            /**
+             * Kind
+             * @default instruction
+             * @enum {string}
+             */
+            kind: "instruction" | "policy";
+            /** Title */
+            title?: string | null;
+            /** Content */
+            content: string;
+        };
+        /** OrgMemoryOut */
+        OrgMemoryOut: {
+            /**
+             * Memory Id
+             * Format: uuid
+             */
+            memory_id: string;
+            /**
+             * Scope
+             * @description company or a department key
+             */
+            scope: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vision" | "decision" | "instruction" | "lesson" | "policy";
+            /** Title */
+            title: string | null;
+            /** Content */
+            content: string;
+            /**
+             * Source Ref
+             * @description Where it came from: strategy:…, plan:…, action:…, report:…
+             */
+            source_ref: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Archived At */
+            archived_at?: string | null;
         };
     };
     responses: never;
@@ -65422,6 +66985,1490 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    admin_agents_specialists: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSpecialistOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_threads: {
+        parameters: {
+            query?: {
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+                /** @description Only this specialist's conversations */
+                specialist?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentThreadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentThreadDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_thread_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_turn_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_actions: {
+        parameters: {
+            query?: {
+                status?: "proposed" | "executed" | "failed" | "rejected" | "expired" | "superseded" | "all";
+                thread_id?: string | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentActionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_action_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AgentApproveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_action_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_instructor_signature_api_v1_admin_catalog_instructors__key__signature_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Legacy trainer id, `c{id}`, or the instructor uuid. */
+                key: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInstructorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_org: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_kpis: {
+        parameters: {
+            query?: {
+                period?: "yesterday" | "7d" | "30d" | "90d" | "mtd" | "custom";
+                start?: string | null;
+                end?: string | null;
+                department?: ("revenue" | "product" | "customer" | "growth") | null;
+                metrics?: string[];
+                compare?: boolean;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_kpi_history: {
+        parameters: {
+            query?: {
+                /** @description Window length: 1, 7 or 30 days */
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_kpi_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiSnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_alerts: {
+        parameters: {
+            query?: {
+                /** @description Window length: 1, 7 or 30 days */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_strategies: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "approved" | "active" | "closed" | "rejected") | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_strategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategy_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_strategy_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategy_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StrategyDecisionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_strategy_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategy_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrategyDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_objective_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObjectiveEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectiveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_messages: {
+        parameters: {
+            query?: {
+                /** @description Messages to or from this role key */
+                party?: string | null;
+                correlation_id?: string | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_turn_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecutiveTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_threads: {
+        parameters: {
+            query?: {
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentThreadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentThreadDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_plans: {
+        parameters: {
+            query?: {
+                strategy_id?: string | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_plan_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlanApproveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_plan_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_plan_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_missions: {
+        parameters: {
+            query?: {
+                plan_id?: string | null;
+                kind?: ("review" | "execute") | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_mission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mission_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_mission_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mission_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_reports: {
+        parameters: {
+            query?: {
+                kind?: ("deliverable" | "department" | "executive" | "daily" | "weekly" | "monthly") | null;
+                strategy_id?: string | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_cycles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_cycle_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "daily" | "weekly" | "monthly";
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_evaluations: {
+        parameters: {
+            query?: {
+                /** @description 7 = weekly evaluations, 30 = monthly */
+                days?: number;
+                /** @description Empty = the newest stored window */
+                period_end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_evaluations_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EvaluationsRefreshIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_memory: {
+        parameters: {
+            query?: {
+                scope?: string | null;
+                kind?: ("vision" | "decision" | "instruction" | "lesson" | "policy") | null;
+                status?: "active" | "archived";
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_memory_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgMemoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_memory_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_kpi_series: {
+        parameters: {
+            query?: {
+                /** @description Period length: 7, 30 or 90 days (returns twice as many days) */
+                days?: number;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_thread_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -16,6 +16,8 @@
 @import "./subscriptions.css" layer(components);
 /* Support tickets: chat-style conversation console (detail page). */
 @import "./support-chat.css" layer(components);
+@import "./agents.css" layer(components);
+@import "./executive.css" layer(components);
 @import "./print.css" layer(components);
 
 /* Kit breakpoints: mobile-first 600 · 900 · 1200. */

@@ -6,6 +6,7 @@ import AccessPage from "@/features/iam/pages/access-page";
 import UserDetailPage from "@/features/iam/pages/user-detail-page";
 import TeamDetailPage from "@/features/iam/pages/team-detail-page";
 import DashboardPage from "@/features/dashboard/pages/dashboard-page";
+import ExecutivePage from "@/features/executive/pages/executive-page";
 import InboxPage from "@/features/dashboard/pages/inbox-page";
 import SalesOverviewPage from "@/features/sales/pages/sales-overview-page";
 import OrdersPage from "@/features/sales/pages/orders-page";
@@ -35,6 +36,7 @@ import RetentionPage from "@/features/settings/pages/retention-page";
 import SearchIndexPage from "@/features/settings/pages/search-index-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
 import AdminAiAccessPage from "@/features/settings/pages/ai-access-page";
+import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
 import PartnersPage from "@/features/marketing/pages/partners-page";
 import PartnerNewPage from "@/features/marketing/pages/partner-new-page";
 import PartnerDetailPage from "@/features/marketing/pages/partner-detail-page";
@@ -149,6 +151,7 @@ export const ROUTER = createBrowserRouter([
 
       // Home
       { path: "dashboard", element: <RequireScope permission="dashboard.read"><DashboardPage /></RequireScope> },
+      { path: "executive", element: <RequireScope permission="executive.use"><ExecutivePage /></RequireScope> },
       { path: "dashboard/inbox", element: <RequireScope permission="dashboard.read"><InboxPage /></RequireScope> },
       { path: "search", element: <RequireScope permission="dashboard.read"><SearchPage /></RequireScope> },
 
@@ -323,6 +326,7 @@ export const ROUTER = createBrowserRouter([
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },
+      { path: "settings/copilot", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },
 
       // Unknown paths stay in the shell and say so, instead of silently bouncing to the dashboard.
       { path: "*", element: <NotFoundPage /> },

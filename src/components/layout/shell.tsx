@@ -6,7 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { navigation, flatItems, type NavModule } from "@/config/navigation";
 import { adminSearch, searchKeys } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { canSeeModule, canSeeNavItem, resolveActiveItem } from "@/lib/permissions";
+import { canSeeModule, canSeeNavItem, resolveActiveItem, useCan } from "@/lib/permissions";
 import { useAdminAuth } from "@/lib/auth/store";
 import { useLang, useLangStore, translate, useT } from "@/lib/i18n";
 import { MenuIcon, SearchIcon, type AnimatedIconHandle } from "@/components/icons/animated";
@@ -23,6 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initialsOf } from "@/lib/status";
+import { AgentLauncher, CopilotButton, CopilotPanel } from "@/features/agents/components/copilot-panel";
+import { useCopilot } from "@/features/agents/store";
 import { CommandPalette, KIND_META, useCommandPalette, usePaletteStore } from "./command-palette";
 
 const COLLAPSED_KEY = "admin.sidebarCollapsed";
@@ -64,6 +66,9 @@ export function Shell() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [navOpen, setNavOpen] = useState(false);
   const palette = useCommandPalette();
+  const canAgents = useCan("agents.use");
+  const canAi = useCan("ai.use");
+  const copilotAllowed = canAgents && canAi;
   const studio = useMatches().some((match) => (match.handle as { studio?: boolean } | undefined)?.studio);
 
   useEffect(() => {
@@ -86,11 +91,14 @@ export function Shell() {
       } else if (key === "b") {
         event.preventDefault();
         setCollapsed((value) => !value);
+      } else if (key === "j" && copilotAllowed) {
+        event.preventDefault();
+        useCopilot.getState().toggle();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [copilotAllowed]);
 
   const nav = useMemo(() => {
     const visible = navigation
@@ -232,6 +240,7 @@ export function Shell() {
           </nav>
           <div className="ma-topbar__actions">
             <SearchButton label={t("بحث شامل أو أمر", "Search everything or jump to")} onClick={palette.show} />
+            {copilotAllowed ? <CopilotButton /> : null}
             <LangToggle />
             <ThemeToggle />
             <AccountMenu email={admin?.email ?? ""} onSignOut={async () => {
@@ -251,6 +260,9 @@ export function Shell() {
           )}
         </main>
       </div>
+      {copilotAllowed ? <CopilotPanel /> : null}
+      {/* The page's own agent (Sales on sales pages…); the Executive room has its own CEO chat. */}
+      {copilotAllowed && !location.pathname.startsWith("/executive") ? <AgentLauncher /> : null}
     </div>
   );
 }

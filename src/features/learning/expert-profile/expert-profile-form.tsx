@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   expertProfilesKeys,
   updateExpertProfile,
+  deleteExpertSignature,
   uploadExpertImage,
   type ExpertProfileDetail,
   type ExpertProfileUpdate,
@@ -11,6 +12,7 @@ import {
 import { useT } from "@/lib/i18n";
 import { initialsOf } from "@/lib/status";
 import { toast } from "@/components/ui/toast";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Avatar, Button, Card, ErrorAlert, Field, FormActions } from "@/components/ui/kit";
 
 /*
@@ -87,6 +89,7 @@ export function ExpertProfileForm({ expert, onSaved }: { expert: ExpertProfileDe
   return (
     <div className="grid content-start gap-4">
       <ExpertImages expert={expert} onUploaded={refresh} />
+      <ExpertSignature expert={expert} onChanged={refresh} />
       <Card title={t("الملف الشخصي العام", "Public profile")}>
         <form
           className="ma-form"
@@ -235,6 +238,105 @@ function ExpertImages({ expert, onUploaded }: { expert: ExpertProfileDetail; onU
         </div>
       </div>
       <ErrorAlert error={upload.error} title={t("تعذّر رفع الصورة", "Couldn't upload the image")} />
+    </Card>
+  );
+}
+
+/**
+ * The trainer's signature (BUG-009), for certificates. Kept in private storage, so the preview is a
+ * short-lived link; shown on white, as it would be printed. A PNG with a transparent background prints best.
+ */
+function ExpertSignature({ expert, onChanged }: { expert: ExpertProfileDetail; onChanged: (next: ExpertProfileDetail) => void }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const upload = useMutation({
+    mutationFn: (file: File) => uploadExpertImage(expert.key, file, "signature"),
+    onSuccess: (result) => {
+      toast.success(t("تم حفظ التوقيع", "Signature saved"));
+      onChanged(result.instructor);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () => deleteExpertSignature(expert.key),
+    onSuccess: (next) => {
+      setConfirming(false);
+      toast.success(t("تم حذف التوقيع", "Signature removed"));
+      onChanged(next);
+    },
+    onError: () => setConfirming(false),
+  });
+  const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error(t("الحد الأقصى 5 ميجابايت", "5 MB at most"));
+      return;
+    }
+    upload.mutate(file);
+  };
+  const busy = upload.isPending || remove.isPending;
+
+  return (
+    <Card title={t("توقيع المدرب", "Trainer signature")}>
+      <div className="grid gap-3" data-testid="expert-signature">
+        <span className="ma-help">
+          {t(
+            "يُستخدم على الشهادات. يُحفظ في تخزين خاص ولا يظهر في الصفحة العامة. يُفضّل PNG بخلفية شفافة، حتى 5 ميجابايت.",
+            "Used on certificates. Kept in private storage, never on the public page. A PNG with a transparent background works best, up to 5 MB.",
+          )}
+        </span>
+        {expert.has_signature && expert.signature_url ? (
+          <img
+            src={expert.signature_url}
+            alt={t("توقيع المدرب", "Trainer signature")}
+            data-testid="expert-signature-preview"
+            style={{
+              maxWidth: 320,
+              maxHeight: 120,
+              objectFit: "contain",
+              background: "#fff",
+              padding: "var(--space-3)",
+              border: "1px solid var(--line)",
+              borderRadius: "var(--radius-soft)",
+            }}
+          />
+        ) : expert.has_signature ? (
+          <span className="ma-help">{t("التوقيع محفوظ لكن تعذّر عرض المعاينة.", "A signature is on file, but the preview couldn't load.")}</span>
+        ) : (
+          <span className="ma-help">{t("لا يوجد توقيع بعد.", "No signature yet.")}</span>
+        )}
+        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+        <div className="ma-cell-flex" style={{ gap: "var(--space-2)" }}>
+          <Button
+            sm
+            icon="upload"
+            disabled={busy}
+            label={
+              upload.isPending
+                ? t("جارٍ الرفع…", "Uploading…")
+                : expert.has_signature
+                  ? t("استبدال التوقيع", "Replace signature")
+                  : t("رفع التوقيع", "Upload signature")
+            }
+            onClick={() => input.current?.click()}
+          />
+          {expert.has_signature ? (
+            <Button sm kind="ghost" icon="trash" disabled={busy} label={t("حذف", "Remove")} onClick={() => setConfirming(true)} />
+          ) : null}
+        </div>
+        <ErrorAlert error={upload.error ?? remove.error} title={t("تعذّر حفظ التوقيع", "Couldn't save the signature")} />
+      </div>
+      <ConfirmModal
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("حذف توقيع المدرب؟", "Remove the trainer's signature?")}
+        message={t("يُحذف الملف من التخزين.", "The file is deleted from storage.")}
+        confirmLabel={t("حذف", "Remove")}
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </Card>
   );
 }

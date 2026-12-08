@@ -92,6 +92,10 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "labs.ai": ["admin:labs:ai"],
   // AI access page (admin MCP tokens).
   "ai.use": ["admin:ai:use"],
+  // Operations copilot (agents); the API also requires admin:ai:use.
+  "agents.use": ["admin:ai:agents"],
+  // Executive room (CEO agent, KPIs, strategy approval): granted per admin in IAM; the API also requires admin:ai:use.
+  "executive.use": ["admin:ai:executive"],
 };
 
 function scopesSatisfy(scopes: string[], needed: string | string[]): boolean {

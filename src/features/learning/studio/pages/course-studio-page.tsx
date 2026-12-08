@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { Eye, EyeOff, FileCode, ListTree, Monitor, Smartphone } from "lucide-react";
 
 import { Alert, Button, Card, ErrorAlert, Loading } from "@/components/ui/kit";
+import { toast } from "@/components/ui/toast";
 import { SourceBadge } from "@/components/ui/source-badge";
 import {
   createCurriculumLesson,
@@ -34,6 +35,7 @@ import { ReadmeBuilderDialog } from "@/features/learning/studio/editor/readme-bu
 import { markdownToStudioBlocks } from "@/features/learning/studio/editor/readme-parser";
 import type { StudioEditor as Editor, StudioPartialBlock } from "@/features/learning/studio/editor/schema";
 import { useDraftSaver, type SaveState } from "@/features/learning/studio/hooks/use-draft-saver";
+import { COPILOT_CHANGED_EVENT } from "@/features/agents/page-context";
 import { documentProblem, emptyMeta, outlineOf, toDocument } from "@/features/learning/studio/model/document";
 import {
   hasNonMarkdownBlocks,
@@ -439,6 +441,32 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
 
   const reload = useMutation({ mutationFn: () => getStudio(productRef), onSuccess: load });
   const overwrite = useMutation({ mutationFn: () => saver.overwrite() });
+
+  // The copilot wrote this page's draft: reload it, unless the admin has unsaved edits (their next save
+  // then gets the usual conflict and they choose which version to keep).
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const saveStateRef = useRef(saver.state);
+  saveStateRef.current = saver.state;
+  useEffect(() => {
+    const onChanged = () => {
+      void getStudio(productRef).then((fresh) => {
+        if (fresh.draft_revision === saver.revision.current) return;
+        if (saveStateRef.current !== "saved") {
+          toast.warning(t("غيّر المساعد هذه الصفحة", "The copilot changed this page"), {
+            description: t("لديك تعديلات غير محفوظة؛ احفظها أو أعد التحميل لرؤية نسخة المساعد.",
+              "You have unsaved edits; save them or reload to see the copilot's version."),
+          });
+          return;
+        }
+        loadRef.current(fresh);
+        queryClient.setQueryData(studioQueries.page(productRef).queryKey, fresh);
+        toast.info(t("حدّث المساعد الصفحة", "The copilot updated this page"));
+      }).catch(() => {});
+    };
+    window.addEventListener(COPILOT_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(COPILOT_CHANGED_EVENT, onChanged);
+  }, [productRef, queryClient, saver.revision, t]);
 
   // ⌘/Ctrl S saves now; ⌘/Ctrl ⇧ P opens publish.
   useEffect(() => {

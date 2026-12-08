@@ -195,8 +195,18 @@ function UnionField(props: NodeProps) {
     .filter((branch) => !hasType(branch, "null"));
   if (!branches.length) return <RawJson value={value} onChange={onChange} />;
   if (branches.length === 1) return <SchemaNode {...props} schema={branches[0]} />;
-  const isString = typeof value === "string" || value === undefined;
-  const index = isString ? branches.findIndex((b) => hasType(b, "string")) : branches.findIndex((b) => hasType(b, "object"));
+  // Pick the branch that matches the value's own type (a flag's `false` must not land in a number input).
+  const kind =
+    value === undefined || typeof value === "string"
+      ? ["string"]
+      : typeof value === "number"
+        ? ["number", "integer"]
+        : typeof value === "boolean"
+          ? ["boolean"]
+          : Array.isArray(value)
+            ? ["array"]
+            : ["object"];
+  const index = branches.findIndex((b) => kind.some((type) => hasType(b, type)));
   const selected = index >= 0 ? index : 0;
   const branch = branches[selected] ?? {};
   return (
@@ -223,7 +233,14 @@ function UnionField(props: NodeProps) {
       >
         {branches.map((candidate, candidateIndex) => (
           <option key={candidateIndex} value={candidateIndex}>
-            {candidate.title ?? (hasType(candidate, "string") ? t("نص", "Text") : hasType(candidate, "number") ? t("رقم", "Number") : t("كائن", "Object"))}
+            {candidate.title ??
+              (hasType(candidate, "string")
+                ? t("نص", "Text")
+                : hasType(candidate, "number") || hasType(candidate, "integer")
+                  ? t("رقم", "Number")
+                  : hasType(candidate, "boolean")
+                    ? t("نعم/لا", "Yes/no")
+                    : t("كائن", "Object"))}
           </option>
         ))}
       </select>
@@ -248,7 +265,8 @@ function SchemaNode(props: NodeProps) {
       <Wrap {...common}>
         <select
           className="ma-select"
-          value={value == null ? "" : String(value)}
+          // A missing value means the server applies the schema default, so show that default.
+          value={value == null ? (schema.default == null ? "" : String(schema.default)) : String(value)}
           onChange={(event) => {
             const picked = event.target.value;
             const match = (schema.enum ?? []).find((option) => String(option) === picked);
@@ -299,6 +317,37 @@ function SchemaNode(props: NodeProps) {
   }
 
   if (hasType(schema, "string")) {
+    if (schema["x-widget"] === "code") {
+      // Widget source (HTML/CSS/JS): left-to-right, monospace, no spellcheck, Tab inserts spaces.
+      const text = value == null ? "" : String(value);
+      return (
+        <Wrap {...common}>
+          <textarea
+            className="ma-input ma-textarea"
+            rows={18}
+            dir="ltr"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            style={{ fontFamily: "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)", fontSize: 12.5, lineHeight: 1.55, tabSize: 2, whiteSpace: "pre" }}
+            value={text}
+            maxLength={schema.maxLength}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab" || event.shiftKey) return;
+              event.preventDefault();
+              const target = event.currentTarget;
+              const { selectionStart, selectionEnd } = target;
+              onChange(`${text.slice(0, selectionStart)}  ${text.slice(selectionEnd)}`);
+              requestAnimationFrame(() => target.setSelectionRange(selectionStart + 2, selectionStart + 2));
+            }}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <span className="ma-help" dir="ltr">
+            {text.length.toLocaleString()} / {(schema.maxLength ?? 0).toLocaleString()}
+          </span>
+        </Wrap>
+      );
+    }
     const multiline = schema["x-widget"] === "textarea" || (schema.maxLength ?? 0) > 220;
     return (
       <Wrap {...common}>
