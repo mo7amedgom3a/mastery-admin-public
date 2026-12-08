@@ -75,5 +75,6 @@ export * from "@/lib/api/settings/integrations";
 export * from "@/lib/api/settings/retention";
 export * from "@/lib/api/settings/search-index";
 export * from "@/lib/api/settings/ai-access";
+export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";

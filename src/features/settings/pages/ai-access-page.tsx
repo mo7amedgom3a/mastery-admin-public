@@ -35,17 +35,24 @@ const CAPABILITY_LABEL: Record<string, { ar: string; en: string }> = {
 
 const GROUP_LABEL: Record<string, { ar: string; en: string }> = {
   admin: { ar: "المعلومات العامة", en: "Discovery" },
+  analytics: { ar: "التحليلات", en: "Analytics" },
   audit: { ar: "سجل التدقيق", en: "Audit log" },
+  bundles: { ar: "الحزم", en: "Bundles" },
   catalog: { ar: "الكتالوج والمناهج", en: "Catalog & curriculum" },
+  certificates: { ar: "الشهادات", en: "Certificates" },
+  curriculum: { ar: "الوحدات والدروس", en: "Units & lessons" },
   customers: { ar: "العملاء", en: "Customers" },
   live_diploma: { ar: "الدبلومات المباشرة", en: "Live diplomas" },
   orders: { ar: "الطلبات", en: "Orders" },
   payments: { ar: "المدفوعات", en: "Payments" },
   pricing: { ar: "التسعير", en: "Pricing" },
   promotions: { ar: "الكوبونات", en: "Coupons" },
+  refunds: { ar: "الاستردادات", en: "Refunds" },
   reports: { ar: "التقارير", en: "Reports" },
+  studio: { ar: "صفحات المنتجات", en: "Product pages" },
   subscriptions: { ar: "الاشتراكات", en: "Subscriptions" },
   support: { ar: "الدعم", en: "Support" },
+  vouchers: { ar: "القسائم", en: "Vouchers" },
 };
 
 function CopyBlock({ label, value }: { label: string; value: string }) {

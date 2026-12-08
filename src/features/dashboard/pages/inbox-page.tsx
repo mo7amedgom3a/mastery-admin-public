@@ -2,6 +2,9 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { listPaymentFailures, listReferralPayouts, listSupportTickets } from "@/lib/api";
+import { apiGet } from "@/lib/api/client";
+import { executivePaths, type OrgReport, type Plan, type Strategy } from "@/lib/api/agents/executive";
+import { useCan } from "@/lib/permissions";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Card, PageHead } from "@/components/ui/kit";
@@ -13,6 +16,36 @@ export default function InboxPage() {
   const tickets = useQuery({ queryKey: ["dashboard", "inbox", "tickets"], queryFn: () => listSupportTickets({ limit: 1 }) });
   const payouts = useQuery({ queryKey: ["dashboard", "inbox", "payouts"], queryFn: () => listReferralPayouts({ limit: 100 }) });
   const failures = useQuery({ queryKey: ["dashboard", "inbox", "failures"], queryFn: () => listPaymentFailures({ limit: 1 }) });
+  // The Executive room's decisions and the CEO's reports (only for those who can open the room; the
+  // API answers 404 while the AI organization is switched off, and the entries stay hidden).
+  const canExec = useCan("executive.use");
+  const strategies = useQuery({
+    queryKey: ["dashboard", "inbox", "exec-strategies"],
+    queryFn: () => apiGet<Strategy[]>(executivePaths.strategies, { query: { limit: 20 } }),
+    enabled: canExec,
+    retry: false,
+  });
+  const plans = useQuery({
+    queryKey: ["dashboard", "inbox", "exec-plans"],
+    queryFn: () => apiGet<Plan[]>(executivePaths.plans, { query: { limit: 20 } }),
+    enabled: canExec,
+    retry: false,
+  });
+  const reports = useQuery({
+    queryKey: ["dashboard", "inbox", "exec-reports"],
+    queryFn: () => apiGet<OrgReport[]>(executivePaths.reports, { query: { limit: 30 } }),
+    select: (rows: OrgReport[]) => {
+      const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+      return rows.filter((row) => row.author === "ceo" && row.kind !== "deliverable" && new Date(row.created_at).getTime() >= weekAgo)
+        .length;
+    },
+    enabled: canExec,
+    retry: false,
+  });
+  const execOn = canExec && strategies.isSuccess;
+  const decisions =
+    (strategies.data ?? []).filter((row) => row.status === "draft").length + (plans.data ?? []).filter((row) => row.status === "proposed").length;
+  const ceoReports = reports.data ?? 0;
 
   // Legacy-system requests only: the new programme pays marketers automatically (monthly Stripe batch).
   const pendingPayouts = (payouts.data?.items ?? []).filter((row) => row.status === 1).length;
@@ -21,6 +54,12 @@ export default function InboxPage() {
     { n: tickets.data?.total ?? 0, icon: "ticket", label: t("تذاكر دعم", "Support tickets"), href: "/customers/tickets" },
     { n: pendingPayouts, icon: "card", label: t("طلبات صرف عمولات", "Payout requests"), href: "/marketing/payouts" },
     { n: failures.data?.total ?? 0, icon: "alert", label: t("مدفوعات فاشلة", "Failed payments"), href: "/sales/payments" },
+    ...(execOn
+      ? [
+          { n: decisions, icon: "star", label: t("قرارات تنفيذية بانتظارك", "Executive decisions waiting"), href: "/executive" },
+          { n: ceoReports, icon: "file", label: t("تقارير الرئيس التنفيذي (7 أيام)", "CEO reports (7 days)"), href: "/executive#reports" },
+        ]
+      : []),
   ];
 
   return (

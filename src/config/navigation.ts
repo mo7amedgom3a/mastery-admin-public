@@ -53,6 +53,20 @@ export const navigation: NavModule[] = [
     ],
   },
   {
+    id: "executive",
+    title: { ar: "الغرفة التنفيذية", en: "Executive room" },
+    icon: "star",
+    scopes: ["admin:ai:executive"],
+    sections: [
+      {
+        title: { ar: "الإدارة التنفيذية", en: "Executive" },
+        items: [
+          { title: { ar: "الغرفة التنفيذية", en: "Executive room" }, href: "/executive", permission: "executive.use" },
+        ],
+      },
+    ],
+  },
+  {
     id: "sales",
     title: { ar: "المبيعات", en: "Sales" },
     icon: "cart",
@@ -394,6 +408,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "الاحتفاظ بالبيانات", en: "Data retention" }, href: "/settings/retention", permission: "retention.read" },
           { title: { ar: "فهرسة المحتوى", en: "Content indexing" }, href: "/settings/search-index", permission: "searchIndex.read" },
           { title: { ar: "وصول الذكاء الاصطناعي", en: "AI access" }, href: "/settings/ai", permission: "ai.use" },
+          { title: { ar: "موافقات المساعد", en: "Copilot approvals" }, href: "/settings/copilot", permission: "agents.use" },
         ],
       },
     ],
