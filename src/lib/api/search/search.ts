@@ -35,7 +35,11 @@ export type AdminSearchKind =
   | "ticket"
   | "category"
   | "affiliate"
-  | "certificate";
+  | "certificate"
+  | "blog_post"
+  | "announcement_bar"
+  | "voucher"
+  | "lab";
 
 export type AdminSearchHit = {
   kind: AdminSearchKind;
@@ -59,6 +63,8 @@ export type AdminSearchParams = {
   q: string;
   kinds?: string;
   limit_per_kind?: number;
+  /** With an empty `q`: the newest records of the kinds whose list is ordered newest first. */
+  recent?: boolean;
 };
 
 export const searchPaths = {

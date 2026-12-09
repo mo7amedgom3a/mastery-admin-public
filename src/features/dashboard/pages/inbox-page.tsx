@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { listPaymentFailures, listReferralPayouts, listSupportTickets } from "@/lib/api";
 import { apiGet } from "@/lib/api/client";
 import { executivePaths, type OrgReport, type Plan, type Strategy } from "@/lib/api/agents/executive";
+import { agentQueries } from "@/lib/api/agents/agents";
+import { AiInboxCard } from "@/features/agents/components/ai-inbox";
 import { useCan } from "@/lib/permissions";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -43,6 +45,10 @@ export default function InboxPage() {
     retry: false,
   });
   const execOn = canExec && strategies.isSuccess;
+  // The agents' own counts (404 while ADMIN_AGENTS_ENABLED is off: the section stays hidden).
+  const canAgents = useCan("agents.use");
+  const agentSummary = useQuery({ ...agentQueries.inboxSummary(), enabled: canAgents });
+  const agentsOn = canAgents && agentSummary.isSuccess;
   const decisions =
     (strategies.data ?? []).filter((row) => row.status === "draft").length + (plans.data ?? []).filter((row) => row.status === "proposed").length;
   const ceoReports = reports.data ?? 0;
@@ -59,6 +65,9 @@ export default function InboxPage() {
           { n: decisions, icon: "star", label: t("قرارات تنفيذية بانتظارك", "Executive decisions waiting"), href: "/executive" },
           { n: ceoReports, icon: "file", label: t("تقارير الرئيس التنفيذي (7 أيام)", "CEO reports (7 days)"), href: "/executive#reports" },
         ]
+      : []),
+    ...(agentsOn
+      ? [{ n: agentSummary.data?.pending_proposals ?? 0, icon: "check", label: t("اقتراحات الوكلاء بانتظار الموافقة", "Agent proposals waiting"), href: "/ai/agents/actions" }]
       : []),
   ];
 
@@ -81,6 +90,7 @@ export default function InboxPage() {
           ))}
         </ul>
       </Card>
+      {agentsOn ? <AiInboxCard /> : null}
     </>
   );
 }

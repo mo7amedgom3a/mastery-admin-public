@@ -34,6 +34,8 @@ type MissionOp = "admin_executive_mission";
 type ReportsOp = "admin_executive_reports";
 type CyclesOp = "admin_executive_cycles";
 type CycleRunOp = "admin_executive_cycle_run";
+type DepartmentsOp = "admin_executive_departments";
+type PlanApproveOp = "admin_executive_plan_approve";
 
 export type Plan = SuccessResponse<PlansOp>[number];
 export type PlannedMission = Plan["missions"][number];
@@ -44,6 +46,10 @@ export type OrgReport = SuccessResponse<ReportsOp>[number];
 export type OrgCycle = SuccessResponse<CyclesOp>[number];
 export type CycleKind = OrgCycle["kind"];
 export type CycleRunResult = SuccessResponse<CycleRunOp>;
+/** One department card: health (code-computed score), live missions, last report and agent cost. */
+export type DepartmentCard = SuccessResponse<DepartmentsOp>[number];
+/** Rewrites of proposed missions by position (brief / deliverable), sent with the approval. */
+export type PlanEdits = NonNullable<RequestBody<PlanApproveOp>>["edits"];
 
 type EvaluationsOp = "admin_executive_evaluations";
 type MemoryOp = "admin_executive_memory";
@@ -142,6 +148,9 @@ export const executivePaths = {
   missions: "admin/executive/missions",
   mission: "admin/executive/missions/{mission_id}",
   missionRetry: "admin/executive/missions/{mission_id}/retry",
+  missionCancel: "admin/executive/missions/{mission_id}/cancel",
+  departments: "admin/executive/departments",
+  departmentAsk: "admin/executive/departments/{department}/ask",
   reports: "admin/executive/reports",
   cycles: "admin/executive/cycles",
   cycleRun: "admin/executive/cycles/{kind}/run",
@@ -170,6 +179,7 @@ export const executiveKeys = {
   mission: (id: string) => [...executiveKeys.all, "mission", id] as const,
   reports: () => [...executiveKeys.all, "reports"] as const,
   cycles: () => [...executiveKeys.all, "cycles"] as const,
+  departments: () => [...executiveKeys.all, "departments"] as const,
   evaluations: (days: EvaluationDays) => [...executiveKeys.all, "evaluations", days] as const,
   memory: (scope: string, kind: string) => [...executiveKeys.all, "memory", scope, kind] as const,
 };
@@ -273,6 +283,13 @@ export const missionQueries = {
       queryFn: () => apiGet<OrgCycle[]>(executivePaths.cycles),
       refetchInterval: 60_000,
     }),
+  departments: () =>
+    queryOptions({
+      queryKey: executiveKeys.departments(),
+      queryFn: () => apiGet<DepartmentCard[]>(executivePaths.departments, { query: { days: 30 } }),
+      refetchInterval: (query) =>
+        (query.state.data ?? []).some((d) => d.active_missions.length > 0) ? WORKING_POLL_MS : 60_000,
+    }),
 };
 
 export const performanceQueries = {
@@ -316,8 +333,11 @@ export function runCycle(kind: CycleKind): Promise<CycleRunResult> {
   return apiPost<CycleRunResult>(executivePaths.cycleRun, { path: { kind } });
 }
 
-export function approvePlan(id: string, removed: number[], reason?: string): Promise<PlanDetail> {
-  return apiPost<PlanDetail>(executivePaths.planApprove, { path: { plan_id: id }, body: { removed, ...(reason ? { reason } : {}) } });
+export function approvePlan(id: string, removed: number[], reason?: string, edits?: PlanEdits): Promise<PlanDetail> {
+  return apiPost<PlanDetail>(executivePaths.planApprove, {
+    path: { plan_id: id },
+    body: { removed, ...(reason ? { reason } : {}), ...(edits && Object.keys(edits).length ? { edits } : {}) },
+  });
 }
 
 export function rejectPlan(id: string, reason: string): Promise<PlanDetail> {
@@ -330,6 +350,16 @@ export function resumePlan(id: string): Promise<PlanDetail> {
 
 export function retryMission(id: string): Promise<Mission> {
   return apiPost<Mission>(executivePaths.missionRetry, { path: { mission_id: id } });
+}
+
+/** Stop a queued/running/blocked mission and its open tasks; proposals it made stay in the queue. */
+export function cancelMission(id: string, reason?: string): Promise<Mission> {
+  return apiPost<Mission>(executivePaths.missionCancel, { path: { mission_id: id }, body: reason ? { reason } : {} });
+}
+
+/** Ask a department directly: a read-only review whose report lands in Reports and the inbox. */
+export function askDepartment(department: string, question: string): Promise<Mission> {
+  return apiPost<Mission>(executivePaths.departmentAsk, { path: { department }, body: { question } });
 }
 
 export function approveStrategy(id: string, reason?: string): Promise<StrategyDetail> {

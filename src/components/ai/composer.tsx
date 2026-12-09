@@ -5,7 +5,7 @@
  */
 import { ArrowUp } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type KeyboardEvent, type RefObject, useLayoutEffect } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useLayoutEffect } from "react";
 
 import { cn } from "@/lib/cn";
 import { Swap } from "./chat-thread";
@@ -25,6 +25,11 @@ export function Composer({
   rtl,
   inputRef,
   labels,
+  above,
+  start,
+  overlay,
+  onCaret,
+  onKeyFirst,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -39,6 +44,16 @@ export function Composer({
   rtl: boolean;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   labels: { message: string; send: string; stop: string; hint: string };
+  /** Shown above the text box inside the composer (attachment chips). */
+  above?: ReactNode;
+  /** A control before the text box (the attach button). */
+  start?: ReactNode;
+  /** Floats above the whole composer (the `@` menu). */
+  overlay?: ReactNode;
+  /** The caret moved or the text changed (the `@` menu follows the caret). */
+  onCaret?: (caret: number) => void;
+  /** Sees each key first; returning true means it was handled (the `@` menu's arrows, Enter, Esc). */
+  onKeyFirst?: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
 }) {
   const canSend = value.trim().length > 0 && !responding;
 
@@ -55,6 +70,7 @@ export function Composer({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (onKeyFirst?.(event)) return;
     const digit = DIGIT.exec(event.nativeEvent.code);
     if (event.altKey && digit && onPick) {
       event.preventDefault();
@@ -70,9 +86,17 @@ export function Composer({
   const showGhost = Boolean(ghost && !value);
 
   return (
-    <div className="shrink-0 px-3 pt-2 pb-3">
+    <div className="relative shrink-0 px-3 pt-2 pb-3">
+      {overlay}
       <div className="rounded-[22px] bg-[var(--fill-soft)] p-1 transition-colors duration-200 has-[textarea:focus-visible]:bg-[color-mix(in_oklab,var(--agent)_14%,transparent)]">
-        <div className="flex items-end gap-2 rounded-[18px] bg-surface py-1.5 pe-1.5 ps-4 ring-1 ring-line transition-shadow duration-150 has-[textarea:focus-visible]:ring-[color-mix(in_oklab,var(--agent)_60%,var(--line))]">
+        {above}
+        <div
+          className={cn(
+            "flex items-end gap-2 rounded-[18px] bg-surface py-1.5 pe-1.5 ring-1 ring-line transition-shadow duration-150 has-[textarea:focus-visible]:ring-[color-mix(in_oklab,var(--agent)_60%,var(--line))]",
+            start ? "ps-1.5" : "ps-4",
+          )}
+        >
+          {start}
           <span className="relative min-w-0 flex-1">
             <textarea
               ref={inputRef}
@@ -83,7 +107,11 @@ export function Composer({
               aria-label={labels.message}
               aria-keyshortcuts="Alt+1 Alt+2 Alt+3"
               placeholder={showGhost ? "" : placeholder}
-              onChange={(event) => onChange(event.target.value)}
+              onChange={(event) => {
+                onChange(event.target.value);
+                onCaret?.(event.target.selectionStart ?? event.target.value.length);
+              }}
+              onSelect={(event) => onCaret?.(event.currentTarget.selectionStart ?? 0)}
               onKeyDown={onKeyDown}
               className="block min-h-8 w-full resize-none border-0 bg-transparent py-[5px] text-[16px] leading-[22px] text-fg caret-[var(--agent)] outline-hidden placeholder:text-fg-muted sm:text-[14px]"
             />

@@ -14,6 +14,7 @@ import {
   rejectPlan,
   resumePlan,
   retryMission,
+  cancelMission,
   type Mission,
   type OrgChart,
   type OrgReport,
@@ -89,6 +90,9 @@ function PlanView({ plan, chart }: { plan: Plan; chart: OrgChart }) {
   const queryClient = useQueryClient();
   const name = usePartyName(chart);
   const [removed, setRemoved] = useState<number[]>([]);
+  // Rewritten briefs by position (sent with the approval; the CEO's draft is kept on record).
+  const [briefs, setBriefs] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -101,7 +105,14 @@ function PlanView({ plan, chart }: { plan: Plan; chart: OrgChart }) {
     void queryClient.invalidateQueries({ queryKey: executiveKeys.strategies() });
   };
   const approve = useMutation({
-    mutationFn: () => approvePlan(plan.plan_id, removed),
+    mutationFn: () => {
+      const edits = Object.fromEntries(
+        Object.entries(briefs)
+          .filter(([index, text]) => !removed.includes(Number(index)) && text.trim() && text.trim() !== plan.missions[Number(index)]?.brief)
+          .map(([index, text]) => [index, { brief: text.trim() }]),
+      );
+      return approvePlan(plan.plan_id, removed, undefined, edits);
+    },
     onSuccess: (next) => {
       queryClient.setQueryData(executiveKeys.plan(plan.plan_id), next);
       refresh();
@@ -174,7 +185,25 @@ function PlanView({ plan, chart }: { plan: Plan; chart: OrgChart }) {
                         {name(mission.department)}
                         {mission.objective_title ? ` · ${mission.objective_title}` : ""}
                       </span>
-                      <span dir="auto">{mission.brief}</span>
+                      {editing === index ? (
+                        <textarea
+                          className="ma-input"
+                          dir="auto"
+                          rows={4}
+                          minLength={20}
+                          maxLength={3000}
+                          value={briefs[index] ?? mission.brief}
+                          onChange={(event) => setBriefs((now) => ({ ...now, [index]: event.target.value }))}
+                          aria-label={t("نص المهمة", "Mission brief")}
+                        />
+                      ) : (
+                        <span dir="auto">
+                          {briefs[index] ?? mission.brief}
+                          {briefs[index] !== undefined && briefs[index] !== mission.brief ? (
+                            <em className="ma-exec__muted"> · {t("معدّلة", "edited")}</em>
+                          ) : null}
+                        </span>
+                      )}
                       {mission.deliverable ? (
                         <span className="ma-exec__muted" dir="auto">
                           {t("المطلوب:", "Deliverable:")} {mission.deliverable}
@@ -182,6 +211,16 @@ function PlanView({ plan, chart }: { plan: Plan; chart: OrgChart }) {
                       ) : null}
                     </span>
                   </label>
+                  {!off ? (
+                    <Button
+                      kind="ghost"
+                      sm
+                      icon={editing === index ? "check" : "edit"}
+                      label={editing === index ? t("تم", "Done") : t("عدّل النص", "Edit brief")}
+                      onClick={() => setEditing(editing === index ? null : index)}
+                      disabled={editing === index && (briefs[index] ?? mission.brief).trim().length < 20}
+                    />
+                  ) : null}
                 </li>
               );
             })}
@@ -317,6 +356,16 @@ function MissionModal({ missionId, chart, onClose }: { missionId: string; chart:
     },
     onError: () => toast.error(t("تعذرت إعادة المحاولة.", "Could not retry.")),
   });
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => cancelMission(missionId),
+    onSuccess: () => {
+      setCancelling(false);
+      void queryClient.invalidateQueries({ queryKey: executiveKeys.all });
+      toast.success(t("أُوقفت المهمة.", "The mission was stopped."));
+    },
+    onError: () => toast.error(t("تعذر إيقاف المهمة.", "Could not stop the mission.")),
+  });
   const mission = detail.data?.mission;
   const reports = detail.data?.reports ?? [];
   const byMission = new Map(reports.map((report) => [report.mission_id, report]));
@@ -333,7 +382,27 @@ function MissionModal({ missionId, chart, onClose }: { missionId: string; chart:
           <p className="ma-exec__muted">
             {mission.kind === "review" ? t("مراجعة (قراءة فقط)", "Review (read-only)") : t("تنفيذ ضمن الخطة", "Execution (plan)")} ·{" "}
             {formatDateTime(mission.created_at)}
+            {detail.data?.total_cost_usd != null ? (
+              <> · {t("التكلفة", "Cost")} <bdi dir="ltr">${detail.data.total_cost_usd.toFixed(2)}</bdi></>
+            ) : null}
           </p>
+          {mission.status === "queued" || mission.status === "running" || mission.status === "blocked" ? (
+            <Button kind="ghost" sm icon="x" label={t("أوقف المهمة", "Stop the mission")} disabled={cancel.isPending}
+              onClick={() => setCancelling(true)} />
+          ) : null}
+          <ConfirmModal
+            open={cancelling}
+            onOpenChange={setCancelling}
+            tone="danger"
+            title={t("إيقاف المهمة", "Stop the mission")}
+            message={t(
+              "تتوقف الإدارة ومختصوها عن العمل عليها. الاقتراحات التي جهّزوها تبقى في قائمة الموافقات.",
+              "The department and its specialists stop working on it. Proposals they already prepared stay in the approvals queue.",
+            )}
+            confirmLabel={t("أوقف", "Stop")}
+            loading={cancel.isPending}
+            onConfirm={() => cancel.mutate()}
+          />
           {mission.blocked_reason ? <p className="ma-exec__error">{mission.blocked_reason}</p> : null}
           {mission.status === "failed" || mission.status === "blocked" ? (
             <Button kind="soft" sm icon="refresh" label={t("إعادة المحاولة", "Retry")} disabled={retry.isPending} onClick={() => retry.mutate()} />
@@ -432,7 +501,7 @@ export function ReportView({ report, chart }: { report: OrgReport; chart: OrgCha
             ))}
           </ul>
           {canApprove ? (
-            <AppLink to="/settings/copilot" className="ma-exec__link">
+            <AppLink to="/ai/agents/actions" className="ma-exec__link">
               {t("فتح قائمة الموافقات", "Open the approvals queue")}
             </AppLink>
           ) : null}
