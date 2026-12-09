@@ -151,10 +151,15 @@ function renderBlock(block: Block, key: number): ReactNode {
   }
 }
 
-/** `code`, **bold**, *italic* — in that precedence; everything else is plain text. */
+/**
+ * `code`, ![image](url), [link](url), **bold**, *italic*, in that precedence; everything else is plain
+ * text. Only http(s) links become anchors, and images are shown as their alt text, never loaded: the
+ * text can come from scraped web pages.
+ */
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)/g;
+  const pattern =
+    /(`[^`]+`)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\(https?:\/\/[^)\s]+\))|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -166,6 +171,26 @@ function inline(text: string): ReactNode[] {
         <code key={key++} dir="ltr">
           {token.slice(1, -1)}
         </code>,
+      );
+    } else if (match[2]) {
+      const alt = token.slice(2, token.indexOf("]("));
+      out.push(
+        <span key={key++} className="text-muted-foreground">
+          [{alt || "image"}]
+        </span>,
+      );
+    } else if (match[3]) {
+      const split = token.indexOf("](");
+      out.push(
+        <a
+          key={key++}
+          href={token.slice(split + 2, -1)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary underline underline-offset-2"
+        >
+          {token.slice(1, split)}
+        </a>,
       );
     } else if (token.startsWith("**")) {
       out.push(<strong key={key++}>{token.slice(2, -2)}</strong>);

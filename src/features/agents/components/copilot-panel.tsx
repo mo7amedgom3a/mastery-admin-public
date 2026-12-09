@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 
 import { AgentBot } from "@/components/ai/agent-bot";
-import { ChatThread, ReplyActions, Thinking, UserBubble, type ChatTurn } from "@/components/ai/chat-thread";
+import { ChatThread, ReplyActions, Thinking, type ChatTurn } from "@/components/ai/chat-thread";
 import { Composer } from "@/components/ai/composer";
+import { Sources } from "@/components/ai/sources";
 import { Suggestions } from "@/components/ai/suggestions";
 import { TextLoading } from "@/components/ai/text-loading";
 import { ToolCalls } from "@/components/ai/tool-calls";
@@ -28,7 +29,23 @@ import { agentStyle, specialistForRoute } from "../agent-theme";
 import { COPILOT_CHANGED_EVENT, pageRef } from "../page-context";
 import { toTurns, useCopilot, type AgentItem } from "../store";
 import { AgentMarkdown } from "./agent-markdown";
+import { AttachButton, AttachPanel, ComposeRunner, PendingAttachments, UserMessage } from "./copilot-attach";
+import { markersFor, replySources } from "../attachments";
+import {
+  MAX_MENTIONS,
+  activeMention,
+  insertMention,
+  kindsFor,
+  liveMentions,
+  mentionHref,
+  mentionMarker,
+} from "../mentions";
+import { MentionMenu, PendingMentions, type MentionMenuHandle } from "./copilot-mentions";
+import { EffortFooter, EffortPicker } from "./copilot-effort";
 import { ProposalCard } from "./proposal-card";
+import { ReplyChanges } from "./reply-changes";
+import { mergeSuggestions, pageStarters, replyRules, type CopilotSuggestion } from "../suggestions";
+import type { CopilotMention } from "../mentions";
 
 /**
  * The operations copilot: a side panel available on every page. Every specialist is the same Mastery
@@ -53,6 +70,7 @@ export function CopilotPanel() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { open, setOpen, threadId, specialist, setSpecialist, items, busy, newThread, loadThread, start, apply, fail } = useCopilot();
+  const [attachOpen, setAttachOpen] = useState(false);
   const { specialists, byKey } = useSpecialists();
   const [draft, setDraft] = useState("");
   const [ghost, setGhost] = useState<string | null>(null);
@@ -61,6 +79,13 @@ export function CopilotPanel() {
   const [expanded, setExpanded] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const menuRef = useRef<MentionMenuHandle | null>(null);
+  const mentions = useCopilot((state) => state.mentions);
+  const effort = useCopilot((state) => state.efforts[specialist ?? ""] ?? "auto");
+  const setEffort = useCopilot((state) => state.setEffort);
+  const [caret, setCaret] = useState(0);
+  // The `@` whose menu the admin closed with Escape: it stays closed until another `@` is typed.
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const threads = useQuery({
     ...agentQueries.threads(scope === "agent" ? specialist : null),
     enabled: open && view === "history",
@@ -69,6 +94,16 @@ export function CopilotPanel() {
   const current = specialist ? byKey.get(specialist) : undefined;
   const pageAgent = specialistForRoute(specialists.data ?? [], location.pathname);
   const colorKey = specialist ?? "concierge";
+  const mentionKinds = useMemo(
+    () => kindsFor(specialists.data ?? [], specialist, pageAgent),
+    [specialists.data, specialist, pageAgent],
+  );
+  // An `@title` already picked is not a search: the menu opens again only on a new `@`.
+  const typed = activeMention(draft, caret);
+  const token = typed && mentions.some((item) => typed.query.startsWith(item.title)) ? null : typed;
+  const mentionOpen =
+    open && view === "chat" && !busy && token !== null && mentionKinds.length > 0 &&
+    dismissedAt !== token.start && mentions.length < MAX_MENTIONS;
   const title = (key: string) => byKey.get(key)?.title ?? key;
 
   useEffect(() => {
@@ -88,13 +123,28 @@ export function CopilotPanel() {
 
   if (!open) return null;
 
-  const send = async (text: string) => {
+  const send = async (text: string, extra: CopilotMention[] = []) => {
     const message = text.trim();
+    const attached = useCopilot.getState().attachments;
     if (!message || busy) return;
+    if (attached.some((item) => item.status === "loading")) {
+      toast.error(t("انتظر حتى يجهز المرفق", "Wait for the attachment to finish"));
+      return;
+    }
+    const ready = attached.filter((item) => item.sourceId);
+    const typedMentions = liveMentions(message, useCopilot.getState().mentions);
+    const mentioned = [
+      ...typedMentions,
+      ...extra.filter((item) => !typedMentions.some((m) => m.kind === item.kind && m.ref === item.ref)),
+    ];
     setDraft("");
+    useCopilot.getState().setMentions(() => []);
     setGhost(null);
     setView("chat");
-    const agentId = start(message);
+    setAttachOpen(false);
+    useCopilot.getState().setAttachments(() => []);
+    const markers = [...mentioned.map(mentionMarker), markersFor(ready)].filter(Boolean).join("\n");
+    const agentId = start(markers ? `${message}\n\n${markers}` : message);
     const controller = new AbortController();
     abortRef.current = controller;
     let changed = false;
@@ -107,6 +157,9 @@ export function CopilotPanel() {
           route: location.pathname,
           entity_ref: pageRef(location.pathname),
           locale: lang,
+          attachments: ready.map((item) => item.sourceId as string),
+          mentions: mentioned.map(({ kind, ref, title }) => ({ kind, ref, title })),
+          effort: useCopilot.getState().efforts[useCopilot.getState().specialist ?? ""] ?? "auto",
         },
         (event) => {
           if (event.type === "tool_result" && event.changed) changed = true;
@@ -126,18 +179,27 @@ export function CopilotPanel() {
       if (changed) {
         // The copilot saved something: refetch what the open page shows, and let editors that keep
         // their own state (the Studio) reload if they have no unsaved edits. The Studio's page and
-        // README are skipped: it reloads them itself (COPILOT_CHANGED_EVENT), and a blind refetch would
-        // move its autosave revision under unsaved edits.
+        // README, and the Blog Studio's post, are skipped: they reload themselves (COPILOT_CHANGED_EVENT),
+        // and a blind refetch would move their autosave revision under the editor, so the next autosave
+        // would overwrite what the copilot wrote.
         void queryClient.invalidateQueries({
           refetchType: "active",
           predicate: (query) => {
             const [area, feature, kind] = query.queryKey as unknown[];
-            return !(area === "learning" && feature === "studio" && (kind === "page" || kind === "readme"));
+            if (area === "learning" && feature === "studio" && (kind === "page" || kind === "readme")) return false;
+            return !(area === "marketing" && feature === "blog" && kind === "post");
           },
         });
         window.dispatchEvent(new CustomEvent(COPILOT_CHANGED_EVENT));
       }
     }
+  };
+
+  // A page prepared a message (the Studio's "write with AI"): fill it in, and send it when asked.
+  const onCompose = (text: string, now: boolean) => {
+    setView("chat");
+    if (now) void send(text);
+    else setDraft(text);
   };
 
   const openThread = async (id: string) => {
@@ -162,18 +224,27 @@ export function CopilotPanel() {
         ...(pageAgent ? byKey.get(pageAgent)?.examples.slice(0, 2) ?? [] : []),
         ...(specialists.data ?? []).filter((s) => s.key !== pageAgent && s.tools).flatMap((s) => s.examples.slice(0, 1)),
       ];
-  const asked = new Set(items.filter((item) => item.kind === "user").map((item) => (item as { text: string }).text));
-  const starters = examples.slice(0, 4);
-  const followUps = examples.filter((example) => !asked.has(example)).slice(0, 3);
+  const asked = items.filter((item) => item.kind === "user").map((item) => (item as { text: string }).text);
+  const onPage = pageStarters(location.pathname, t);
+  const starters = mergeSuggestions([onPage, examples], [], 4).map((item) => item.text);
   const turns = toTurns(items);
   const lastAgent = turns.at(-1)?.agent;
+  // Under the last reply: the agent's own next steps, then what the reply did, then the page and examples.
+  const followUpItems: CopilotSuggestion[] = lastAgent
+    ? mergeSuggestions([lastAgent.suggestions ?? [], replyRules(lastAgent, t), onPage, examples], asked)
+    : [];
+  const followUps = followUpItems.map((item) => item.text);
+  const sendSuggestion = (text: string) => {
+    const mention = followUpItems.find((item) => item.text === text)?.mention;
+    void send(text, mention ? [mention] : []);
+  };
 
   const chatTurns: ChatTurn[] = turns.map((turn, index) => {
     const isLast = index === turns.length - 1;
     const previous = turn.user;
     return {
       id: turn.id,
-      user: turn.user ? <UserBubble text={turn.user} fresh={isLast && busy} /> : null,
+      user: turn.user ? <UserMessage text={turn.user} fresh={isLast && busy} /> : null,
       reply: turn.agent ? (
         <AgentReply
           item={turn.agent}
@@ -186,7 +257,7 @@ export function CopilotPanel() {
               <Suggestions
                 followUp
                 items={followUps}
-                onPick={(text) => void send(text)}
+                onPick={sendSuggestion}
                 onHover={setGhost}
                 label={t("اقتراحات للمتابعة", "Follow-up suggestions")}
               />
@@ -280,6 +351,8 @@ export function CopilotPanel() {
         />
       )}
 
+      <ComposeRunner onCompose={onCompose} />
+      <AttachPanel open={attachOpen} onClose={() => setAttachOpen(false)} />
       <Composer
         value={draft}
         onChange={setDraft}
@@ -289,14 +362,76 @@ export function CopilotPanel() {
         ghost={ghost}
         onPick={(index) => {
           const pool = items.length ? (lastAgent?.status === "running" ? [] : followUps) : starters;
-          if (pool[index]) void send(pool[index]);
+          if (pool[index]) sendSuggestion(pool[index]);
         }}
+        above={
+          <>
+            <PendingMentions
+              items={mentions}
+              onRemove={(item) => {
+                useCopilot.getState().setMentions((list) => list.filter((m) => !(m.kind === item.kind && m.ref === item.ref)));
+                setDraft((text) => text.replace(`@${item.title} `, "").replace(`@${item.title}`, ""));
+              }}
+            />
+            <PendingAttachments />
+          </>
+        }
+        overlay={
+          mentionOpen && token ? (
+            <MentionMenu
+              ref={menuRef}
+              query={token.query}
+              kinds={mentionKinds}
+              agentTitle={current?.title ?? null}
+              picked={mentions}
+              onClose={() => setDismissedAt(token.start)}
+              onPick={(hit) => {
+                const next = insertMention(draft, token, hit.title);
+                setDraft(next.text);
+                setCaret(next.caret);
+                useCopilot.getState().setMentions((list) =>
+                  list.some((m) => m.kind === hit.kind && m.ref === hit.ref)
+                    ? list
+                    : [...list, { kind: hit.kind, ref: hit.ref, title: hit.title, href: hit.href || mentionHref(hit.kind, hit.ref) }],
+                );
+                requestAnimationFrame(() => {
+                  const el = inputRef.current;
+                  if (!el) return;
+                  el.focus();
+                  el.setSelectionRange(next.caret, next.caret);
+                });
+              }}
+            />
+          ) : null
+        }
+        onCaret={(position) => {
+          setCaret(position);
+          if (dismissedAt !== null && activeMention(inputRef.current?.value ?? "", position)?.start !== dismissedAt) {
+            setDismissedAt(null);
+          }
+        }}
+        onKeyFirst={(event) => (mentionOpen ? (menuRef.current?.onKey(event) ?? false) : false)}
+        start={
+          <>
+            <AttachButton open={attachOpen} onToggle={() => setAttachOpen((value) => !value)} disabled={busy} />
+            <EffortPicker
+              value={effort}
+              max={current?.max_effort ?? specialists.data?.[0]?.max_effort ?? "high"}
+              onChange={(value) => setEffort(specialist, value)}
+              disabled={busy}
+            />
+          </>
+        }
         rtl={lang === "ar"}
         inputRef={inputRef}
         placeholder={
-          current
-            ? t(`اسأل ${current.title}…`, `Ask ${current.title}…`)
-            : t("اكتب طلبك…", "Ask something…")
+          mentionKinds.length
+            ? current
+              ? t(`اسأل ${current.title}… اكتب @ لذكر سجل`, `Ask ${current.title}… type @ to mention a record`)
+              : t("اكتب طلبك… أو @ لذكر سجل", "Ask something… or @ to mention a record")
+            : current
+              ? t(`اسأل ${current.title}…`, `Ask ${current.title}…`)
+              : t("اكتب طلبك…", "Ask something…")
         }
         labels={{
           message: t("رسالتك", "Your message"),
@@ -622,9 +757,17 @@ export function AgentReply({
           {t(error[0], error[1])}
         </p>
       ) : null}
+      {!running ? <ReplyChanges steps={item.steps} /> : null}
+      {!running ? (
+        <Sources
+          sources={replySources(item.steps)}
+          label={(count) => t(count === 1 ? "مصدر واحد" : `${count} مصادر`, count === 1 ? "1 source" : `${count} sources`)}
+        />
+      ) : null}
       {item.proposals.map((action) => (
         <ProposalCard key={action.action_id} action={action} />
       ))}
+      {!running ? <EffortFooter effort={item.effort} durationMs={item.durationMs} costUsd={item.costUsd} /> : null}
       {!running && (item.answer || onRetry) ? (
         <ReplyActions
           text={item.answer ?? ""}
