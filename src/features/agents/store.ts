@@ -1,6 +1,18 @@
 import { create } from "zustand";
 
-import type { AgentAction, AgentEvent, AgentQuestion, AgentThreadDetail, ToolLabel } from "@/lib/api/agents/agents";
+import type { AttachmentChip } from "@/components/ai/attachment-chips";
+import type { SourceItem } from "@/components/ai/sources";
+import type {
+  AgentAction,
+  AgentEffort,
+  AgentEffortInfo,
+  AgentEvent,
+  AgentResource,
+  AgentQuestion,
+  AgentThreadDetail,
+  ToolLabel,
+} from "@/lib/api/agents/agents";
+import type { CopilotMention } from "./mentions";
 
 /**
  * Copilot panel state. It lives outside the page tree so the conversation survives navigation:
@@ -18,7 +30,17 @@ export type AgentStep = {
   /** When this panel saw the call start and end (ms); absent for calls loaded from history. */
   startedAt?: number;
   endedAt?: number;
+  /** Pages a web step used (web search / page read), shown as a Sources pill under the reply. */
+  sources?: SourceItem[];
+  /** What the step created or changed, linked under the reply. */
+  resources?: AgentResource[];
 };
+
+/** A file or page attached to the next message: `sourceId` once uploaded / read (`status: ready`). */
+export type CopilotAttachment = AttachmentChip & { sourceId?: string };
+
+/** A message prepared by a page (the Studio's "write with AI"): the panel fills it in, and sends it. */
+export type CopilotCompose = { text: string; send: boolean; nonce: number };
 
 export type ChatItem =
   | { kind: "user"; id: string; text: string }
@@ -35,6 +57,12 @@ export type ChatItem =
       /** The agent needs an answer before it can go on. */
       question?: AgentQuestion;
       error?: string;
+      /** The thinking level, time and cost of the turn (the reply footer). */
+      effort?: AgentEffortInfo;
+      durationMs?: number;
+      costUsd?: number;
+      /** Next steps the agent offered with its answer. */
+      suggestions?: string[];
     };
 
 export type AgentItem = Extract<ChatItem, { kind: "agent" }>;
@@ -73,6 +101,18 @@ type CopilotState = {
   apply: (agentId: string, event: AgentEvent) => void;
   fail: (agentId: string, message: string) => void;
   updateAction: (action: AgentAction) => void;
+  attachments: CopilotAttachment[];
+  setAttachments: (update: (list: CopilotAttachment[]) => CopilotAttachment[]) => void;
+  /** The thinking level the admin chose for each agent ("" = automatic mode); remembered in this browser. */
+  efforts: Record<string, AgentEffort>;
+  setEffort: (key: string | null, effort: AgentEffort) => void;
+  /** Records picked from the `@` menu for the next message. */
+  mentions: CopilotMention[];
+  setMentions: (update: (list: CopilotMention[]) => CopilotMention[]) => void;
+  compose: CopilotCompose | null;
+  /** Open the panel on an agent with a message (and attachments) ready; `send` sends it at once. */
+  openCompose: (options: { specialist: string | null; text: string; attachments?: CopilotAttachment[]; send?: boolean }) => void;
+  clearCompose: () => void;
 };
 
 let counter = 0;
@@ -88,6 +128,24 @@ function replaceAction(items: ChatItem[], action: AgentAction): ChatItem[] {
       ? { ...item, proposals: item.proposals.map((p) => (p.action_id === action.action_id ? action : p)) }
       : item,
   );
+}
+
+/** A stored run keeps only the level it ran at (in its usage). */
+function effortFromUsage(usage: Record<string, unknown> | null | undefined): AgentEffortInfo | undefined {
+  const effort = usage?.effort;
+  return effort === "none" || effort === "low" || effort === "medium" || effort === "high"
+    ? { effort, requested: effort, why: "stored" }
+    : undefined;
+}
+
+const EFFORT_STORAGE = "mastery.copilot.effort";
+
+function loadEfforts(): Record<string, AgentEffort> {
+  try {
+    return JSON.parse(localStorage.getItem(EFFORT_STORAGE) ?? "{}") as Record<string, AgentEffort>;
+  } catch {
+    return {};
+  }
 }
 
 /** Chat items rebuilt from a stored conversation (runs + their proposals). */
@@ -106,6 +164,10 @@ export function itemsFromThread(detail: AgentThreadDetail): ChatItem[] {
       answer: run.answer ?? null,
       question: asked,
       error: replied ? undefined : run.outcome,
+      effort: effortFromUsage(run.usage),
+      durationMs: run.duration_ms ?? undefined,
+      costUsd: typeof run.usage?.cost_usd === "number" ? run.usage.cost_usd : undefined,
+      suggestions: trace.map((step) => step.suggestions as string[] | undefined).find(Array.isArray),
       steps: trace
         .filter((step) => typeof step.tool === "string")
         .map((step, index) => ({
@@ -114,6 +176,7 @@ export function itemsFromThread(detail: AgentThreadDetail): ChatItem[] {
           label: step.label as ToolLabel | undefined,
           status: step.ok ? ("ok" as const) : ("error" as const),
           error: typeof step.error === "string" ? step.error : undefined,
+          resources: Array.isArray(step.resources) ? (step.resources as AgentResource[]) : undefined,
         })),
       proposals: detail.actions.filter((action) => action.run_id === run.run_id),
       handoffs: trace
@@ -147,7 +210,7 @@ export function applyAgentEvent(
     case "run_started":
       return {
         threadId: event.thread_id,
-        items: patchAgent(items, agentId, (item) => ({ ...item, specialist: event.specialist })),
+        items: patchAgent(items, agentId, (item) => ({ ...item, specialist: event.specialist, effort: event.effort })),
       };
     case "thought":
       return { items: patchAgent(items, agentId, (item) => ({ ...item, thought: event.text })) };
@@ -164,7 +227,15 @@ export function applyAgentEvent(
           ...item,
           steps: item.steps.map((step) =>
             step.id === event.id
-              ? { ...step, status: event.ok ? "ok" : "error", error: event.error, count: event.count ?? event.total, endedAt: Date.now() }
+              ? {
+                  ...step,
+                  status: event.ok ? "ok" : "error",
+                  error: event.error,
+                  count: event.count ?? event.total,
+                  endedAt: Date.now(),
+                  sources: event.sources?.length ? event.sources : undefined,
+                  resources: event.resources?.length ? event.resources : undefined,
+                }
               : step,
           ),
         })),
@@ -186,6 +257,8 @@ export function applyAgentEvent(
           question: { question: event.question, options: event.options },
         })),
       };
+    case "suggestions":
+      return { items: patchAgent(items, agentId, (item) => ({ ...item, suggestions: event.items })) };
     case "handoff":
       return {
         items: patchAgent(items, agentId, (item) => ({
@@ -206,6 +279,10 @@ export function applyAgentEvent(
           thought: undefined,
           error: event.answer ? undefined : event.outcome,
           question: event.question ?? item.question,
+          effort: event.effort ?? item.effort,
+          durationMs: event.duration_ms,
+          suggestions: event.suggestions ?? item.suggestions,
+          costUsd: typeof event.usage?.cost_usd === "number" ? event.usage.cost_usd : undefined,
           proposals: event.proposals.length ? event.proposals : item.proposals,
         })),
       };
@@ -231,7 +308,8 @@ function switched(state: CopilotState, key: string | null): Partial<CopilotState
   if (state.busy || key === state.specialist) return {};
   const sessions = { ...state.sessions, [sessionKey(state.specialist)]: { threadId: state.threadId, items: state.items } };
   const next = sessions[sessionKey(key)] ?? { threadId: null, items: [] };
-  return { sessions, specialist: key, threadId: next.threadId, items: next.items };
+  // Another agent offers other record kinds: the picked records stay with the draft they were typed in.
+  return { sessions, specialist: key, threadId: next.threadId, items: next.items, mentions: [] };
 }
 
 export const useCopilot = create<CopilotState>((set, get) => ({
@@ -245,7 +323,7 @@ export const useCopilot = create<CopilotState>((set, get) => ({
   toggle: () => set({ open: !get().open }),
   setSpecialist: (specialist) => set((state) => switched(state, specialist)),
   openWith: (key) => set((state) => ({ ...switched(state, key), open: true })),
-  newThread: () => set({ threadId: null, items: [], busy: false }),
+  newThread: () => set({ threadId: null, items: [], busy: false, mentions: [] }),
   loadThread: (detail) => {
     // On an agent's own chat the conversation stays with that agent; in automatic mode it stays automatic.
     set((state) => ({
@@ -263,4 +341,36 @@ export const useCopilot = create<CopilotState>((set, get) => ({
   apply: (agentId, event) => set((state) => applyAgentEvent(state.items, agentId, event)),
   fail: (agentId, message) => set((state) => ({ busy: false, items: failItems(state.items, agentId, message) })),
   updateAction: (action) => set((state) => ({ items: replaceAction(state.items, action) })),
+  attachments: [],
+  setAttachments: (update) => set((state) => ({ attachments: update(state.attachments) })),
+  efforts: loadEfforts(),
+  setEffort: (key, effort) =>
+    set((state) => {
+      const efforts = { ...state.efforts, [sessionKey(key)]: effort };
+      try {
+        localStorage.setItem(EFFORT_STORAGE, JSON.stringify(efforts));
+      } catch {
+        // Private mode or a full quota: the choice still holds for this session.
+      }
+      return { efforts };
+    }),
+  mentions: [],
+  setMentions: (update) => set((state) => ({ mentions: update(state.mentions) })),
+  compose: null,
+  openCompose: ({ specialist, text, attachments, send = false }) =>
+    set((state) => {
+      if (state.busy) return { open: true };
+      // A fresh conversation on that agent: the prepared message is about the page, not the old chat.
+      const moved = switched(state, specialist);
+      return {
+        ...moved,
+        open: true,
+        threadId: null,
+        items: [],
+        attachments: attachments ?? [],
+        mentions: [],
+        compose: { text, send, nonce: Date.now() },
+      };
+    }),
+  clearCompose: () => set({ compose: null }),
 }));

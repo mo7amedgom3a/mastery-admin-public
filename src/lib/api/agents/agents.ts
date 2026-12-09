@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { apiGet, apiPost, apiRaw } from "@/lib/api/client";
+import { apiGet, apiPatch, apiPost, apiRaw } from "@/lib/api/client";
 import type { QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 
 /**
@@ -20,6 +20,11 @@ type ActionsOp = "admin_agents_actions";
 type ApproveOp = "admin_agents_action_approve";
 type RejectOp = "admin_agents_action_reject";
 type TurnOp = "admin_agents_turn_stream";
+type RunsOp = "admin_agents_runs";
+type RunOp = "admin_agents_run";
+type InboxOp = "admin_agents_inbox";
+type InboxSummaryOp = "admin_agents_inbox_summary";
+type InboxUpdateOp = "admin_agents_inbox_update";
 
 export type AgentSpecialist = SuccessResponse<SpecialistsOp>[number];
 export type AgentThread = SuccessResponse<ThreadsOp>[number];
@@ -32,6 +37,26 @@ export type AgentTurnInput = RequestBody<TurnOp>;
 export type AgentActionStatus = AgentAction["status"] | "all";
 export type AgentActionsQuery = QueryParams<ActionsOp>;
 
+/**
+ * Something an agent step created or changed, from the step's audit entries (never the model's text):
+ * `kind` names the admin page (`blog_post`, `course_page` + `ref`, `product`, `coupon`, …). People and
+ * money records carry no `title`.
+ */
+export type AgentResource = {
+  kind: string;
+  id: string;
+  ref?: string;
+  title?: string;
+  action: "created" | "updated" | "published" | "restored" | "deleted";
+};
+export type AgentRunSummary = SuccessResponse<RunsOp>[number];
+export type AgentRunDetail = SuccessResponse<RunOp>;
+export type AgentRunsQuery = QueryParams<RunsOp>;
+export type InboxItem = SuccessResponse<InboxOp>[number];
+export type InboxQuery = QueryParams<InboxOp>;
+export type InboxSummary = SuccessResponse<InboxSummaryOp>;
+export type InboxItemPatch = RequestBody<InboxUpdateOp>;
+
 export const agentPaths = {
   specialists: "admin/agents/specialists",
   threads: "admin/agents/threads",
@@ -41,6 +66,11 @@ export const agentPaths = {
   actions: "admin/agents/actions",
   approve: "admin/agents/actions/{action_id}/approve",
   reject: "admin/agents/actions/{action_id}/reject",
+  runs: "admin/agents/runs",
+  run: "admin/agents/runs/{run_id}",
+  inbox: "admin/agents/inbox",
+  inboxSummary: "admin/agents/inbox/summary",
+  inboxItem: "admin/agents/inbox/{item_id}",
 } as const;
 
 export const agentKeys = {
@@ -49,6 +79,10 @@ export const agentKeys = {
   threads: () => [...agentKeys.all, "threads"] as const,
   thread: (threadId: string) => [...agentKeys.all, "thread", threadId] as const,
   actions: (query: AgentActionsQuery = {}) => [...agentKeys.all, "actions", query] as const,
+  runs: (query: AgentRunsQuery = {}) => [...agentKeys.all, "runs", query] as const,
+  run: (runId: string) => [...agentKeys.all, "run", runId] as const,
+  inbox: (query: InboxQuery = {}) => [...agentKeys.all, "inbox", query] as const,
+  inboxSummary: () => [...agentKeys.all, "inbox-summary"] as const,
 };
 
 export const agentQueries = {
@@ -77,7 +111,36 @@ export const agentQueries = {
       queryKey: agentKeys.actions(query),
       queryFn: () => apiGet<AgentAction[]>(agentPaths.actions, { query }),
     }),
+  /** Run history: your own runs plus the background ones (missions, cycles, triggers). */
+  runs: (query: AgentRunsQuery = {}) =>
+    queryOptions({
+      queryKey: agentKeys.runs(query),
+      queryFn: () => apiGet<AgentRunSummary[]>(agentPaths.runs, { query }),
+    }),
+  run: (runId: string) =>
+    queryOptions({
+      queryKey: agentKeys.run(runId),
+      queryFn: () => apiGet<AgentRunDetail>(agentPaths.run, { path: { run_id: runId } }),
+    }),
+  /** What background agents left for people: reports, digests, triage, alerts, failures. */
+  inbox: (query: InboxQuery = {}) =>
+    queryOptions({
+      queryKey: agentKeys.inbox(query),
+      queryFn: () => apiGet<InboxItem[]>(agentPaths.inbox, { query }),
+      refetchInterval: 60_000,
+    }),
+  inboxSummary: () =>
+    queryOptions({
+      queryKey: agentKeys.inboxSummary(),
+      queryFn: () => apiGet<InboxSummary>(agentPaths.inboxSummary),
+      refetchInterval: 60_000,
+      retry: false,
+    }),
 };
+
+export function updateInboxItem(itemId: string, patch: InboxItemPatch): Promise<InboxItem> {
+  return apiPatch<InboxItem>(agentPaths.inboxItem, { path: { item_id: itemId }, body: patch });
+}
 
 /** `edits` rewrites the action's `editable` fields (e.g. the reply text) before it runs. */
 export function approveAgentAction(actionId: string, edits?: Record<string, unknown>): Promise<AgentDecision> {
@@ -97,6 +160,16 @@ export function archiveAgentThread(threadId: string): Promise<void> {
 
 // ---------------------------------------------------------------- streaming turn (SSE)
 
+/** The copilot's thinking level for one message ("auto" lets the server pick from the request). */
+export type AgentEffort = "auto" | "none" | "low" | "medium" | "high";
+/** The level a turn ran at: `lowered` says why it is below the request (deployment ceiling, daily cap). */
+export type AgentEffortInfo = {
+  effort: Exclude<AgentEffort, "auto">;
+  requested: AgentEffort;
+  why: string;
+  lowered?: "ceiling" | "daily_cap" | null;
+};
+
 export type AgentFinal = {
   thread_id: string;
   run_id: string;
@@ -109,6 +182,10 @@ export type AgentFinal = {
   proposals: AgentAction[];
   /** Set when the agent asked a clarifying question instead of answering. */
   question?: AgentQuestion | null;
+  effort?: AgentEffortInfo | null;
+  duration_ms?: number;
+  /** Next steps the agent offered with its answer (already checked by the server). */
+  suggestions?: string[];
 };
 
 /** A clarifying question: the admin's next message (or a picked option) answers it. */
@@ -117,12 +194,29 @@ export type AgentQuestion = { question: string; options: string[] };
 export type ToolLabel = { ar: string; en: string };
 
 export type AgentEvent =
-  | { type: "run_started"; thread_id: string; specialist: string; routed_by: string }
+  | { type: "run_started"; thread_id: string; specialist: string; routed_by: string; effort?: AgentEffortInfo }
   | { type: "thought"; step: number; text: string }
   | { type: "tool_call"; id: string; name: string; label?: ToolLabel; arguments: Record<string, unknown>; step: number }
   | ({ type: "question"; specialist: string } & AgentQuestion)
-  | { type: "tool_result"; id: string; name: string; ok: boolean; step: number; error?: string; message?: string; count?: number; total?: number; status?: string; changed?: boolean }
+  | {
+      type: "tool_result";
+      id: string;
+      name: string;
+      ok: boolean;
+      step: number;
+      error?: string;
+      message?: string;
+      count?: number;
+      total?: number;
+      status?: string;
+      changed?: boolean;
+      /** Pages a web step used (web.search / web.scrape / sources.read). */
+      sources?: { url: string; title: string; snippet?: string }[];
+      /** What the step created or changed (from its audit entries), linked under the reply. */
+      resources?: AgentResource[];
+    }
   | { type: "proposal"; action: AgentAction }
+  | { type: "suggestions"; specialist: string; items: string[] }
   | { type: "handoff"; from: string; to: string; note?: string | null }
   | { type: "step"; stage: string; status: string; detail?: Record<string, unknown> }
   | ({ type: "final" } & AgentFinal)

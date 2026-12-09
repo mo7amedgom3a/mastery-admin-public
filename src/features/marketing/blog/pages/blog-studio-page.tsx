@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, FileCode } from "lucide-react";
+import { Eye, EyeOff, FileCode, Globe } from "lucide-react";
 
 import { Alert, Badge, Button, Card, ErrorAlert, Loading } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -25,6 +25,11 @@ import type { BlogEditor as Editor, BlogPartialBlock } from "@/features/marketin
 import { BlogEditor } from "@/features/marketing/blog/editor/blog-editor";
 import { BlogEditorContext } from "@/features/marketing/blog/editor/blog-context";
 import { ReadmeImportDialog } from "@/features/marketing/blog/editor/readme-import-dialog";
+import { ContentImportDialog, type ImportApplyOptions } from "@/features/content-import/content-import-dialog";
+import { openAgentWithSource } from "@/features/content-import/write-with-ai";
+import { COPILOT_CHANGED_EVENT } from "@/features/agents/page-context";
+import { toast } from "@/components/ui/toast";
+import type { SourceArticle } from "@/lib/api/content-sources";
 import { useBlogDraftSaver, type SaveState } from "@/features/marketing/blog/hooks/use-blog-draft-saver";
 import {
   documentOfPost,
@@ -104,6 +109,7 @@ function StudioWorkspace({ postId, initial }: { postId: string; initial: BlogPos
   const [publishOpen, setPublishOpen] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [published, setPublished] = useState<BlogPublishResult | null>(null);
   const [picker, setPicker] = useState<{ resolve: (asset: BlogAsset | null) => void } | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -278,6 +284,45 @@ function StudioWorkspace({ postId, initial }: { postId: string; initial: BlogPos
     applyDetails({ ...(meta.title ? { title: meta.title } : {}), ...(meta.summary ? { summary: meta.summary } : {}) });
   };
 
+  const insertArticle = async (article: SourceArticle, options: ImportApplyOptions) => {
+    if (!editor) throw new Error(t("المحرر غير جاهز بعد", "The editor is not ready yet"));
+    const parsed = await Promise.resolve(editor.tryParseMarkdownToBlocks(article.markdown));
+    if (!parsed.length) throw new Error(t("المقال فارغ بعد التحويل", "The article is empty after conversion"));
+    applyImport(parsed, options.mode);
+    if (options.updateMeta) {
+      updateMetaFromImport({ title: article.title, summary: article.summary ?? undefined });
+      if (article.cover_url && !draftRef.current.document.meta.cover) {
+        applyDetails({ cover: { url: article.cover_url, alt: article.title } });
+      }
+    }
+  };
+
+  // The copilot wrote this post's draft (e.g. "write with AI"): reload it unless there are unsaved edits.
+  const loadRef = useRef(load);
+  const saveStateRef = useRef(saver.state);
+  useEffect(() => {
+    loadRef.current = load;
+    saveStateRef.current = saver.state;
+  });
+  useEffect(() => {
+    const onChanged = () => {
+      void getBlogPost(postId).then((fresh) => {
+        if ((fresh.draft_revision ?? 1) === saver.revision.current) return;
+        if (saveStateRef.current !== "saved") {
+          toast.warning(t("غيّر المساعد هذا المقال", "The copilot changed this post"), {
+            description: t("لديك تعديلات غير محفوظة؛ احفظها أو أعد التحميل لرؤية نسخة المساعد.",
+              "You have unsaved edits; save them or reload to see the copilot's version."),
+          });
+          return;
+        }
+        loadRef.current(fresh);
+        toast.info(t("حدّث المساعد المقال", "The copilot updated this post"));
+      }).catch(() => {});
+    };
+    window.addEventListener(COPILOT_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(COPILOT_CHANGED_EVENT, onChanged);
+  }, [postId, saver.revision, t]);
+
   // ⌘/Ctrl S saves now; ⌘/Ctrl ⇧ P opens publish.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -309,6 +354,15 @@ function StudioWorkspace({ postId, initial }: { postId: string; initial: BlogPos
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span className="ma-blog-hint">{t(`${blockCount} كتلة`, `${blockCount} blocks`)}</span>
+          <button
+            type="button"
+            className="ma-sblock__btn"
+            disabled={!editable}
+            onClick={() => setSourceOpen(true)}
+          >
+            <Globe size={14} aria-hidden />
+            {t("استيراد من رابط أو ملف", "Import from a link or file")}
+          </button>
           <button
             type="button"
             className="ma-sblock__btn"
@@ -493,6 +547,27 @@ function StudioWorkspace({ postId, initial }: { postId: string; initial: BlogPos
           onUpdateMeta={updateMetaFromImport}
         />
       ) : null}
+
+      <ContentImportDialog
+        open={sourceOpen}
+        onClose={() => setSourceOpen(false)}
+        target={{ target: "blog", post_id: postId }}
+        allowDrafts
+        onInsert={insertArticle}
+        onDraftsCreated={() => void queryClient.invalidateQueries({ queryKey: blogKeys.all })}
+        onWriteWithAI={({ source, segment, instructions }) => {
+          void saver.flush().catch(() => {});
+          openAgentWithSource({
+            specialist: "marketing",
+            source,
+            segment,
+            text: t(
+              `اكتب مسودة مقال أصلية لهذا المقال في المدونة (post_id: ${postId}) اعتماداً على المصدر المرفق${segment && (source.segments?.length ?? 0) > 1 ? ` (الجزء «${segment.title}»، segment_id: ${segment.id})` : ""}. اقرأه كاملاً بـ sources_read، واحتفظ بأفكاره وأمثلته لكن بصياغة جديدة بأسلوب ماستري (لا تنسخه حرفياً)، مع عنوان ونبذة وعناوين أقسام، ثم احفظ المسودة بـ blog_write_draft.${instructions ? `\nتوجيهات: ${instructions}` : ""}`,
+              `Write an original draft for this blog post (post_id: ${postId}) from the attached source${segment && (source.segments?.length ?? 0) > 1 ? ` (the part “${segment.title}”, segment_id: ${segment.id})` : ""}. Read it fully with sources_read, keep its ideas and examples but in new wording in Mastery's voice (do not copy it), with a title, summary and section headings, then save it with blog_write_draft.${instructions ? `\nNotes: ${instructions}` : ""}`,
+            ),
+          });
+        }}
+      />
 
       {publishOpen ? (
         <BlogPublishDialog

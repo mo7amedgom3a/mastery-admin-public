@@ -172,3 +172,30 @@
 .ma-agent-actions { display: grid; gap: var(--space-3); max-width: 820px; }
 .ma-agent-actions__row { display: grid; gap: var(--space-1); justify-items: start; }
 .ma-agent-actions__row > .ma-agent-proposal { width: 100%; }
+
+/* ---- runs history (/ai/agents/runs) ---------------------------------------------------------- */
+.ma-row-link { cursor: pointer; }
+.ma-row-link:hover td { background: var(--surface-2, var(--surface)); }
+.ma-cell-clip {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  max-inline-size: 420px;
+}
+.ma-run-steps { display: grid; gap: var(--space-1); margin: var(--space-2) 0 0; padding-inline-start: var(--space-5); }
+.ma-run-steps li.is-failed { color: var(--danger, var(--text-muted)); }
+.ma-run-steps em { color: var(--text-muted); font-style: normal; font-size: 13px; }
+
+/* ---- AI inbox items (/dashboard/inbox) -------------------------------------------------------- */
+.ma-ai-inbox { display: grid; gap: var(--space-2); }
+.ma-ai-inbox__item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: start;
+  padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card, 12px);
+}
+.ma-ai-inbox__item.is-high { border-color: var(--danger, var(--line)); }
+.ma-ai-inbox__item p { margin: var(--space-1) 0 0; color: var(--text-muted); white-space: pre-line; }
+.ma-ai-inbox__actions { display: flex; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
+.ma-ai-inbox__body { margin-block-start: var(--space-2); }
+.ma-ai-inbox__body.is-clamped > :first-child {
+  max-block-size: 8.5em; overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.ma-ai-inbox__body .ma-link { margin-block-start: var(--space-1); background: none; border: 0; padding: 0; cursor: pointer; }

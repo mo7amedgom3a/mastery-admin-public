@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { Eye, EyeOff, FileCode, ListTree, Monitor, Smartphone } from "lucide-react";
+import { Eye, EyeOff, FileCode, Globe, ListTree, Monitor, Smartphone } from "lucide-react";
 
 import { Alert, Button, Card, ErrorAlert, Loading } from "@/components/ui/kit";
 import { toast } from "@/components/ui/toast";
@@ -36,6 +36,8 @@ import { markdownToStudioBlocks } from "@/features/learning/studio/editor/readme
 import type { StudioEditor as Editor, StudioPartialBlock } from "@/features/learning/studio/editor/schema";
 import { useDraftSaver, type SaveState } from "@/features/learning/studio/hooks/use-draft-saver";
 import { COPILOT_CHANGED_EVENT } from "@/features/agents/page-context";
+import { ContentImportDialog } from "@/features/content-import/content-import-dialog";
+import { openAgentWithSource } from "@/features/content-import/write-with-ai";
 import { documentProblem, emptyMeta, outlineOf, toDocument } from "@/features/learning/studio/model/document";
 import {
   hasNonMarkdownBlocks,
@@ -124,6 +126,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const [picker, setPicker] = useState<Picker | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [readmeText, setReadmeTextState] = useState<string | null>(null);
   /** Latest README text, for timers and the publish mutation (state in their closures may be stale). */
   const readmeRef = useRef<string | null>(null);
@@ -640,6 +643,15 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
                 <button
                   type="button"
                   className="ma-sblock__btn"
+                  onClick={() => setSourceOpen(true)}
+                  style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                >
+                  <Globe size={14} aria-hidden />
+                  {t("استيراد من رابط أو ملف", "Import from a link or file")}
+                </button>
+                <button
+                  type="button"
+                  className="ma-sblock__btn"
                   onClick={() => setReadmeOpen(true)}
                   style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}
                 >
@@ -864,6 +876,29 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
           onSyncCurriculum={hasCurriculum ? handleSyncCurriculum : undefined}
         />
       ) : null}
+      <ContentImportDialog
+        open={sourceOpen}
+        onClose={() => setSourceOpen(false)}
+        target={{ target: "course", product_ref: productRef }}
+        onInsert={(article, options) => {
+          const parsed = markdownToStudioBlocks(article.markdown);
+          if (!parsed.length) throw new Error(t("المحتوى فارغ بعد التحويل", "The content is empty after conversion"));
+          handleApplyReadmeBlocks(parsed, options.mode);
+          if (options.updateMeta && article.summary) onMeta({ ...meta, summary: article.summary });
+        }}
+        onWriteWithAI={({ source, segment, instructions }) => {
+          void saver.flush().catch(() => {});
+          openAgentWithSource({
+            specialist: "content",
+            source,
+            segment,
+            text: t(
+              `اكتب صفحة هذه الدورة (${productRef}) في الاستوديو اعتماداً على المصدر المرفق${segment && (source.segments?.length ?? 0) > 1 ? ` (الجزء «${segment.title}»، segment_id: ${segment.id})` : ""}. اقرأه بـ sources_read، واقرأ الصفحة الحالية بـ studio_get، ثم اكتب أقساماً واضحة (لمن هذه الدورة، ماذا ستتعلم، الأسئلة الشائعة…) بصياغة أصلية واحفظها بـ studio_write_page.${instructions ? `\nتوجيهات: ${instructions}` : ""}`,
+              `Write this course's page (${productRef}) in the Studio from the attached source${segment && (source.segments?.length ?? 0) > 1 ? ` (the part “${segment.title}”, segment_id: ${segment.id})` : ""}. Read it with sources_read and the current page with studio_get, then write clear sections (who it is for, what you will learn, FAQ…) in original wording and save it with studio_write_page.${instructions ? `\nNotes: ${instructions}` : ""}`,
+            ),
+          });
+        }}
+      />
     </StudioContext.Provider>
   );
 }

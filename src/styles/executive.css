@@ -211,3 +211,14 @@
   .ma-exec-ceo__side.is-open { transform: none; visibility: visible; }
   .ma-exec-ceo__scrim { display: block; position: absolute; inset: 0; z-index: 2; border: 0; background: rgb(0 0 0 / .3); }
 }
+
+/* ---- departments (Overview) -------------------------------------------------------------------- */
+.ma-exec__departments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-3); }
+.ma-exec__department {
+  display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start;
+  padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.ma-exec__department > header { inline-size: 100%; }
+.ma-exec__department p { margin: 0; }
+.ma-exec__department > :last-child { margin-block-start: auto; }
+.ma-exec__department-missions { margin: 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-1); font-size: 13px; }

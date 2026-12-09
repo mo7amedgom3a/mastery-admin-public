@@ -37,6 +37,7 @@ import SearchIndexPage from "@/features/settings/pages/search-index-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
 import AdminAiAccessPage from "@/features/settings/pages/ai-access-page";
 import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
+import AgentRunsPage from "@/features/agents/pages/agent-runs-page";
 import PartnersPage from "@/features/marketing/pages/partners-page";
 import PartnerNewPage from "@/features/marketing/pages/partner-new-page";
 import PartnerDetailPage from "@/features/marketing/pages/partner-detail-page";
@@ -326,7 +327,9 @@ export const ROUTER = createBrowserRouter([
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },
-      { path: "settings/copilot", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },
+      { path: "settings/copilot", element: <Navigate to="/ai/agents/actions" replace /> },
+      { path: "ai/agents/actions", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },
+      { path: "ai/agents/runs", element: <RequireScope permission="agents.use"><AgentRunsPage /></RequireScope> },
 
       // Unknown paths stay in the shell and say so, instead of silently bouncing to the dashboard.
       { path: "*", element: <NotFoundPage /> },

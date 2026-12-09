@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { Badge, Button, Card, ErrorAlert, Loading, type BadgeDef } from "@/components/ui/kit";
+import { Alert, Badge, Button, Card, ErrorAlert, Loading, type BadgeDef } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import {
@@ -59,6 +59,14 @@ export function CyclesCard({ chart }: { chart: OrgChart }) {
     <Card title={t("دورات التشغيل", "Operating cycles")} className="ma-exec__cycles">
       {cycles.isLoading ? <Loading /> : null}
       {cycles.error ? <ErrorAlert error={cycles.error} /> : null}
+      {cycles.data?.some((cycle) => cycle.worker_online === false) ? (
+        <Alert kind="danger" title={t("لا يعمل عامل المنظمة", "The organization worker is not running")}>
+          {t(
+            "لن تعمل الدورات ولا المهام ولا الفرز التلقائي حتى يبدأ عامل «organization». أضفه إلى WORKER_MODULES ثم أعد النشر.",
+            "Cycles, missions and automatic triage won't run until the `organization` worker starts. Add it to WORKER_MODULES and redeploy.",
+          )}
+        </Alert>
+      ) : null}
       <ul className="ma-exec__cycle-list">
         {(cycles.data ?? []).map((cycle) => {
           const meta = CYCLE[cycle.kind];

@@ -8,19 +8,17 @@ import { flatItems, navigation } from "@/config/navigation";
 import {
   adminSearch,
   searchKeys,
-  type AdminCustomer,
-  type AdminInstructor,
-  type AdminOrder,
   type AdminSearchHit,
   type AdminSearchKind,
-  type Product,
 } from "@/lib/api";
-import { customerHref, orderHref, productHref } from "@/lib/refs";
+import { KIND_META, KIND_ORDER, searchCachedResources } from "@/lib/search/admin-kinds";
 import { translate, useLang } from "@/lib/i18n";
 import { useAdminAuth } from "@/lib/auth/store";
 import { can, canSeeModule, canSeeNavItem, resolveActiveItem } from "@/lib/permissions";
 import { SearchIcon, type AnimatedIconHandle } from "@/components/icons/animated";
 import { Icon } from "@/components/ui/icon";
+
+export { KIND_META };
 
 type PaletteState = {
   open: boolean;
@@ -72,56 +70,6 @@ const ACTIONS: { ar: string; en: string; href: string; permission: string; icon:
   { ar: "إضافة مستخدم أو دعوة عضو فريق", en: "Add a user or invite a teammate", href: "/access/users", permission: "iam.users", icon: "users" },
 ];
 
-type KindMeta = {
-  ar: string;
-  en: string;
-  icon: string;
-};
-
-export const KIND_META: Record<AdminSearchKind, KindMeta> = {
-  course: { ar: "الدورات", en: "Courses", icon: "book" },
-  diploma: { ar: "الدبلومات", en: "Diplomas", icon: "award" },
-  live_diploma: { ar: "الدبلومات المباشرة", en: "Live diplomas", icon: "video" },
-  package: { ar: "الحزم التعليمية", en: "Packages", icon: "layers" },
-  bundle: { ar: "الباقات المجمّعة", en: "Bundles", icon: "folder" },
-  instructor: { ar: "المدرّبون", en: "Instructors", icon: "user" },
-  student: { ar: "الطلاب والعملاء", en: "Students & customers", icon: "users" },
-  order: { ar: "الطلبات", en: "Orders", icon: "receipt" },
-  consultation: { ar: "الاستشارات", en: "Consultations", icon: "calendar" },
-  consultant: { ar: "المستشارون", en: "Consultants", icon: "user" },
-  expert: { ar: "الخبراء", en: "Experts", icon: "user" },
-  subscription_plan: { ar: "باقات الاشتراك", en: "Subscription plans", icon: "refresh" },
-  subscriber: { ar: "المشتركون", en: "Subscribers", icon: "users" },
-  coupon: { ar: "الكوبونات", en: "Coupons", icon: "tag" },
-  offer: { ar: "العروض", en: "Offers", icon: "zap" },
-  ticket: { ar: "تذاكر الدعم", en: "Support tickets", icon: "ticket" },
-  category: { ar: "التصنيفات", en: "Categories", icon: "folder" },
-  affiliate: { ar: "المسوقون بالعمولة", en: "Affiliates", icon: "megaphone" },
-  certificate: { ar: "الشهادات", en: "Certificates", icon: "award" },
-};
-
-const KIND_ORDER: AdminSearchKind[] = [
-  "course",
-  "diploma",
-  "live_diploma",
-  "package",
-  "bundle",
-  "instructor",
-  "student",
-  "order",
-  "consultation",
-  "expert",
-  "consultant",
-  "subscription_plan",
-  "subscriber",
-  "coupon",
-  "offer",
-  "category",
-  "ticket",
-  "affiliate",
-  "certificate",
-];
-
 const QUICK_FILTERS: { id: string; kinds: string; ar: string; en: string }[] = [
   { id: "all", kinds: "", ar: "الكل", en: "All" },
   { id: "course", kinds: "course", ar: "دورات", en: "Courses" },
@@ -132,107 +80,6 @@ const QUICK_FILTERS: { id: string; kinds: string; ar: string; en: string }[] = [
   { id: "student", kinds: "student,subscriber", ar: "طلاب وعملاء", en: "Students" },
   { id: "order", kinds: "order,coupon,offer", ar: "طلبات وكوبونات", en: "Orders & coupons" },
 ];
-
-/** Extracts any already-cached resources from React Query so known items appear instantly before the API responds. */
-function searchCachedResources(queryClient: ReturnType<typeof useQueryClient>, q: string): AdminSearchHit[] {
-  if (!q) return [];
-  const lower = q.toLowerCase();
-  const hits: AdminSearchHit[] = [];
-  const seen = new Set<string>();
-  const push = (hit: AdminSearchHit) => {
-    const key = `${hit.kind}:${hit.ref}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      hits.push(hit);
-    }
-  };
-
-  // 1. Cached catalog products
-  for (const [, data] of queryClient.getQueriesData<{ items?: Product[] }>({ queryKey: ["products"] })) {
-    for (const item of data?.items ?? []) {
-      const hay = [item.title, item.slug, item.instructor, item.category, item.ref].filter(Boolean).join(" ").toLowerCase();
-      if (hay.includes(lower)) {
-        const kind = (item.product_type as AdminSearchKind) || "course";
-        const ref = item.ref ?? `b2c:${item.product_id}`;
-        push({
-          kind: kind in KIND_META ? kind : "course",
-          id: String(item.product_id ?? item.legacy_id ?? ref),
-          ref,
-          source: item.source === "legacy" ? "legacy" : "b2c",
-          title: item.title || item.slug || ref,
-          subtitle: [item.instructor, item.category, item.status].filter(Boolean).join(" · "),
-          status: item.status,
-          href: productHref(ref),
-          image_url: item.square_image ?? item.image,
-        });
-      }
-    }
-  }
-
-  // 2. Cached instructors
-  for (const [, data] of queryClient.getQueriesData<{ items?: AdminInstructor[] } | AdminInstructor[]>({ queryKey: ["learning", "instructors"] })) {
-    const list = Array.isArray(data) ? data : (data?.items ?? []);
-    for (const row of list) {
-      const name = row.name ?? (row as unknown as { display_name?: string }).display_name ?? "";
-      const email = row.email ?? "";
-      const spec = row.specialization ?? (row as unknown as { specialized?: string }).specialized ?? "";
-      if ([name, email, spec].join(" ").toLowerCase().includes(lower)) {
-        const id = row.legacy_trainer_id;
-        if (id != null) {
-          push({
-            kind: "instructor",
-            id: String(id),
-            ref: `legacy:instructor:${id}`,
-            source: "legacy",
-            title: name || `Instructor #${id}`,
-            subtitle: [spec, email].filter(Boolean).join(" · "),
-            href: `/learning/instructors/${id}`,
-          });
-        }
-      }
-    }
-  }
-
-  // 3. Cached customers / students
-  for (const [, data] of queryClient.getQueriesData<{ items?: AdminCustomer[] }>({ queryKey: ["customers"] })) {
-    for (const cust of data?.items ?? []) {
-      const hay = [cust.full_name, cust.email, cust.phone, cust.ref, cust.legacy_user_id].filter(Boolean).join(" ").toLowerCase();
-      if (hay.includes(lower)) {
-        push({
-          kind: "student",
-          id: String(cust.customer_id ?? cust.legacy_user_id ?? cust.ref),
-          ref: cust.ref,
-          source: cust.source,
-          title: cust.full_name || cust.email || cust.ref,
-          subtitle: [cust.email, cust.phone, cust.country_code].filter(Boolean).join(" · "),
-          status: cust.status,
-          href: customerHref(cust.ref),
-        });
-      }
-    }
-  }
-
-  // 4. Cached orders
-  for (const [, data] of queryClient.getQueriesData<{ items?: AdminOrder[] }>({ queryKey: ["orders"] })) {
-    for (const ord of data?.items ?? []) {
-      const hay = [ord.customer_email, ord.ref, ord.order_id, ord.legacy_order_id].filter(Boolean).join(" ").toLowerCase();
-      if (hay.includes(lower)) {
-        push({
-          kind: "order",
-          id: String(ord.order_id ?? ord.legacy_order_id ?? ord.ref),
-          ref: ord.ref,
-          source: ord.source,
-          title: `Order #${ord.legacy_order_id ?? String(ord.order_id ?? ord.ref).slice(0, 8)}`,
-          subtitle: [ord.customer_email, ord.status].filter(Boolean).join(" · "),
-          status: ord.status,
-          href: orderHref(ord.ref),
-        });
-      }
-    }
-  }
-
-  return hits;
-}
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();

@@ -8,6 +8,7 @@ import { approveAgentAction, agentKeys, rejectAgentAction, type AgentAction } fr
 import { ApiError } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { useAdminAuth } from "@/lib/auth/store";
 import { useCopilot } from "../store";
 
 const RISK: Record<AgentAction["risk"], BadgeDef> = {
@@ -18,6 +19,7 @@ const RISK: Record<AgentAction["risk"], BadgeDef> = {
 
 const STATUS: Record<AgentAction["status"], BadgeDef> = {
   proposed: { label: { ar: "بانتظار موافقتك", en: "Waiting for you" }, tone: "warning" },
+  awaiting_second: { label: { ar: "بانتظار موافقة ثانية", en: "Needs a second approval" }, tone: "warning" },
   executed: { label: { ar: "تم التنفيذ", en: "Done" }, tone: "success" },
   failed: { label: { ar: "فشل التنفيذ", en: "Failed" }, tone: "danger" },
   rejected: { label: { ar: "مرفوض", en: "Rejected" }, tone: "neutral" },
@@ -38,6 +40,16 @@ const TOOL_TITLE: Record<string, Bi> = {
   "support.reply": { ar: "إرسال رد للعميل", en: "Send a reply to the customer" },
   "support.resolve": { ar: "حل التذكرة وإبلاغ العميل", en: "Resolve the ticket and email the customer" },
   "customers.grant_access": { ar: "منح وصول مجاني", en: "Give free access" },
+  "customers.status_set": { ar: "تغيير حالة حساب العميل", en: "Change the customer's account status" },
+  "entitlements.extend": { ar: "تمديد وصول العميل", en: "Extend the customer's access" },
+  "entitlements.reinstate": { ar: "إعادة وصول موقوف", en: "Reinstate suspended access" },
+  "entitlements.suspend": { ar: "إيقاف الوصول مؤقتًا", en: "Suspend the access" },
+  "entitlements.revoke": { ar: "إلغاء الوصول نهائيًا", en: "Revoke the access for good" },
+  "learning_paths.publish": { ar: "إرسال المسار التعليمي للطالب", en: "Send the learning path to the student" },
+  "learning_paths.offer_set": { ar: "البتّ في خصم المسار", en: "Decide the path discount" },
+  "certificates.issue": { ar: "إصدار الشهادة للمتعلم", en: "Issue the learner's certificate" },
+  "certificates.revoke": { ar: "إلغاء الشهادة", en: "Revoke the certificate" },
+  "support.legacy_reply": { ar: "الرد على تذكرة من النظام القديم", en: "Reply to a legacy ticket" },
   "refunds.case_create": { ar: "فتح حالة استرداد", en: "Open a refund case" },
   "refunds.approve": { ar: "الموافقة على الاسترداد ودفعه", en: "Approve and pay the refund" },
   "refunds.reject": { ar: "رفض طلب الاسترداد", en: "Reject the refund request" },
@@ -461,6 +473,10 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
   const fieldLabel = (key: string) => (key === "reason" && REASON_LABEL[action.tool]) || TEXT_FIELD[key];
   // A refund amount the admin may lower (minor units in the API, shown in major units here).
   const amountMinor = typeof input.amount_minor === "number" ? input.amount_minor : null;
+  // Four-eyes: a large finance proposal approved once waits for a DIFFERENT admin.
+  const me = useAdminAuth((state) => state.admin?.admin_user_id);
+  const awaitingSecond = action.status === "awaiting_second";
+  const iApprovedFirst = awaitingSecond && !!me && action.first_approved_by === me;
   const canEditAmount = action.status === "proposed" && (action.editable ?? []).includes("amount_minor");
   const [amount, setAmount] = useState<string>("");
   const isVoucher = action.tool.startsWith("vouchers.");
@@ -471,7 +487,7 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
   const shown = facts(effect ? { ...preview, effect: t(effect.ar, effect.en) } : preview, t, textFields);
   const warnings = Array.isArray(preview.warnings) ? (preview.warnings as unknown[]).map(String) : [];
   const toolTitle = TOOL_TITLE[action.tool];
-  const open = action.status === "proposed";
+  const open = action.status === "proposed" || awaitingSecond;
 
   const settle = (next: AgentAction) => {
     updateAction(next);
@@ -492,6 +508,8 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
     onSuccess: (decision) => {
       settle(decision.action);
       if (decision.status === "executed") toast.success(t("تم التنفيذ", "Done"), action.summary);
+      else if (decision.status === "awaiting_second")
+        toast.success(t("سُجّلت موافقتك", "Your approval is recorded"), t("مبلغ كبير: يلزم أن يوافق مسؤول آخر لتنفيذه.", "A large amount: another admin must approve it before it runs."));
       else if (decision.status === "changed")
         toast.error(t("تغيّر السجل منذ المعاينة", "The record changed since the preview"), t("راجع المعاينة الجديدة ثم وافق مجددًا.", "Review the new preview and approve again."));
       else toast.error(t("فشل التنفيذ", "The action failed"), String((decision.action.result as Record<string, unknown> | null)?.error ? JSON.stringify((decision.action.result as Record<string, unknown>).error) : ""));
@@ -634,9 +652,19 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
           </div>
         ) : (
           <footer className="ma-agent-proposal__actions">
-            <span className="ma-agent-proposal__expiry">
-              {t("صالح حتى", "Valid until")} {formatDateTime(action.expires_at)}
-            </span>
+            {awaitingSecond ? (
+              <span className="ma-agent-proposal__expiry" role="status">
+                <Icon name="users" />{" "}
+                {iApprovedFirst
+                  ? t("وافقتَ عليه؛ بانتظار مسؤول آخر (١ من ٢)", "You approved; waiting for another admin (1 of 2)")
+                  : t("موافقة أولى مسجّلة؛ موافقتك تنفّذه (٢ من ٢)", "First approval recorded; yours runs it (2 of 2)")}
+                {action.first_approved_at ? ` · ${formatDateTime(action.first_approved_at)}` : ""}
+              </span>
+            ) : (
+              <span className="ma-agent-proposal__expiry">
+                {t("صالح حتى", "Valid until")} {formatDateTime(action.expires_at)}
+              </span>
+            )}
             <Button kind="ghost" sm label={t("رفض", "Reject")} onClick={() => setRejecting(true)} disabled={pending} />
             <Button
               kind="primary"
@@ -648,7 +676,8 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
                 : action.tool === "refunds.approve" ? t("موافقة ودفع الاسترداد", "Approve & pay the refund")
                 : t("موافقة وتنفيذ", "Approve & run")}
               onClick={() => approve.mutate()}
-              disabled={pending || amountInvalid}
+              disabled={pending || amountInvalid || iApprovedFirst}
+              title={iApprovedFirst ? t("يلزم مسؤول آخر", "Another admin must approve") : undefined}
               aria-busy={approve.isPending}
             />
           </footer>

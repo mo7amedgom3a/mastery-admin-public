@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/client";
 import { useLang, useT } from "@/lib/i18n";
 import { CeoChat } from "../components/ceo-chat";
 import { ExecTabs, type ExecTab } from "../components/exec-tabs";
+import { DepartmentsCard } from "../components/departments";
 import { KpiBoard } from "../components/kpi-board";
 import { KpiChangeChart } from "../components/kpi-charts";
 import { CyclesCard } from "../components/cycles";
@@ -108,6 +109,7 @@ export default function ExecutivePage() {
               {tab === "overview" ? (
                 <>
                   <TrendCards />
+                  <DepartmentsCard chart={chart.data} />
                   <KpiBoard chart={chart.data} period={period} onPeriod={setPeriod} />
                   {kpis.data ? <KpiChangeChart values={kpis.data.values} currency={currency} period={period} /> : null}
                 </>
