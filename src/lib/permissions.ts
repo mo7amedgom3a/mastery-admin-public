@@ -29,6 +29,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   instructors: "admin:catalog:read",
   // Manual expert creation and profile writes; the API enforces `admin:catalog:write`.
   instructorsWrite: "admin:catalog:write",
+  // Expert portal: reviewing expert drafts and sending expert sign-ins.
+  experts: ["admin:experts:review", "admin:experts:credentials"],
   // Practice labs: authoring, releases, attempt review and assignments.
   labs: "admin:labs:read",
   labsAnalytics: ["admin:labs:analytics", "admin:labs:read"],
@@ -84,6 +86,10 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "retention.write": ["admin:retention:manage"],
   "searchIndex.write": ["admin:catalog:write"],
   "iam.manage": ["admin:iam:manage"],
+  // Approve or send back expert drafts (profile, page, blog); approving applies them.
+  "experts.review": ["admin:experts:review"],
+  // Build credentials batches; only a super admin approves (the API checks `*`).
+  "experts.credentials": ["admin:experts:credentials"],
   "labs.write": ["admin:labs:write"],
   "labs.publish": ["admin:labs:publish"],
   "labs.analytics": ["admin:labs:analytics"],

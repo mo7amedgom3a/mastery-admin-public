@@ -25,6 +25,8 @@ type RunOp = "admin_agents_run";
 type InboxOp = "admin_agents_inbox";
 type InboxSummaryOp = "admin_agents_inbox_summary";
 type InboxUpdateOp = "admin_agents_inbox_update";
+type MentionPartsOp = "admin_agents_mention_parts";
+type PageMentionOp = "admin_agents_page_mention";
 
 export type AgentSpecialist = SuccessResponse<SpecialistsOp>[number];
 export type AgentThread = SuccessResponse<ThreadsOp>[number];
@@ -56,6 +58,11 @@ export type InboxItem = SuccessResponse<InboxOp>[number];
 export type InboxQuery = QueryParams<InboxOp>;
 export type InboxSummary = SuccessResponse<InboxSummaryOp>;
 export type InboxItemPatch = RequestBody<InboxUpdateOp>;
+/** The parts of a record the `@` menu can point at (Studio header and sections, curriculum, pricing…). */
+export type MentionParts = SuccessResponse<MentionPartsOp>;
+export type MentionPart = MentionParts["parts"][number];
+/** The record the current page is about (null on list pages): the composer's default mention. */
+export type PageMention = SuccessResponse<PageMentionOp>;
 
 export const agentPaths = {
   specialists: "admin/agents/specialists",
@@ -71,6 +78,8 @@ export const agentPaths = {
   inbox: "admin/agents/inbox",
   inboxSummary: "admin/agents/inbox/summary",
   inboxItem: "admin/agents/inbox/{item_id}",
+  mentionParts: "admin/agents/mentions/parts",
+  pageMention: "admin/agents/page-mention",
 } as const;
 
 export const agentKeys = {
@@ -83,6 +92,8 @@ export const agentKeys = {
   run: (runId: string) => [...agentKeys.all, "run", runId] as const,
   inbox: (query: InboxQuery = {}) => [...agentKeys.all, "inbox", query] as const,
   inboxSummary: () => [...agentKeys.all, "inbox-summary"] as const,
+  mentionParts: (kind: string, ref: string, locale: string) => [...agentKeys.all, "mention-parts", kind, ref, locale] as const,
+  pageMention: (route: string, locale: string) => [...agentKeys.all, "page-mention", route, locale] as const,
 };
 
 export const agentQueries = {
@@ -134,6 +145,20 @@ export const agentQueries = {
       queryKey: agentKeys.inboxSummary(),
       queryFn: () => apiGet<InboxSummary>(agentPaths.inboxSummary),
       refetchInterval: 60_000,
+      retry: false,
+    }),
+  mentionParts: (kind: string, ref: string, locale: "ar" | "en") =>
+    queryOptions({
+      queryKey: agentKeys.mentionParts(kind, ref, locale),
+      queryFn: () => apiGet<MentionParts>(agentPaths.mentionParts, { query: { kind, ref, locale } }),
+      staleTime: 60_000,
+      retry: false,
+    }),
+  pageMention: (route: string, locale: "ar" | "en") =>
+    queryOptions({
+      queryKey: agentKeys.pageMention(route, locale),
+      queryFn: () => apiGet<PageMention>(agentPaths.pageMention, { query: { route, locale } }),
+      staleTime: 60_000,
       retry: false,
     }),
 };

@@ -100,7 +100,7 @@ export const PLAN_FIELD_HELP = {
     title: { ar: "الفئة", en: "Audience" },
     body: [
       { ar: "أفراد: اشتراك لشخص واحد.", en: "Individual: one learner per subscription." },
-      { ar: "شركات: يشتري المالك عددًا من المقاعد ويوزّعها على موظفيه؛ كل مقعد يحصل على نفس الوصول.", en: "Company: the owner buys seats and assigns them to employees; every seat gets the same access." },
+      { ar: "شركات: يشتري المالك عددًا من المقاعد، ثم يتواصل فريق Mastery B2B معه لتهيئة الفريق وإعداد البرامج وإضافة الموظفين. لا يختار الموظفون الدورات بأنفسهم.", en: "Company: the owner buys seats, then the Mastery B2B team contacts them to onboard the team, set up its programs and add employees. Learners don't pick courses themselves." },
     ],
   },
   planType: {

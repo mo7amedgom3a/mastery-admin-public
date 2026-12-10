@@ -20,6 +20,7 @@ import {
   streamAgentTurn,
   type AgentQuestion,
   type AgentSpecialist,
+  type MentionPart,
 } from "@/lib/api/agents/agents";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -38,9 +39,11 @@ import {
   kindsFor,
   liveMentions,
   mentionHref,
+  mentionKey,
+  mentionLabel,
   mentionMarker,
 } from "../mentions";
-import { MentionMenu, PendingMentions, type MentionMenuHandle } from "./copilot-mentions";
+import { MentionMenu, PageMentionChip, PendingMentions, type MentionMenuHandle } from "./copilot-mentions";
 import { EffortFooter, EffortPicker } from "./copilot-effort";
 import { ProposalCard } from "./proposal-card";
 import { ReplyChanges } from "./reply-changes";
@@ -86,6 +89,26 @@ export function CopilotPanel() {
   const [caret, setCaret] = useState(0);
   // The `@` whose menu the admin closed with Escape: it stays closed until another `@` is typed.
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  // The record the current page is about: the default target of "edit this" (removable, or narrowed to a part).
+  const pageQuery = useQuery({
+    ...agentQueries.pageMention(location.pathname, lang === "ar" ? "ar" : "en"),
+    enabled: open,
+  });
+  const [pageChoice, setPageChoice] = useState<{ route: string; removed: boolean; part?: MentionPart | null }>({
+    route: location.pathname,
+    removed: false,
+  });
+  const choice = pageChoice.route === location.pathname ? pageChoice : { route: location.pathname, removed: false };
+  const pageHit = pageQuery.data;
+  const pageMention: CopilotMention | null =
+    pageHit && !choice.removed
+      ? (() => {
+          const path = choice.part !== undefined ? (choice.part?.path ?? null) : (pageHit.path ?? null);
+          const partLabel = choice.part !== undefined ? (choice.part?.label ?? null) : (pageHit.part_label ?? null);
+          const kind = pageHit.kind as CopilotMention["kind"];
+          return { kind, ref: pageHit.ref, title: pageHit.title, href: mentionHref(kind, pageHit.ref, path), path, partLabel, page: true };
+        })()
+      : null;
   const threads = useQuery({
     ...agentQueries.threads(scope === "agent" ? specialist : null),
     enabled: open && view === "history",
@@ -100,7 +123,7 @@ export function CopilotPanel() {
   );
   // An `@title` already picked is not a search: the menu opens again only on a new `@`.
   const typed = activeMention(draft, caret);
-  const token = typed && mentions.some((item) => typed.query.startsWith(item.title)) ? null : typed;
+  const token = typed && mentions.some((item) => typed.query.startsWith(mentionLabel(item))) ? null : typed;
   const mentionOpen =
     open && view === "chat" && !busy && token !== null && mentionKinds.length > 0 &&
     dismissedAt !== token.start && mentions.length < MAX_MENTIONS;
@@ -133,10 +156,15 @@ export function CopilotPanel() {
     }
     const ready = attached.filter((item) => item.sourceId);
     const typedMentions = liveMentions(message, useCopilot.getState().mentions);
-    const mentioned = [
+    const picked = [
       ...typedMentions,
-      ...extra.filter((item) => !typedMentions.some((m) => m.kind === item.kind && m.ref === item.ref)),
+      ...extra.filter((item) => !typedMentions.some((m) => mentionKey(m) === mentionKey(item))),
     ];
+    // The page's record goes too, unless the admin removed it or picked that same record.
+    const mentioned =
+      pageMention && !picked.some((m) => m.kind === pageMention.kind && m.ref === pageMention.ref)
+        ? [...picked, pageMention]
+        : picked;
     setDraft("");
     useCopilot.getState().setMentions(() => []);
     setGhost(null);
@@ -158,7 +186,13 @@ export function CopilotPanel() {
           entity_ref: pageRef(location.pathname),
           locale: lang,
           attachments: ready.map((item) => item.sourceId as string),
-          mentions: mentioned.map(({ kind, ref, title }) => ({ kind, ref, title })),
+          mentions: mentioned.map(({ kind, ref, title, path, page }) => ({
+            kind,
+            ref,
+            title,
+            ...(path ? { path } : {}),
+            page: Boolean(page),
+          })),
           effort: useCopilot.getState().efforts[useCopilot.getState().specialist ?? ""] ?? "auto",
         },
         (event) => {
@@ -366,11 +400,19 @@ export function CopilotPanel() {
         }}
         above={
           <>
+            {pageMention ? (
+              <PageMentionChip
+                mention={pageMention}
+                onRemove={() => setPageChoice({ route: location.pathname, removed: true })}
+                onPart={(part) => setPageChoice({ route: location.pathname, removed: false, part })}
+              />
+            ) : null}
             <PendingMentions
               items={mentions}
               onRemove={(item) => {
-                useCopilot.getState().setMentions((list) => list.filter((m) => !(m.kind === item.kind && m.ref === item.ref)));
-                setDraft((text) => text.replace(`@${item.title} `, "").replace(`@${item.title}`, ""));
+                useCopilot.getState().setMentions((list) => list.filter((m) => mentionKey(m) !== mentionKey(item)));
+                const label = mentionLabel(item);
+                setDraft((text) => text.replace(`@${label} `, "").replace(`@${label}`, ""));
               }}
             />
             <PendingAttachments />
@@ -385,14 +427,20 @@ export function CopilotPanel() {
               agentTitle={current?.title ?? null}
               picked={mentions}
               onClose={() => setDismissedAt(token.start)}
-              onPick={(hit) => {
-                const next = insertMention(draft, token, hit.title);
+              onPick={(hit, part) => {
+                const item: CopilotMention = {
+                  kind: hit.kind,
+                  ref: hit.ref,
+                  title: hit.title,
+                  href: part ? mentionHref(hit.kind, hit.ref, part.path) : hit.href || mentionHref(hit.kind, hit.ref),
+                  path: part?.path ?? null,
+                  partLabel: part?.label ?? null,
+                };
+                const next = insertMention(draft, token, mentionLabel(item));
                 setDraft(next.text);
                 setCaret(next.caret);
                 useCopilot.getState().setMentions((list) =>
-                  list.some((m) => m.kind === hit.kind && m.ref === hit.ref)
-                    ? list
-                    : [...list, { kind: hit.kind, ref: hit.ref, title: hit.title, href: hit.href || mentionHref(hit.kind, hit.ref) }],
+                  list.some((m) => mentionKey(m) === mentionKey(item)) ? list : [...list, item],
                 );
                 requestAnimationFrame(() => {
                   const el = inputRef.current;
