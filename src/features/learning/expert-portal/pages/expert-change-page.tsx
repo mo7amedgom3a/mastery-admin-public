@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 
 import { structuralDiff } from "../../labs/ai-model";
 import { DiffList } from "../../labs/pages/change-request-page";
-import { ACTOR_BADGE, CHANGE_STATUS, PROFILE_FIELDS, TARGET_LABEL, blocksToLines, documentBlocks } from "../model";
+import { ACTOR_BADGE, CHANGE_STATUS, PROFILE_FIELDS, SERVICE_FIELDS, TARGET_LABEL, blocksToLines, documentBlocks } from "../model";
 
 type Json = Record<string, unknown>;
 
@@ -27,11 +27,11 @@ function isImage(field: string) {
   return field === "avatar_url" || field === "cover_url";
 }
 
-/** Field by field: what is live now, what the expert proposes. Only changed fields. */
-function ProfileChanges({ base, payload }: { base: Json; payload: Json }) {
+/** Field by field: what is live now, what the expert proposes. Only changed fields (all of them for a new record). */
+function FieldChanges({ base, payload, fields = PROFILE_FIELDS }: { base: Json; payload: Json; fields?: [string, { ar: string; en: string }][] }) {
   const t = useT();
-  const rows = PROFILE_FIELDS.filter(([field]) => field in payload && show(payload[field]) !== show(base[field]));
-  if (!rows.length) return <Empty text={t("لا فروق عن الملف الحالي.", "No differences from the live profile.")} />;
+  const rows = fields.filter(([field]) => field in payload && show(payload[field]) !== show(base[field]));
+  if (!rows.length) return <Empty text={t("لا فروق عن الحالي.", "No differences from what is live.")} />;
   return (
     <div className="ma-table-wrap">
       <table className="ma-table">
@@ -88,7 +88,58 @@ function ContentCards({ request }: { request: ExpertChangeDetail }) {
   if (request.target_type === "profile") {
     return (
       <Card title={t("التعديلات المقترحة", "Proposed changes")}>
-        <ProfileChanges base={base} payload={payload} />
+        <FieldChanges base={base} payload={payload} />
+      </Card>
+    );
+  }
+  if (request.target_type === "consultation_service") {
+    return (
+      <Card title={request.target_id ? t("التعديلات المقترحة على الاستشارة", "Proposed changes to the consultation") : t("استشارة جديدة مقترحة", "Proposed new consultation")}>
+        <FieldChanges base={base} payload={payload} fields={SERVICE_FIELDS} />
+        <p className="ma-help">
+          {request.target_id
+            ? t("عند الاعتماد يتغير المعروض للعملاء؛ السعر الجديد يسري على الحجوزات الجديدة فقط. حالة الإيقاف لا تتغير.", "Approving updates what customers see; a new price applies to new bookings only. Paused stays paused.")
+            : t("عند الاعتماد تُنشأ الاستشارة وتصبح متاحة للحجز فورًا بمواعيد الخبير.", "Approving creates the consultation, bookable at once with the expert's slots.")}
+        </p>
+      </Card>
+    );
+  }
+  if (request.target_type === "coupon") {
+    const titles = (payload.product_titles ?? {}) as Record<string, string | null>;
+    const productIds = Array.isArray(payload.product_ids) ? (payload.product_ids as string[]) : [];
+    const value = String(payload.value ?? "");
+    const day = (iso: unknown) => (typeof iso === "string" && iso ? formatDateTime(iso) : "—");
+    return (
+      <Card title={t("كوبون مطلوب", "Requested coupon")}>
+        <Dl
+          rows={[
+            [t("الكود", "Code"), <bdi key="code" dir="ltr" style={{ fontFamily: "monospace", fontWeight: 700, letterSpacing: ".05em" }}>{show(payload.code)}</bdi>],
+            [t("الخصم", "Discount"), payload.kind === "percent" ? `${value}%` : `$${value}`],
+            [
+              t("الدورات", "Courses"),
+              <ul key="products" style={{ margin: 0, paddingInlineStart: "1.1em" }}>
+                {productIds.map((id) => (
+                  <li key={id}>
+                    <AppLink to={studioHref(`b2c:${id}`)}>
+                      <bdi>{titles[id] || id}</bdi>
+                    </AppLink>
+                  </li>
+                ))}
+              </ul>,
+            ],
+            [t("الاستخدامات الكلية", "Total uses"), payload.usage_limit ? String(payload.usage_limit) : t("بلا حد", "Unlimited")],
+            [t("لكل عميل", "Per customer"), payload.per_customer_limit ? String(payload.per_customer_limit) : t("بلا حد", "Unlimited")],
+            [t("يبدأ", "Starts"), day(payload.starts_at)],
+            [t("ينتهي", "Ends"), day(payload.ends_at)],
+            [t("ملاحظة الخبير", "Expert's note"), <bdi key="note">{show(payload.note)}</bdi>],
+          ]}
+        />
+        <p className="ma-help">
+          {t(
+            "عند الاعتماد يُنشأ الكوبون فعّالًا على هذه الدورات فقط (المصدر: خبير)، ويظهر في الكوبونات. يمكن للخبير إيقافه، وتعديله يكون بطلب جديد.",
+            "Approving creates the coupon, active on these courses only (source: expert), listed under Coupons. The expert can stop it; changes need a new request.",
+          )}
+        </p>
       </Card>
     );
   }

@@ -83,7 +83,7 @@ export function ExpertChangesPage() {
           </button>
         ))}
         <span aria-hidden style={{ inlineSize: 12 }} />
-        {[["", { ar: "كل الأنواع", en: "All types" }] as const, ...(["profile", "page_document", "blog_post", "product_page"] as const).map((key) => [key, TARGET_LABEL[key]] as const)].map(([key, label]) => (
+        {[["", { ar: "كل الأنواع", en: "All types" }] as const, ...(["profile", "page_document", "blog_post", "product_page", "consultation_service"] as const).map((key) => [key, TARGET_LABEL[key]] as const)].map(([key, label]) => (
           <button key={key || "all"} type="button" aria-pressed={targetType === key} className="ma-chip" onClick={() => setTargetType(key)}>
             {t(label.ar, label.en)}
           </button>
