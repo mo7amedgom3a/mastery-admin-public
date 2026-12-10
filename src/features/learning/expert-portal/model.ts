@@ -46,6 +46,14 @@ export const PROFILE_FIELDS: [string, Label][] = [
   ["youtube_url", { ar: "يوتيوب", en: "YouTube" }],
 ];
 
+/** Consultation service fields an expert can propose (what customers see and pay). */
+export const SERVICE_FIELDS: [string, Label][] = [
+  ["title", { ar: "العنوان", en: "Title" }],
+  ["short_description", { ar: "الوصف المختصر", en: "Short description" }],
+  ["description", { ar: "التفاصيل", en: "Details" }],
+  ["price_amount", { ar: "سعر الجلسة (USD)", en: "Price per session (USD)" }],
+];
+
 export const BATCH_STATUS: Record<string, BadgeDef> = {
   draft: { label: { ar: "مسودة: لم يُرسل شيء", en: "Draft: nothing sent" }, tone: "neutral" },
   approved: { label: { ar: "معتمدة: جارٍ الإرسال", en: "Approved: sending" }, tone: "info" },
