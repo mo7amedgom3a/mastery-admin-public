@@ -33,7 +33,7 @@ import { QualityReport } from "../components/quality-report";
 
 const KIND_TONE: Record<DiffEntry["kind"], string> = { added: "var(--success)", removed: "var(--danger)", changed: "inherit" };
 
-function DiffList({ title, entries }: { title: string; entries: DiffEntry[] }) {
+export function DiffList({ title, entries }: { title: string; entries: DiffEntry[] }) {
   const t = useT();
   const [open, setOpen] = useState(entries.length <= 12);
   if (!entries.length) return null;

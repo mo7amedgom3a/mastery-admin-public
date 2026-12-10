@@ -29,6 +29,10 @@ type SubscriberOp =
 type TeamLeadsOp = "admin_list_team_leads_api_v1_admin_subscriptions_team_leads_get";
 type TeamLeadOp =
   "admin_get_team_lead_api_v1_admin_subscriptions_team_leads__lead_id__get";
+type OnboardingContactOp =
+  "admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get";
+type UpdateOnboardingContactOp =
+  "admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put";
 type FeaturesOp = "admin_list_subscription_features_api_v1_admin_subscriptions_features_get";
 type CreateFeatureOp = "admin_create_subscription_feature_api_v1_admin_subscriptions_features_post";
 type UpdateFeatureOp = "admin_update_subscription_feature_api_v1_admin_subscriptions_features__feature_id__put";
@@ -78,6 +82,9 @@ export type TeamLeadRow = TeamLeadPage["items"][number];
 export type TeamLeadsParams = QueryParams<TeamLeadsOp>;
 export type TeamLeadDetail = SuccessResponse<TeamLeadOp>;
 export type TeamLeadId = PathParams<TeamLeadOp>["lead_id"];
+/** The Mastery B2B person company subscribers are told will contact them after paying (and who is emailed). */
+export type OnboardingContact = SuccessResponse<OnboardingContactOp>;
+export type UpdateOnboardingContactBody = RequestBody<UpdateOnboardingContactOp>;
 export const TEAM_LEAD_STATUSES = ["details", "checkout_started", "converted"] as const;
 export type SubscriptionFeature = SuccessResponse<FeaturesOp>[number];
 export type SubscriptionFeatureBody = RequestBody<CreateFeatureOp>;
@@ -108,6 +115,7 @@ export const subscriptionPaths = {
   subscribers: "admin/subscriptions/customer-subscriptions",
   teamLeads: "admin/subscriptions/team-leads",
   teamLead: "admin/subscriptions/team-leads/{lead_id}",
+  onboardingContact: "admin/subscriptions/onboarding-contact",
   subscriber: "admin/subscriptions/customer-subscriptions/{subscription_id}",
   cancel: "admin/subscriptions/customer-subscriptions/{subscription_id}/cancel",
   resume: "admin/subscriptions/customer-subscriptions/{subscription_id}/resume",
@@ -130,6 +138,7 @@ export const subscriptionKeys = {
   subscribers: (params?: object) => [...subscriptionKeys.all, "subscribers", params ?? {}] as const,
   teamLeads: (params?: object) => [...subscriptionKeys.all, "team-leads", params ?? {}] as const,
   teamLead: (id: string) => [...subscriptionKeys.all, "team-lead", id] as const,
+  onboardingContact: () => [...subscriptionKeys.all, "onboarding-contact"] as const,
   subscriber: (id: string) => [...subscriptionKeys.all, "subscriber", id] as const,
   features: () => [...subscriptionKeys.all, "features"] as const,
 };
@@ -163,6 +172,10 @@ export const listTeamLeads = (query: TeamLeadsParams = {}): Promise<TeamLeadPage
 /** One company's pre-checkout details and where it stopped. */
 export const getTeamLead = (lead_id: TeamLeadId): Promise<TeamLeadDetail> =>
   apiGet(subscriptionPaths.teamLead, { path: { lead_id } });
+export const getOnboardingContact = (): Promise<OnboardingContact> => apiGet(subscriptionPaths.onboardingContact);
+/** Shown on the storefront right away; audited. */
+export const updateOnboardingContact = (body: UpdateOnboardingContactBody): Promise<OnboardingContact> =>
+  apiPut(subscriptionPaths.onboardingContact, { body });
 export const getSubscriber = (subscription_id: SubscriptionId): Promise<SubscriberDetail> =>
   apiGet(subscriptionPaths.subscriber, { path: { subscription_id } });
 
@@ -252,5 +265,6 @@ export const subscriptionQueries = {
     queryOptions({ queryKey: subscriptionKeys.companyInsights(params), queryFn: () => getCompanyInsights(params) }),
   subscriber: (id: string) => queryOptions({ queryKey: subscriptionKeys.subscriber(id), queryFn: () => getSubscriber(id) }),
   teamLead: (id: string) => queryOptions({ queryKey: subscriptionKeys.teamLead(id), queryFn: () => getTeamLead(id) }),
+  onboardingContact: () => queryOptions({ queryKey: subscriptionKeys.onboardingContact(), queryFn: getOnboardingContact }),
   features: () => queryOptions({ queryKey: subscriptionKeys.features(), queryFn: listSubscriptionFeatures }),
 };

@@ -14906,6 +14906,335 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/onboarding-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who onboards a company after it pays
+         * @description The Mastery B2B team member a company subscriber should expect to hear from after paying. Company plans are onboarded by this team instead of learners picking courses themselves.
+         */
+        get: operations["get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/onboarding-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company onboarding contact
+         * @description The Mastery B2B team member shown to company subscribers after they pay and emailed when a company subscribes. Requires `admin:catalog:read`.
+         */
+        get: operations["admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get"];
+        /**
+         * Change the company onboarding contact
+         * @description Shown on the storefront right away. Requires `admin:catalog:write`.
+         */
+        put: operations["admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/mentions/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mention Parts
+         * @description The parts of one record the `@` menu can point at (Studio header and sections, curriculum, pricing…).
+         */
+        get: operations["admin_agents_mention_parts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/page-mention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Mention
+         * @description The record the page at `route` is about, as the composer's default mention (null on list pages).
+         */
+        get: operations["admin_agents_page_mention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expert drafts waiting for review */
+        get: operations["list_changes_api_v1_admin_experts_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/changes/pending-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many expert drafts wait for review */
+        get: operations["pending_count_api_v1_admin_experts_changes_pending_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/changes/{change_request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One expert draft with the live state
+         * @description `base` is what the draft started from, `live` what is live now; `live_changed` means approving would go stale.
+         */
+        get: operations["get_change_api_v1_admin_experts_changes__change_request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/changes/{change_request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve and apply
+         * @description Applies the draft through the owning module (profile, page publish, blog publish) as you.
+         *
+         *     409 `stale` when the live record changed since the draft started: the request is marked stale.
+         */
+        post: operations["approve_change_api_v1_admin_experts_changes__change_request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/changes/{change_request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send back with a note */
+        post: operations["reject_change_api_v1_admin_experts_changes__change_request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/credentials/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credentials batches */
+        get: operations["list_batches_api_v1_admin_experts_credentials_batches_get"];
+        put?: never;
+        /**
+         * Build a draft batch
+         * @description Lists every active expert without credentials with the best email found; nothing is sent.
+         */
+        post: operations["create_batch_api_v1_admin_experts_credentials_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/credentials/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A batch and its rows */
+        get: operations["get_batch_api_v1_admin_experts_credentials_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/credentials/batches/{batch_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Fix an email or leave an expert out */
+        patch: operations["update_item_api_v1_admin_experts_credentials_batches__batch_id__items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/experts/credentials/batches/{batch_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve and send (super admin)
+         * @description 403 unless you are a super admin. The worker then emails each included expert a new password.
+         */
+        post: operations["approve_batch_api_v1_admin_experts_credentials_batches__batch_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/credentials/batches/{batch_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a batch
+         * @description Rows not sent yet are skipped. Stopping an approved batch needs a super admin.
+         */
+        post: operations["cancel_batch_api_v1_admin_experts_credentials_batches__batch_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expert sign-ins */
+        get: operations["list_accounts_api_v1_admin_experts_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/experts/accounts/{expert_account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Disable or re-enable a sign-in
+         * @description Disabling signs the expert out everywhere at once.
+         */
+        patch: operations["set_account_status_api_v1_admin_experts_accounts__expert_account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/experts/accounts/by-instructor/{instructor_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a new password (super admin)
+         * @description Creates and approves a one-expert batch; the old password stops working once the email is sent.
+         */
+        post: operations["resend_credentials_api_v1_admin_experts_accounts_by_instructor__instructor_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -18048,7 +18377,7 @@ export interface components {
             attachments?: string[];
             /**
              * Mentions
-             * @description Records picked from the @ menu; each is checked again against the admin's scopes
+             * @description Records picked from the @ menu (plus the page's own record, `page`); each is checked again against the admin's scopes
              */
             mentions?: components["schemas"]["AgentMentionIn"][];
             /**
@@ -23941,6 +24270,7 @@ export interface components {
             customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
             /** Seats */
             seats?: components["schemas"]["SubscriptionSeatOut"][];
             /** Selections */
@@ -24015,6 +24345,7 @@ export interface components {
             customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
         };
         /** CustomerTargetSkillResponse */
         CustomerTargetSkillResponse: {
@@ -37661,6 +37992,453 @@ export interface components {
              * @description Title the menu showed; only a lookup hint, the server re-reads it
              */
             title?: string | null;
+            /**
+             * Path
+             * @description One part of the record (`studio.header`, `studio.section.2`, `pricing`)
+             */
+            path?: string | null;
+            /**
+             * Page
+             * @description The record of the page the admin is on (the default target)
+             * @default false
+             */
+            page: boolean;
+        };
+        /**
+         * OnboardingContactOut
+         * @description The Mastery B2B person who contacts a company after it pays, to onboard the team.
+         */
+        OnboardingContactOut: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Position */
+            position?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Message Ar */
+            message_ar?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
+        /** UpdateOnboardingContactRequest */
+        UpdateOnboardingContactRequest: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Email */
+            email: string;
+            /** Position */
+            position?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Message Ar */
+            message_ar?: string | null;
+        };
+        /** MentionPartsOut */
+        MentionPartsOut: {
+            /** Kind */
+            kind: string;
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Parts */
+            parts: components["schemas"]["MentionPartOut"][];
+        };
+        /** MentionPartOut */
+        MentionPartOut: {
+            /** Path */
+            path: string;
+            /** Label */
+            label: string;
+            /**
+             * Agent
+             * @description Specialist that owns changes to this part
+             */
+            agent?: string | null;
+        };
+        /** PageMentionOut */
+        PageMentionOut: {
+            /** Kind */
+            kind: string;
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Href */
+            href?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Part Label */
+            part_label?: string | null;
+        };
+        /** AdminChangeRequestDetail */
+        AdminChangeRequestDetail: {
+            /**
+             * Change Request Id
+             * Format: uuid
+             */
+            change_request_id: string;
+            /**
+             * Instructor Id
+             * Format: uuid
+             */
+            instructor_id: string;
+            /** Expert Name */
+            expert_name: string;
+            /** Target Type */
+            target_type: string;
+            /** Target Id */
+            target_id: string | null;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Revision */
+            revision: number;
+            /** Summary */
+            summary: string | null;
+            /** Actor Type */
+            actor_type: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Decided By Admin Id */
+            decided_by_admin_id: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Applied Target Id */
+            applied_target_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Base */
+            base: {
+                [key: string]: unknown;
+            } | null;
+            /** Live */
+            live?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Live Changed
+             * @default false
+             */
+            live_changed: boolean;
+        };
+        /** CreateBatchRequest */
+        CreateBatchRequest: {
+            /** Title */
+            title?: string | null;
+            /**
+             * Instructor Ids
+             * @description Only these experts (default: everyone without credentials).
+             */
+            instructor_ids?: string[] | null;
+            /**
+             * Include Existing
+             * @description Also list experts who already got credentials.
+             * @default false
+             */
+            include_existing: boolean;
+        };
+        /** ResendRequest */
+        ResendRequest: {
+            /**
+             * Email
+             * @description Send to this email instead.
+             */
+            email?: string | null;
+        };
+        /** CredentialBatchPage */
+        CredentialBatchPage: {
+            /** Items */
+            items: components["schemas"]["CredentialBatch"][];
+            /** Total */
+            total: number;
+            /** Is Super Admin */
+            is_super_admin: boolean;
+        };
+        /** AdminChangePage */
+        AdminChangePage: {
+            /** Items */
+            items: components["schemas"]["AdminChangeRequest"][];
+            /** Total */
+            total: number;
+            /** Pending */
+            pending: number;
+        };
+        /** DecisionRequest */
+        DecisionRequest: {
+            /** Note */
+            note?: string | null;
+        };
+        /** AdminChangeRequest */
+        AdminChangeRequest: {
+            /**
+             * Change Request Id
+             * Format: uuid
+             */
+            change_request_id: string;
+            /**
+             * Instructor Id
+             * Format: uuid
+             */
+            instructor_id: string;
+            /** Expert Name */
+            expert_name: string;
+            /** Target Type */
+            target_type: string;
+            /** Target Id */
+            target_id: string | null;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Revision */
+            revision: number;
+            /** Summary */
+            summary: string | null;
+            /** Actor Type */
+            actor_type: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Decided By Admin Id */
+            decided_by_admin_id: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Applied Target Id */
+            applied_target_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CredentialItem */
+        CredentialItem: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Instructor Id
+             * Format: uuid
+             */
+            instructor_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string | null;
+            /** Email Source */
+            email_source: string;
+            /** Included */
+            included: boolean;
+            /** Issue */
+            issue: string | null;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /** Sent At */
+            sent_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+        };
+        /** ExpertAccountRow */
+        ExpertAccountRow: {
+            /**
+             * Expert Account Id
+             * Format: uuid
+             */
+            expert_account_id: string;
+            /**
+             * Instructor Id
+             * Format: uuid
+             */
+            instructor_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Status */
+            status: string;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Credentials Sent At */
+            credentials_sent_at: string | null;
+            /** Locked Until */
+            locked_until: string | null;
+            /** Consultant Id */
+            consultant_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AccountStatusRequest */
+        AccountStatusRequest: {
+            /** Status */
+            status: string;
+        };
+        /** CredentialBatchDetail */
+        CredentialBatchDetail: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /**
+             * Created By Admin Id
+             * Format: uuid
+             */
+            created_by_admin_id: string;
+            /** Approved By Admin Id */
+            approved_by_admin_id: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Total Items */
+            total_items: number;
+            /** Included Items */
+            included_items: number;
+            /** Sent Items */
+            sent_items: number;
+            /** Failed Items */
+            failed_items: number;
+            /** Flagged Items */
+            flagged_items: number;
+            /** Items */
+            items: components["schemas"]["CredentialItem"][];
+            /**
+             * Can Approve
+             * @default false
+             */
+            can_approve: boolean;
+        };
+        /** ExpertAccountPage */
+        ExpertAccountPage: {
+            /** Items */
+            items: components["schemas"]["ExpertAccountRow"][];
+            /** Total */
+            total: number;
+        };
+        /** UpdateItemRequest */
+        UpdateItemRequest: {
+            /** Email */
+            email?: string | null;
+            /**
+             * Email Set
+             * @description True to apply `email` (null clears it).
+             * @default false
+             */
+            email_set: boolean;
+            /** Included */
+            included?: boolean | null;
+        };
+        /** CredentialBatch */
+        CredentialBatch: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /**
+             * Created By Admin Id
+             * Format: uuid
+             */
+            created_by_admin_id: string;
+            /** Approved By Admin Id */
+            approved_by_admin_id: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Total Items */
+            total_items: number;
+            /** Included Items */
+            included_items: number;
+            /** Sent Items */
+            sent_items: number;
+            /** Failed Items */
+            failed_items: number;
+            /** Flagged Items */
+            flagged_items: number;
+        };
+        /** RejectRequest */
+        RejectRequest: {
+            /**
+             * Note
+             * @description Shown to the expert and their AI helper.
+             */
+            note: string;
         };
     };
     responses: never;
@@ -70007,6 +70785,672 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedDraftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_onboarding_contact_api_v1_subscriptions_onboarding_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+        };
+    };
+    admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOnboardingContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_mention_parts: {
+        parameters: {
+            query: {
+                /** @description Admin search kind of the record */
+                kind: "course" | "diploma" | "live_diploma" | "package" | "bundle" | "consultation" | "instructor" | "consultant" | "expert" | "student" | "order" | "coupon" | "offer" | "subscription_plan" | "subscriber" | "ticket" | "category" | "affiliate" | "certificate" | "blog_post" | "announcement_bar" | "voucher" | "lab";
+                /** @description The search hit's `ref` */
+                ref: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentionPartsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_page_mention: {
+        parameters: {
+            query: {
+                /** @description The admin app path the admin is on */
+                route: string;
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMentionOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_changes_api_v1_admin_experts_changes_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                target_type?: string | null;
+                instructor_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChangePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pending_count_api_v1_admin_experts_changes_pending_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_change_api_v1_admin_experts_changes__change_request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_request_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChangeRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_change_api_v1_admin_experts_changes__change_request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_request_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChangeRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_change_api_v1_admin_experts_changes__change_request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_request_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChangeRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_batches_api_v1_admin_experts_credentials_batches_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_batch_api_v1_admin_experts_credentials_batches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_batch_api_v1_admin_experts_credentials_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_admin_experts_credentials_batches__batch_id__items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                item_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_batch_api_v1_admin_experts_credentials_batches__batch_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_batch_api_v1_admin_experts_credentials_batches__batch_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accounts_api_v1_admin_experts_accounts_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpertAccountPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_account_status_api_v1_admin_experts_accounts__expert_account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expert_account_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_credentials_api_v1_admin_experts_accounts_by_instructor__instructor_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instructor_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResendRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBatchDetail"];
                 };
             };
             /** @description Validation Error */

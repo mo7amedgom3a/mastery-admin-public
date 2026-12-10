@@ -188,7 +188,7 @@ export const navigation: NavModule[] = [
     id: "trainers",
     title: { ar: "المدربون", en: "Trainers" },
     icon: "user",
-    scopes: ["admin:catalog:write"],
+    scopes: ["admin:catalog:write", "admin:experts:review", "admin:experts:credentials"],
     sections: [
       {
         title: { ar: "إدارة المدربين", en: "Trainers management" },
@@ -203,6 +203,8 @@ export const navigation: NavModule[] = [
             ],
           },
           { title: { ar: "طلبات المدربين", en: "Trainer requests" }, href: "/learning/applications", permission: "instructors.read", badge: "applications" },
+          { title: { ar: "مسودات الخبراء", en: "Expert drafts" }, href: "/learning/expert-changes", permission: "experts.review" },
+          { title: { ar: "دخول الخبراء", en: "Expert sign-ins" }, href: "/learning/expert-credentials", permission: "experts.credentials" },
         ],
       },
     ],
@@ -255,6 +257,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "المشتركون", en: "Subscribers" }, href: "/subscriptions/subscribers", permission: "subscribers.read" },
           { title: { ar: "طلبات الشركات", en: "Company leads" }, href: "/subscriptions/team-leads", permission: "subscribers.read" },
           { title: { ar: "مؤشرات الشركات", en: "Company insights" }, href: "/subscriptions/company-insights", permission: "subscriptions.read" },
+          { title: { ar: "مسؤول تهيئة الشركات", en: "Onboarding contact" }, href: "/subscriptions/onboarding-contact", permission: "subscriptions.read" },
         ],
       },
     ],
@@ -425,6 +428,7 @@ export const navigation: NavModule[] = [
         { title: { ar: "طلبات التدريب", en: "Training requests" }, href: "/companies", permission: "instructors.read" },
         { title: { ar: "طلبات اشتراكات الشركات", en: "Subscription requests" }, href: "/companies/leads", permission: "subscribers.read" },
         { title: { ar: "مؤشرات الشركات", en: "Company insights" }, href: "/companies/insights", permission: "subscriptions.read" },
+        { title: { ar: "مسؤول تهيئة الشركات", en: "Onboarding contact" }, href: "/companies/onboarding-contact", permission: "subscriptions.read" },
       ],
     }],
   },

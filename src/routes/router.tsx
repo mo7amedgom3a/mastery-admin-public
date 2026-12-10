@@ -71,11 +71,16 @@ import SubscriptionFeaturesPage from "@/features/subscriptions/pages/features-pa
 import SubscriberDetailPage from "@/features/subscriptions/pages/subscriber-detail-page";
 import TeamLeadsPage from "@/features/subscriptions/pages/team-leads-page";
 import TeamLeadDetailPage from "@/features/subscriptions/pages/team-lead-detail-page";
+import OnboardingContactPage from "@/features/subscriptions/pages/onboarding-contact-page";
 import CompanyInsightsPage from "@/features/subscriptions/pages/company-insights-page";
 import ConsultationDetailPage from "@/features/learning/pages/consultation-detail-page";
 import ConsultantsPage from "@/features/learning/pages/consultants-page";
 import ConsultantDetailPage from "@/features/learning/pages/consultant-detail-page";
 import InstructorsPage from "@/features/learning/pages/instructors-page";
+import ExpertChangesPage from "@/features/learning/expert-portal/pages/expert-changes-page";
+import ExpertChangePage from "@/features/learning/expert-portal/pages/expert-change-page";
+import ExpertCredentialsPage from "@/features/learning/expert-portal/pages/expert-credentials-page";
+import ExpertCredentialBatchPage from "@/features/learning/expert-portal/pages/expert-credential-batch-page";
 import InstructorNewPage from "@/features/learning/pages/instructor-new-page";
 import ExpertStudioPage from "@/features/learning/expert-profile/expert-studio-page";
 import InstructorDetailPage from "@/features/learning/pages/instructor-detail-page";
@@ -221,6 +226,10 @@ export const ROUTER = createBrowserRouter([
       { path: "learning/consultants", element: <ConsultantsPage /> },
       { path: "learning/consultants/:id", element: <ConsultantDetailPage /> },
       { path: "learning/instructors", element: <InstructorsPage /> },
+      { path: "learning/expert-credentials", element: <RequireScope permission="experts.credentials"><ExpertCredentialsPage /></RequireScope> },
+      { path: "learning/expert-credentials/:batchId", element: <RequireScope permission="experts.credentials"><ExpertCredentialBatchPage /></RequireScope> },
+      { path: "learning/expert-changes", element: <RequireScope permission="experts.review"><ExpertChangesPage /></RequireScope> },
+      { path: "learning/expert-changes/:changeRequestId", element: <RequireScope permission="experts.review"><ExpertChangePage /></RequireScope> },
       // Literal `new` before the catch-all (`/:trainerId` would otherwise swallow it).
       { path: "learning/instructors/new", element: <RequireScope permission="instructors.write"><InstructorNewPage /></RequireScope> },
       { path: "learning/instructors/:trainerId", element: <InstructorDetailPage /> },
@@ -260,9 +269,11 @@ export const ROUTER = createBrowserRouter([
       { path: "subscriptions/team-leads", element: <TeamLeadsPage /> },
       { path: "subscriptions/team-leads/:id", element: <TeamLeadDetailPage /> },
       { path: "subscriptions/company-insights", element: <CompanyInsightsPage /> },
+      { path: "subscriptions/onboarding-contact", element: <OnboardingContactPage /> },
       { path: "companies/leads", element: <TeamLeadsPage /> },
       { path: "companies/leads/:id", element: <TeamLeadDetailPage /> },
       { path: "companies/insights", element: <CompanyInsightsPage /> },
+      { path: "companies/onboarding-contact", element: <OnboardingContactPage /> },
 
       // Customers
       { path: "customers", element: <CustomersPage /> },
