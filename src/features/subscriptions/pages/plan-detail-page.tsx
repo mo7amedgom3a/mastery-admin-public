@@ -17,13 +17,14 @@ import { PlanCardItemsTab } from "../components/plan-card-items-tab";
 import { PlanDetailsTab } from "../components/plan-details-tab";
 import { PlanDiscountTab } from "../components/plan-discount-tab";
 import { PlanFeaturesTab } from "../components/plan-features-tab";
+import { PlanLabsTab } from "../components/plan-labs-tab";
 import { PlanPreviewPanel } from "../components/plan-preview";
 import { PlanPreviewDraft, usePlanPreviewDraft } from "../components/plan-preview-draft";
 import { PlanResourcesTab } from "../components/plan-resources-tab";
 import { PlanSubscribersTab } from "../components/plan-subscribers-tab";
 import { AUDIENCE_LABELS, INTERVAL_LABELS, adminPlanToPreview, PLAN_TYPE_LABELS, labelOf, planTitle, toNumber, useStatsWindow } from "../lib";
 
-type Tab = "overview" | "details" | "card" | "features" | "resources" | "benefits" | "discount" | "subscribers";
+type Tab = "overview" | "details" | "card" | "features" | "resources" | "labs" | "benefits" | "discount" | "subscribers";
 
 /** Tabs whose edits change what customers see, so the live storefront preview sits beside them. */
 const PREVIEW_TABS = new Set<Tab>(["overview", "details", "card", "features", "resources", "discount"]);
@@ -36,6 +37,17 @@ function publishBlockers(plan: SubscriptionPlan, t: (ar: string, en: string) => 
   if (!titled.has("en")) issues.push(t("أضف الاسم بالإنجليزية", "Add the English title"));
   if (plan.plan_type === "standard" && !(plan.products ?? []).length) issues.push(t("أضف موردًا واحدًا على الأقل", "Add at least one resource"));
   return issues;
+}
+
+function labsSummary(plan: SubscriptionPlan, t: (ar: string, en: string) => string): string {
+  const labs = plan.labs;
+  if (!labs || labs.mode === "none") return t("بدون معامل", "No labs");
+  if (labs.mode === "all") return t("كل المعامل", "All labs");
+  const included = (labs.included ?? []).length;
+  const pool = (labs.selectable ?? []).length;
+  return pool
+    ? t(`${included} مضمّنة · يختار ${labs.allowance} من ${pool}`, `${included} included · picks ${labs.allowance} of ${pool}`)
+    : t(`${included} مضمّنة`, `${included} included`);
 }
 
 function OverviewTab({ plan }: { plan: SubscriptionPlan }) {
@@ -92,6 +104,7 @@ function OverviewTab({ plan }: { plan: SubscriptionPlan }) {
           [t("الموارد", "Resources"), plan.plan_type === "choose_x"
             ? t(`${(plan.included_products ?? []).length} مضمّنة · الاختيار من الكتالوج المنشور`, `${(plan.included_products ?? []).length} included · picks from published catalog`)
             : t(`${(plan.included_products ?? []).length} مضمّنة`, `${(plan.included_products ?? []).length} included`)],
+          [t("المعامل", "Labs"), labsSummary(plan, t)],
           [t("الإصدار", "Version"), `v${plan.version}`],
           [t("أُنشئت", "Created"), formatDate(plan.created_at)],
           [t("آخر تحديث", "Updated"), formatDate(plan.updated_at)],
@@ -122,6 +135,7 @@ export default function SubscriptionPlanDetailPage() {
     ["card", t("عناصر البطاقة", "Card items")],
     ["features", t("المزايا", "Features")],
     ["resources", t("الموارد", "Resources")],
+    ["labs", t("المعامل", "Labs")],
     ["benefits", t("الاستحقاقات", "Benefits")],
     ["discount", t("الخصم", "Discount")],
     ["subscribers", t("المشتركون", "Subscribers")],
@@ -160,6 +174,7 @@ export default function SubscriptionPlanDetailPage() {
               {p && tab === "card" ? <PlanCardItemsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "features" ? <PlanFeaturesTab key={`f-${(p.plan_features ?? []).map((f) => f.feature_id).join()}`} plan={p} /> : null}
               {p && tab === "resources" ? <PlanResourcesTab key={p.updated_at ?? ""} plan={p} libraryCount={storefront.data?.library_count ?? null} /> : null}
+              {p && tab === "labs" ? <PlanLabsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "benefits" ? <PlanBenefitsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "discount" ? <PlanDiscountTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "subscribers" ? <PlanSubscribersTab plan={p} /> : null}

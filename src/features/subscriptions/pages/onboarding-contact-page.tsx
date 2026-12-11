@@ -13,7 +13,7 @@ import { PageState } from "@/components/ui/primitives";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
 // The storefront's own message when none is set here.
-const DEFAULT_MESSAGE = "سيتواصل معك فريق Mastery B2B لبدء التهيئة وإعداد برامج فريقك. لا تحتاج إلى اختيار الدورات بنفسك.";
+const DEFAULT_MESSAGE = "يتواصل معك مستشار التدريب لإعداد برامج فريقك. لا تحتاج إلى اختيار الدورات بنفسك.";
 
 type Draft = {
   first_name: string;
@@ -42,7 +42,7 @@ function StorefrontPreview({ draft }: { draft: Draft }) {
   const name = `${draft.first_name} ${draft.last_name}`.trim() || "—";
   return (
     <div dir="rtl" style={{ display: "grid", gap: "var(--space-3)" }}>
-      <strong style={{ fontSize: "1.1rem" }}>سيتواصل معك فريق Mastery B2B</strong>
+      <strong style={{ fontSize: "1.1rem" }}>يتواصل معك مستشار التدريب</strong>
       <p style={{ margin: 0, color: "var(--fg-muted)", lineHeight: 1.8 }}>{draft.message_ar.trim() || DEFAULT_MESSAGE}</p>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", border: "1px solid var(--line)", borderRadius: 12, padding: "var(--space-3)" }}>
         <Avatar initials={Array.from(name)[0] ?? "؟"} lg />
@@ -167,7 +167,7 @@ export default function OnboardingContactPage() {
       <PageHead
         title={t("مسؤول تهيئة الشركات", "Company onboarding contact")}
         sub={t(
-          "بعد دفع اشتراك الشركة، تُبلَّغ الشركة بأن فريق Mastery B2B سيتواصل معها، وتظهر لها بيانات هذا الشخص بدلاً من اختيار الدورات.",
+          "بعد دفع اشتراك الشركة، تُبلَّغ الشركة بأن مستشار التدريب سيتواصل معها، وتظهر لها بيانات هذا الشخص بدلاً من اختيار الدورات.",
           "After a company pays, it is told the Mastery B2B team will contact it and sees this person instead of a course picker.",
         )}
       />

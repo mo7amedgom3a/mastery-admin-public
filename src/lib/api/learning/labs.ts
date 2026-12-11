@@ -49,6 +49,8 @@ type HistoryOp = "admin_labs_scenario_history";
 type SnapshotOp = "admin_labs_scenario_snapshot";
 type RestoreSnapshotOp = "admin_labs_restore_snapshot";
 type GraphOp = "admin_labs_graph";
+type AccessTierOp = "admin_labs_access_tier";
+type UnlockPlansOp = "admin_labs_plans";
 
 export type LabsParams = QueryParams<ListOp>;
 export type LabsPage = SuccessResponse<ListOp>;
@@ -104,6 +106,11 @@ export type ScenarioSnapshotSummary = ScenarioHistory["items"][number];
 export type LabStatus = LabListItem["status"];
 export type LabRelease = LabListItem["release"] & Record<string, unknown>;
 
+/** `free`: open to everyone; `plan`: unlocked by subscription plans, assignments or entitlements. */
+export type LabAccessTier = RequestBody<AccessTierOp>["access_tier"];
+/** A published subscription plan that unlocks a lab (`all` = the plan unlocks every lab). */
+export type LabUnlockPlan = SuccessResponse<UnlockPlansOp>[number];
+
 export type LabCreateInput = RequestBody<CreateOp>;
 export type LabCardInput = RequestBody<UpdateOp>;
 export type LabDraftInput = RequestBody<SaveDraftOp>;
@@ -130,6 +137,8 @@ export const labsPaths = {
   archive: "admin/labs/{lab_id}/archive",
   duplicate: "admin/labs/{lab_id}/duplicate",
   release: "admin/labs/{lab_id}/release",
+  accessTier: "admin/labs/{lab_id}/access-tier",
+  plans: "admin/labs/{lab_id}/plans",
   versions: "admin/labs/{lab_id}/versions",
   version: "admin/labs/{lab_id}/versions/{version_no}",
   restore: "admin/labs/{lab_id}/versions/{version_no}/restore",
@@ -181,6 +190,7 @@ export const labsKeys = {
   attempt: (attemptId: string) => [...labsKeys.all, "attempt", attemptId] as const,
   assignments: (labId: string) => [...labsKeys.all, "assignments", labId] as const,
   assets: (labId: string) => [...labsKeys.all, "assets", labId] as const,
+  plans: (labId: string) => [...labsKeys.all, "plans", labId] as const,
   blockTypes: () => [...labsKeys.all, "block-types"] as const,
   document: (labId: string, scenarioKey?: string | null) =>
     [...labsKeys.all, "document", labId, scenarioKey ?? ""] as const,
@@ -254,6 +264,11 @@ export const labsQueries = {
     queryOptions({
       queryKey: labsKeys.assets(labId),
       queryFn: () => apiGet<LabAsset[]>(labsPaths.assets, { path: { lab_id: labId } }),
+    }),
+  plans: (labId: LabId) =>
+    queryOptions({
+      queryKey: labsKeys.plans(labId),
+      queryFn: () => apiGet<LabUnlockPlan[]>(labsPaths.plans, { path: { lab_id: labId } }),
     }),
   blockTypes: () =>
     queryOptions({
@@ -367,6 +382,11 @@ export function convertLabToBlocks(lab_id: LabId, body: ConvertToBlocksInput): P
 
 export function updateLabRelease(lab_id: LabId, body: LabReleaseInput): Promise<LabDetail> {
   return apiPut<LabDetail>(labsPaths.release, { path: { lab_id }, body });
+}
+
+/** Free or subscription-plan tier; needs the labs publish permission. */
+export function setLabAccessTier(lab_id: LabId, access_tier: LabAccessTier): Promise<LabDetail> {
+  return apiPut<LabDetail>(labsPaths.accessTier, { path: { lab_id }, body: { access_tier } });
 }
 
 export function restoreLabVersion(lab_id: LabId, version_no: number): Promise<LabDetail> {

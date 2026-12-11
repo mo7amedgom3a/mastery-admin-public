@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   exportLab,
   labsKeys,
+  labsQueries,
+  setLabAccessTier,
   setLabStatus,
+  subscriptionKeys,
   updateLabRelease,
+  type LabAccessTier,
   type LabDetail,
   type LabStatus,
 } from "@/lib/api";
+import { formatAmount } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { Button, Card, ErrorAlert, Field, FormActions } from "@/components/ui/kit";
+import { AppLink } from "@/components/ui/app-link";
+import { Badge, Button, Card, Empty, ErrorAlert, Field, FormActions, Loading } from "@/components/ui/kit";
+import { AUDIENCE_LABELS, INTERVAL_LABELS, labelOf } from "@/features/subscriptions/lib";
 import { SelectField } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 
@@ -30,7 +37,94 @@ function fromLocal(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-/** Settings tab: release window, rollout, kill switch, workflow status and export. */
+const ACCESS_MODE_LABEL: Record<string, { ar: string; en: string }> = {
+  all: { ar: "كل المعامل", en: "All labs" },
+  included: { ar: "مضمّن", en: "Included" },
+  selectable: { ar: "ضمن الاختيار", en: "Pick-from pool" },
+};
+
+/** Free (open to everyone) or plan tier, and the published subscription plans that unlock the lab. */
+function AccessCard({ detail, canPublish }: { detail: LabDetail; canPublish: boolean }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const lab = detail.lab;
+  const saved: LabAccessTier = lab.access_tier ?? "plan";
+  const [tier, setTier] = useState<LabAccessTier>(saved);
+  const plans = useQuery(labsQueries.plans(lab.lab_id));
+
+  const save = useMutation({
+    mutationFn: () => setLabAccessTier(lab.lab_id, tier),
+    onSuccess: () => {
+      toast.success(t("حُدّث مستوى الوصول", "Access updated"));
+      void queryClient.invalidateQueries({ queryKey: labsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: subscriptionKeys.labOptions() });
+    },
+  });
+
+  const tiers: { value: LabAccessTier; label: string; hint: string }[] = [
+    { value: "free", label: t("مجاني", "Free"), hint: t("مفتوح لكل المتعلمين دون اشتراك.", "Open to every learner, no subscription needed.") },
+    {
+      value: "plan",
+      label: t("ضمن الاشتراكات", "Subscription plans"),
+      hint: t("مقفل؛ تفتحه باقات الاشتراك التي تضمّه، أو التكليفات والاستحقاقات.", "Locked; unlocked by subscription plans that include it, or by assignments and entitlements."),
+    },
+  ];
+
+  return (
+    <Card title={t("الوصول", "Access")}>
+      <div role="radiogroup" aria-label={t("الوصول", "Access")} style={{ display: "grid", gap: "var(--space-2)" }}>
+        {tiers.map((option) => (
+          <label key={option.value} className="ma-check" style={{ justifyContent: "flex-start", alignItems: "flex-start", gap: 8, width: "100%" }}>
+            <input type="radio" name="lab-access-tier" checked={tier === option.value} disabled={!canPublish} onChange={() => setTier(option.value)} />
+            <span>
+              <span className="ma-cell-main">{option.label}</span>
+              <span className="ma-cell-sub" style={{ display: "block" }}>{option.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {save.error ? <ErrorAlert error={save.error} /> : null}
+      <FormActions>
+        <Button
+          kind="primary"
+          label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ الوصول", "Save access")}
+          disabled={!canPublish || save.isPending || tier === saved}
+          onClick={() => save.mutate()}
+        />
+      </FormActions>
+
+      <div className="ma-field" style={{ marginBlockStart: "var(--space-4)" }}>
+        <span className="ma-label">{t("الباقات التي تفتح هذا المعمل", "Plans that unlock this lab")}</span>
+        {saved === "free" ? (
+          <p className="ma-help" style={{ margin: 0 }}>{t("المعمل مجاني، فهو مفتوح للجميع بغض النظر عن الباقات.", "The lab is free, so it is open to everyone whatever the plans say.")}</p>
+        ) : null}
+        {plans.error ? <ErrorAlert error={plans.error} /> : plans.isLoading ? <Loading /> : !plans.data?.length ? (
+          <Empty text={t("لا توجد باقة منشورة تفتح هذا المعمل.", "No published plan unlocks this lab.")} />
+        ) : (
+          <ul className="ma-orderlist">
+            {plans.data.map((plan) => (
+              <li className="ma-orderlist__row" key={plan.plan_id}>
+                <span className="ma-orderlist__main">
+                  <AppLink className="ma-link" to={`/subscriptions/plans/${plan.plan_id}?tab=labs`}>{plan.title || plan.slug}</AppLink>
+                  <span className="ma-cell-sub">
+                    {t(labelOf(AUDIENCE_LABELS, plan.audience_type).ar, labelOf(AUDIENCE_LABELS, plan.audience_type).en)}
+                    {" · "}
+                    {t(labelOf(INTERVAL_LABELS, plan.billing_interval).ar, labelOf(INTERVAL_LABELS, plan.billing_interval).en)}
+                    {" · "}
+                    {formatAmount(Number(plan.price), plan.currency_code)}
+                  </span>
+                </span>
+                <Badge def={{ label: labelOf(ACCESS_MODE_LABEL, plan.access_mode), tone: "info" }} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** Settings tab: access tier, release window, rollout, kill switch, workflow status and export. */
 export function SettingsTab({ detail, canPublish }: { detail: LabDetail; canPublish: boolean }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -87,6 +181,8 @@ export function SettingsTab({ detail, canPublish }: { detail: LabDetail; canPubl
 
   return (
     <>
+      <AccessCard key={lab.access_tier ?? "plan"} detail={detail} canPublish={canPublish} />
+
       <Card title={t("الإطلاق", "Release")}>
         <p className="ma-help">
           {t(

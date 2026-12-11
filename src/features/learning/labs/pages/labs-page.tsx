@@ -81,6 +81,9 @@ export function LabsPage() {
       cell: (row) => (
         <span className="ma-cell-flex" style={{ gap: 6, flexWrap: "wrap" }}>
           <Badge def={labStatusBadge(row.status)} />
+          <Badge def={row.access_tier === "free"
+            ? { label: { ar: "مجاني", en: "Free" }, tone: "success" }
+            : { label: { ar: "ضمن الاشتراكات", en: "Locked" }, tone: "neutral" }} />
           {row.published_version ? (
             <span className="ma-help">v{row.published_version}</span>
           ) : null}

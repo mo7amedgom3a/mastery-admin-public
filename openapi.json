@@ -72045,6 +72045,288 @@
           }
         }
       }
+    },
+    "/api/v1/admin/subscriptions/lab-options": {
+      "get": {
+        "tags": [
+          "Admin Subscriptions"
+        ],
+        "summary": "Published labs a plan can include",
+        "operationId": "admin_lab_options_api_v1_admin_subscriptions_lab_options_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LabOptionOut"
+                  },
+                  "title": "Response Admin Lab Options Api V1 Admin Subscriptions Lab Options Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/subscriptions/plans/{plan_id}/labs": {
+      "put": {
+        "tags": [
+          "Admin Subscriptions"
+        ],
+        "summary": "Set the practice labs a plan unlocks (none, all, or custom included + pickable labs)",
+        "operationId": "admin_set_plan_labs_api_v1_admin_subscriptions_plans__plan_id__labs_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPlanLabsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionPlanAdminResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/labs/{lab_id}/access-tier": {
+      "put": {
+        "tags": [
+          "Admin Labs"
+        ],
+        "summary": "Free (open to everyone) or plan (unlocked by subscription plans, assignments, entitlements)",
+        "operationId": "admin_labs_access_tier",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lab_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lab Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessTierIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/labs/{lab_id}/plans": {
+      "get": {
+        "tags": [
+          "Admin Labs"
+        ],
+        "summary": "Published subscription plans that unlock this lab",
+        "operationId": "admin_labs_plans",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lab_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lab Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnlockPlanRefOut"
+                  },
+                  "title": "Response Admin Labs Plans"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -76827,6 +77109,15 @@
               }
             ],
             "title": "Engine Id"
+          },
+          "access_tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Access Tier",
+            "default": "plan"
           }
         },
         "type": "object",
@@ -129454,6 +129745,10 @@
               }
             ],
             "title": "Updated At"
+          },
+          "labs": {
+            "$ref": "#/components/schemas/PlanLabsOut",
+            "description": "Practice labs this plan unlocks."
           }
         },
         "type": "object",
@@ -129890,6 +130185,10 @@
             ],
             "title": "Library Count",
             "description": "Full-library plans only: how many published courses and diplomas it grants today."
+          },
+          "labs": {
+            "$ref": "#/components/schemas/PlanLabsOut",
+            "description": "Practice labs this plan unlocks."
           }
         },
         "type": "object",
@@ -140518,6 +140817,294 @@
           "note"
         ],
         "title": "RejectRequest"
+      },
+      "SetPlanLabsRequest": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "all",
+              "custom"
+            ],
+            "title": "Mode"
+          },
+          "allowance": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Allowance",
+            "default": 0
+          },
+          "labs": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLabIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Labs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "SetPlanLabsRequest"
+      },
+      "LabOptionOut": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "access_tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Access Tier"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline",
+            "default": ""
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "default": 0
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id",
+          "slug",
+          "title",
+          "status",
+          "access_tier"
+        ],
+        "title": "LabOptionOut"
+      },
+      "AccessTierIn": {
+        "properties": {
+          "access_tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Access Tier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_tier"
+        ],
+        "title": "AccessTierIn"
+      },
+      "UnlockPlanRefOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "audience_type": {
+            "type": "string",
+            "title": "Audience Type"
+          },
+          "billing_interval": {
+            "type": "string",
+            "title": "Billing Interval"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode",
+            "default": "included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "slug",
+          "title",
+          "audience_type",
+          "billing_interval",
+          "price",
+          "currency_code"
+        ],
+        "title": "UnlockPlanRefOut"
+      },
+      "PlanLabsOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "all",
+              "custom"
+            ],
+            "title": "Mode",
+            "default": "none"
+          },
+          "allowance": {
+            "type": "integer",
+            "title": "Allowance",
+            "default": 0
+          },
+          "included": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLabOut"
+            },
+            "type": "array",
+            "title": "Included"
+          },
+          "selectable": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLabOut"
+            },
+            "type": "array",
+            "title": "Selectable"
+          }
+        },
+        "type": "object",
+        "title": "PlanLabsOut",
+        "description": "Practice labs a plan offers. `all`: every lab; `custom`: `included` labs plus `allowance` picks from `selectable`."
+      },
+      "PlanLabIn": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode",
+            "default": "included"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id"
+        ],
+        "title": "PlanLabIn"
+      },
+      "PlanLabOut": {
+        "properties": {
+          "lab_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lab Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "selectable"
+            ],
+            "title": "Access Mode",
+            "default": "included"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "lab_id"
+        ],
+        "title": "PlanLabOut"
       }
     },
     "securitySchemes": {
