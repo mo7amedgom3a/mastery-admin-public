@@ -646,6 +646,10 @@ function AccountMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
             <DropdownMenuSeparator />
           </>
         ) : null}
+        <DropdownMenuItem onSelect={() => navigate("/account/security")}>
+          <Icon name="lock" />
+          {t("التحقق الثنائي", "Two-factor sign-in")}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/access/users")}>
           <Icon name="users" />
           {t("الفريق والأدوار", "Team & roles")}

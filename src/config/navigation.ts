@@ -380,7 +380,7 @@ export const navigation: NavModule[] = [
     id: "access",
     title: { ar: "إدارة الوصول", en: "Access" },
     icon: "shield",
-    scopes: ["admin:iam:read", "admin:iam:manage"],
+    scopes: ["admin:iam:read", "admin:iam:manage", "admin:security:read", "admin:security:manage"],
     sections: [
       {
         title: { ar: "الفرق والسياسات", en: "Teams & policies" },
@@ -388,7 +388,15 @@ export const navigation: NavModule[] = [
           { title: { ar: "المستخدمون", en: "Users" }, href: "/access/users", permission: "iam.users" },
           { title: { ar: "الفرق", en: "Teams" }, href: "/access/teams", permission: "iam.teams" },
           { title: { ar: "السياسات والقوالب", en: "Policies & templates" }, href: "/access/policies", permission: "iam.policies" },
+          { title: { ar: "سياسات السجلات", en: "Record policies" }, href: "/access/resources", permission: "iam.policies" },
+          { title: { ar: "محاكي السياسات", en: "Policy simulator" }, href: "/access/simulator", permission: "iam.policies" },
           { title: { ar: "سجل التدقيق والتتبع", en: "Audit & tracing" }, href: "/access/audit", permission: "iam.audit" },
+        ],
+      },
+      {
+        title: { ar: "الأمن", en: "Security" },
+        items: [
+          { title: { ar: "الأمن والتدقيق", en: "Security & audit" }, href: "/access/security", permission: "security.read" },
         ],
       },
     ],

@@ -25,8 +25,10 @@ import { AddUserModal } from "../components/add-user-modal";
 import { TeamFormModal } from "../components/team-modals";
 import { AttachPolicyModal, PolicyFormModal } from "../components/policy-modal";
 import { AuditTab } from "../components/audit-tab";
+import { PolicyRulesModal } from "../components/policy-rules-modal";
+import { PolicySimulator } from "../components/policy-simulator";
 
-type Tab = "users" | "teams" | "policies" | "audit";
+type Tab = "users" | "teams" | "policies" | "simulator" | "audit";
 
 export default function AccessPage() {
   const t = useT();
@@ -44,6 +46,7 @@ export default function AccessPage() {
     policy: null,
   });
   const [attachPolicy, setAttachPolicy] = useState<AdminPolicy | null>(null);
+  const [rulesPolicy, setRulesPolicy] = useState<AdminPolicy | null>(null);
   const navigate = useNavigate();
 
   const groups = useQuery(accessQueries.groups({ limit: 200 }));
@@ -85,7 +88,7 @@ export default function AccessPage() {
         </p>
       ) : null}
 
-      {tab !== "audit" ? (
+      {tab !== "audit" && tab !== "simulator" ? (
         <div className="ma-cols ma-cols--4 ma-section-gap">
           <Kpi label={isSuper ? t("المستخدمون", "Users") : t("مستخدمو فرقك", "Users in your teams")} value={users.data?.total ?? 0} icon="users" field="var(--purple)" />
           <Kpi label={isSuper ? t("الفرق", "Teams") : t("فرقك", "Your teams")} value={groups.data?.total ?? 0} icon="shield" field="var(--teal)" />
@@ -101,6 +104,7 @@ export default function AccessPage() {
           ["users", t("المستخدمون", "Users")],
           ["teams", t("الفرق", "Teams")],
           ["policies", t("السياسات والقوالب", "Policies & templates")],
+          ["simulator", t("محاكي السياسات", "Policy simulator")],
           ["audit", t("التدقيق والتتبع", "Audit & tracing")],
         ]}
       />
@@ -122,7 +126,12 @@ export default function AccessPage() {
                     "السياسة مجموعة صلاحيات مسماة. القوالب جاهزة للربط، والمخصصة تنشئها أنت أو قائد الفريق.",
                     "A policy is a named scope set. Templates are ready to bind; custom policies are created by you or a team lead.",
                   )
-                : t(
+                : tab === "simulator"
+                  ? t(
+                      "اختبر قرار الوصول لمشرف: إجراء، سجل، دولة، وقت، تحقق ثنائي — مع سبب القرار والبند الذي حسمه.",
+                      "Test an access decision for an admin: action, record, country, time, MFA — with the reason and the statement that decided it.",
+                    )
+                  : t(
                     "كل إجراء إداري يُسجل مع الفاعل، الحمولة، النتيجة وسياق الطلب. اضغط التفاصيل لعرضها كاملة.",
                     "Every admin action is recorded with its actor, payload, result and request context. Open Details to inspect it.",
                   )
@@ -138,10 +147,21 @@ export default function AccessPage() {
           canWrite={canWrite}
           onEdit={(policy) => setPolicyForm({ open: true, policy })}
           onAttach={setAttachPolicy}
+          onRules={setRulesPolicy}
         />
+      ) : tab === "simulator" ? (
+        <PolicySimulator />
       ) : (
         <AuditTab />
       )}
+      <PolicyRulesModal
+        key={rulesPolicy?.policy_id ?? "no-rules"}
+        open={Boolean(rulesPolicy)}
+        policy={rulesPolicy}
+        onOpenChange={(open) => {
+          if (!open) setRulesPolicy(null);
+        }}
+      />
 
       <AddUserModal open={addUserOpen} onOpenChange={setAddUserOpen} isSuper={isSuper} />
       <TeamFormModal open={teamFormOpen} onOpenChange={setTeamFormOpen} />
@@ -301,10 +321,12 @@ function PoliciesTab({
   canWrite,
   onEdit,
   onAttach,
+  onRules,
 }: {
   canWrite: boolean;
   onEdit: (policy: AdminPolicy) => void;
   onAttach: (policy: AdminPolicy) => void;
+  onRules: (policy: AdminPolicy) => void;
 }) {
   const t = useT();
   const admin = useAdminAuth((state) => state.admin);
@@ -357,6 +379,7 @@ function PoliciesTab({
           {canWrite && row.can_manage ? (
             <Button sm label={t("تعديل", "Edit")} onClick={() => onEdit(row)} />
           ) : null}
+          <Button sm kind="ghost" icon="shield" label={t("القواعد", "Rules")} onClick={() => onRules(row)} />
           {canWrite ? (
             <Button
               sm

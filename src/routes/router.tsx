@@ -3,6 +3,9 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import { Shell } from "@/components/layout/shell";
 import { LandingRedirect, RequireAdmin, RequireScope } from "@/routes/guard";
 import AccessPage from "@/features/iam/pages/access-page";
+import ResourcePoliciesPage from "@/features/iam/pages/resource-policies-page";
+import SecurityPage from "@/features/iam/pages/security-page";
+import MySecurityPage from "@/features/iam/pages/my-security-page";
 import UserDetailPage from "@/features/iam/pages/user-detail-page";
 import TeamDetailPage from "@/features/iam/pages/team-detail-page";
 import DashboardPage from "@/features/dashboard/pages/dashboard-page";
@@ -325,6 +328,10 @@ export const ROUTER = createBrowserRouter([
       { path: "access/teams/:groupId", element: <RequireScope permission="iam.read"><TeamDetailPage /></RequireScope> },
       { path: "access/policies", element: <RequireScope permission="iam.read"><AccessPage /></RequireScope> },
       { path: "access/audit", element: <RequireScope permission="iam.read"><AccessPage /></RequireScope> },
+      { path: "access/simulator", element: <RequireScope permission="iam.read"><AccessPage /></RequireScope> },
+      { path: "access/resources", element: <RequireScope permission="iam.read"><ResourcePoliciesPage /></RequireScope> },
+      { path: "account/security", element: <MySecurityPage /> },
+      { path: "access/security", element: <RequireScope permission="security.read"><SecurityPage /></RequireScope> },
 
       // Settings
       { path: "settings/general", element: <GeneralSettingsPage /> },
