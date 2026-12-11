@@ -22,6 +22,7 @@ import { SearchBox } from "@/components/ui/paged-list";
 import { SelectField } from "@/components/ui/select";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { can, useCan } from "@/lib/permissions";
+import { CustomerRiskCard } from "@/features/iam/components/security-cards";
 import { isLegacy, productHref } from "@/lib/refs";
 import { CustomerEntitlementsCard } from "@/features/entitlements/components/entitlement-lists";
 import { CustomerSubscriptionsCard } from "@/features/subscriptions/components/customer-subscriptions-card";
@@ -74,6 +75,7 @@ export default function CustomerDetailPage() {
   // Legacy accounts not imported yet are read-only: import them to edit (B2C customers only).
   const readOnly = !profile || isLegacy(profile);
   const canWrite = useCan("customers.write");
+  const canSeeSecurity = useCan("security.read");
   const name = profile?.full_name || profile?.email || id;
 
   return (
@@ -187,6 +189,7 @@ export default function CustomerDetailPage() {
                 <CustomerReferralsCard customerId={profile.customer_id} />
               </div>
             ) : null}
+            {profile.customer_id && canSeeSecurity ? <CustomerRiskCard customerId={profile.customer_id} /> : null}
             {!readOnly ? (
               <div className="ma-section-gap">
                 <CustomerHistoryCard customerRef={profile.ref} />

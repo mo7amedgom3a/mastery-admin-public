@@ -31,6 +31,14 @@ type Bi = { ar: string; en: string };
 
 /** What each gated tool does, in the admin's words (the stored summary is English). */
 const TOOL_TITLE: Record<string, Bi> = {
+  "iam.propose_policy": { ar: "تعديل سياسة وصول", en: "Change an access policy" },
+  "iam.propose_attach": { ar: "منح سياسة لمشرف أو فريق", en: "Grant a policy to an admin or team" },
+  "iam.propose_detach": { ar: "سحب سياسة", en: "Remove a policy" },
+  "iam.propose_membership": { ar: "تغيير عضوية فريق", en: "Change team membership" },
+  "iam.propose_resource_policy": { ar: "سياسة على سجل", en: "Policy on a record" },
+  "iam.propose_boundary": { ar: "حد الصلاحيات", en: "Permission boundary" },
+  "iam.propose_revoke_sessions": { ar: "تسجيل خروج مشرف من كل الأجهزة", en: "Sign an admin out everywhere" },
+  "iam.propose_disable_admin": { ar: "إيقاف حساب مشرف", en: "Suspend an admin" },
   "studio.publish": { ar: "نشر صفحة المنتج", en: "Publish the product page" },
   "catalog.set_status": { ar: "تغيير حالة المنتج", en: "Change the product status" },
   "catalog.bulk_status": { ar: "تغيير حالة عدة منتجات", en: "Change several product statuses" },
@@ -260,6 +268,15 @@ const TEXT_FIELD: Record<string, Bi> = {
 
 /** Labels of the preview fields worth showing; anything else stays in "Preview details". */
 const FACT_LABEL: Record<string, Bi> = {
+  admin: { ar: "المشرف", en: "Admin" },
+  policy: { ar: "السياسة", en: "Policy" },
+  team: { ar: "الفريق", en: "Team" },
+  resource: { ar: "السجل", en: "Record" },
+  resource_scope: { ar: "نطاق السجلات", en: "Record scope" },
+  subject_type: { ar: "يُطبق على", en: "Applies to" },
+  active_sessions: { ar: "الجلسات النشطة", en: "Active sessions" },
+  boundary_before: { ar: "الحد قبل", en: "Boundary before" },
+  boundary_after: { ar: "الحد بعد", en: "Boundary after" },
   ticket: { ar: "التذكرة", en: "Ticket" },
   subject: { ar: "الموضوع", en: "Subject" },
   customer: { ar: "العميل", en: "Customer" },
@@ -488,6 +505,11 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
   const warnings = Array.isArray(preview.warnings) ? (preview.warnings as unknown[]).map(String) : [];
   const toolTitle = TOOL_TITLE[action.tool];
   const open = action.status === "proposed" || awaitingSecond;
+  // Access changes: two approvers when destructive or widening, and never the admin it affects.
+  const isIam = action.tool.startsWith("iam.");
+  const affects = Array.isArray(preview.affects_admins) ? (preview.affects_admins as unknown[]).map(String) : [];
+  const affectsMe = isIam && !!me && affects.some((id) => id.toLowerCase() === me.toLowerCase());
+  const needsTwo = isIam && (action.risk === "destructive" || preview.widens_access !== false);
 
   const settle = (next: AgentAction) => {
     updateAction(next);
@@ -545,8 +567,12 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
         <span className="ma-agent-proposal__badges">
           <Badge def={RISK[action.risk]} />
           <Badge def={STATUS[action.status]} />
+          {needsTwo && action.status === "proposed" ? (
+            <Badge def={{ label: { ar: "يحتاج موافقتين", en: "Needs 2 approvers" }, tone: "warning" }} />
+          ) : null}
         </span>
       </header>
+      {isIam ? <IamChange preview={preview} affectsMe={affectsMe && open} /> : null}
 
       {shown.length ? (
         <dl className="ma-agent-proposal__facts">
@@ -688,5 +714,56 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
         </p>
       ) : null}
     </article>
+  );
+}
+
+/** What an access (IAM) proposal changes: scopes, rules, who it reaches and the simulator diff. */
+function IamChange({ preview, affectsMe }: { preview: Record<string, unknown>; affectsMe: boolean }) {
+  const t = useT();
+  const list = (key: string) => (Array.isArray(preview[key]) ? (preview[key] as unknown[]) : []);
+  const added = list("scopes_added").map(String);
+  const removed = list("scopes_removed").map(String);
+  const after = list("statements_after") as { effect?: string; actions?: string[]; conditions?: Record<string, unknown>; principals?: string[] }[];
+  const changes = list("access_changes") as { admin_user_id?: string; action?: string; before?: string; after?: string }[];
+  const affects = list("affects_admins");
+  return (
+    <div className="ma-agent-proposal__text">
+      {affectsMe ? (
+        <p className="ma-agent-proposal__quote">
+          {t("هذا التغيير يمس صلاحياتك؛ يجب أن يعتمده مشرف آخر.", "This change affects your own access; another admin must approve it.")}
+        </p>
+      ) : null}
+      <span className="ma-agent-proposal__text-label">
+        {preview.widens_access === false
+          ? t("يقلّص الوصول", "Narrows access")
+          : t("يوسّع الوصول", "Widens access")}
+        {affects.length ? ` · ${t(`يمس ${affects.length} مشرف`, `Affects ${affects.length} admin(s)`)}` : ""}
+      </span>
+      {added.length ? <p dir="ltr">+ {added.join(", ")}</p> : null}
+      {removed.length ? <p dir="ltr">− {removed.join(", ")}</p> : null}
+      {after.length ? (
+        <ul dir="ltr">
+          {after.map((statement, index) => (
+            <li key={index}>
+              {(statement.effect ?? "").toUpperCase()} {(statement.actions ?? []).join(", ")}
+              {statement.principals?.length ? ` → ${statement.principals.join(", ")}` : ""}
+              {statement.conditions && Object.keys(statement.conditions).length ? ` if ${JSON.stringify(statement.conditions)}` : ""}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {changes.length ? (
+        <>
+          <span className="ma-agent-proposal__text-label">{t("ما سيتغير (المحاكي)", "What changes (simulator)")}</span>
+          <ul dir="ltr">
+            {changes.map((change, index) => (
+              <li key={index}>
+                {change.action}: {change.before} → {change.after}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 }

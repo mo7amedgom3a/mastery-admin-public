@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useAdminAuth } from "@/lib/auth/store";
-import { canManageAccess } from "@/lib/permissions";
+import { canManageAccess, useCan } from "@/lib/permissions";
 import {
   Badge,
   Button,
@@ -34,6 +34,7 @@ import { SelectField } from "@/components/ui/select";
 import { SearchSelect } from "@/components/ui/search-select";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ScopePicker } from "../components/scope-picker";
+import { AdminSecurityCard } from "../components/security-cards";
 
 const RESOURCE_SCOPES: { value: ResourceScope; label: string }[] = [
   { value: "all", label: "All records" },
@@ -48,6 +49,7 @@ export default function UserDetailPage() {
   const queryClient = useQueryClient();
   const admin = useAdminAuth((state) => state.admin);
   const isSuper = Boolean(admin?.scopes.includes("*"));
+  const canSeeSecurity = useCan("security.read");
   const canWrite = canManageAccess(admin?.scopes);
 
   const userQuery = useQuery(accessQueries.user(adminUserId));
@@ -533,6 +535,7 @@ export default function UserDetailPage() {
           {!trace.data?.audit_logs.length ? <p className="ma-muted">{t("لا إجراءات بعد.", "No actions yet.")}</p> : null}
         </div>
       </Card>
+      {canSeeSecurity ? <AdminSecurityCard adminUserId={user.admin_user_id} isSuper={isSuper} /> : null}
       <ErrorAlert error={toggleStatus.error ?? revoke.error} />
       <ConfirmModal
         open={revoking}

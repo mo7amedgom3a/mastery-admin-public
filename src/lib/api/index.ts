@@ -14,6 +14,7 @@ export * from "@/lib/api/operation-types";
 export * from "@/lib/api/auth/admin-auth";
 export * from "@/lib/api/iam/rbac";
 export * from "@/lib/api/iam/access";
+export * from "@/lib/api/iam/security";
 
 // Dashboard
 export * from "@/lib/api/dashboard/dashboard";

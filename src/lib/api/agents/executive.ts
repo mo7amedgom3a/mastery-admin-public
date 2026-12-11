@@ -65,7 +65,7 @@ export type OrgMemoryInput = RequestBody<MemoryAddOp>;
 export type OrgMemoryKind = OrgMemoryItem["kind"];
 
 export type KpiPeriod = "yesterday" | "7d" | "30d" | "90d" | "mtd";
-export type Department = "revenue" | "product" | "customer" | "growth";
+export type Department = "revenue" | "product" | "customer" | "growth" | "trust";
 
 /** One KPI from the engine (the endpoint returns a free-form object, typed here). */
 export type KpiValue = {

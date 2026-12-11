@@ -60,6 +60,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   // Access management (groups, policies, audit traces).
   iam: ["admin:iam:read", "admin:iam:manage"],
   access: ["admin:iam:read", "admin:iam:manage"],
+  // Security analytics: events, findings, customer risk, employee activity.
+  security: ["admin:security:read", "admin:security:manage"],
 };
 
 /**
@@ -86,6 +88,7 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "retention.write": ["admin:retention:manage"],
   "searchIndex.write": ["admin:catalog:write"],
   "iam.manage": ["admin:iam:manage"],
+  "security.manage": ["admin:security:manage"],
   // Approve or send back expert drafts (profile, page, blog); approving applies them.
   "experts.review": ["admin:experts:review"],
   // Build credentials batches; only a super admin approves (the API checks `*`).

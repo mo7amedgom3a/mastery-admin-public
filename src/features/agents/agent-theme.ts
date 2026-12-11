@@ -19,12 +19,14 @@ export const AGENT_COLORS: Record<string, string> = {
   subscriptions: "#3d7bff",
   consultations: "#a3e635",
   marketing: "#ff3fbf",
-  // The AI organization (Executive room): the CEO and the managers of the four departments.
+  security: "#7c8cff",
+  // The AI organization (Executive room): the CEO and the managers of the five departments.
   ceo: "#f5b700",
   revenue: "#ff9f1c",
   product: "#8a64ff",
   customer: "#1fed8b",
   growth: "#ff3fbf",
+  trust: "#7c8cff",
 };
 
 const FALLBACK = ["#ff6555", "#49d4ff", "#8a64ff", "#13e5cc", "#fd4b7d", "#1fed8b", "#ffcd4c", "#3d7bff"];
