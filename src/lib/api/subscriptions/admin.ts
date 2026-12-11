@@ -11,6 +11,8 @@ type PlanOp = "admin_get_subscription_plan_api_v1_admin_subscriptions_plans__pla
 type PreviewPlanOp = "admin_preview_subscription_plan_api_v1_admin_subscriptions_plans__plan_id__preview_get";
 type UpdatePlanOp = "admin_update_subscription_plan_api_v1_admin_subscriptions_plans__plan_id__put";
 type SetProductsOp = "admin_set_subscription_plan_products_api_v1_admin_subscriptions_plans__plan_id__products_put";
+type LabOptionsOp = "admin_lab_options_api_v1_admin_subscriptions_lab_options_get";
+type SetPlanLabsOp = "admin_set_plan_labs_api_v1_admin_subscriptions_plans__plan_id__labs_put";
 type SetBenefitsOp = "admin_set_subscription_plan_benefits_api_v1_admin_subscriptions_plans__plan_id__benefits_put";
 type SetStatusOp = "admin_set_subscription_plan_status_api_v1_admin_subscriptions_plans__plan_id__status_post";
 type SetDiscountOp = "admin_set_subscription_plan_discount_api_v1_admin_subscriptions_plans__plan_id__discount_put";
@@ -55,6 +57,12 @@ export type SubscriptionPlanProduct = NonNullable<SubscriptionPlan["products"]>[
 export type SubscriptionPlanBenefit = NonNullable<SubscriptionPlan["benefits"]>[number];
 export type SubscriptionPlanTranslation = NonNullable<SubscriptionPlan["translations"]>[number];
 export type SubscriptionPlanDiscount = NonNullable<SubscriptionPlan["discount"]>;
+/** The practice labs a plan unlocks: none, all, or custom (included + a pool subscribers pick `allowance` from). */
+export type SubscriptionPlanLabs = NonNullable<SubscriptionPlan["labs"]>;
+export type SubscriptionPlanLab = NonNullable<SubscriptionPlanLabs["included"]>[number];
+export type SubscriptionPlanLabsMode = SubscriptionPlanLabs["mode"];
+export type SubscriptionLabOption = SuccessResponse<LabOptionsOp>[number];
+export type SetSubscriptionPlanLabsBody = RequestBody<SetPlanLabsOp>;
 export type CreateSubscriptionPlanBody = RequestBody<CreatePlanOp>;
 export type UpdateSubscriptionPlanBody = RequestBody<UpdatePlanOp>;
 export type SetSubscriptionPlanProductsBody = RequestBody<SetProductsOp>;
@@ -103,6 +111,8 @@ export const subscriptionPaths = {
   plan: "admin/subscriptions/plans/{plan_id}",
   preview: "admin/subscriptions/plans/{plan_id}/preview",
   products: "admin/subscriptions/plans/{plan_id}/products",
+  labs: "admin/subscriptions/plans/{plan_id}/labs",
+  labOptions: "admin/subscriptions/lab-options",
   benefits: "admin/subscriptions/plans/{plan_id}/benefits",
   status: "admin/subscriptions/plans/{plan_id}/status",
   discount: "admin/subscriptions/plans/{plan_id}/discount",
@@ -141,6 +151,7 @@ export const subscriptionKeys = {
   onboardingContact: () => [...subscriptionKeys.all, "onboarding-contact"] as const,
   subscriber: (id: string) => [...subscriptionKeys.all, "subscriber", id] as const,
   features: () => [...subscriptionKeys.all, "features"] as const,
+  labOptions: () => [...subscriptionKeys.all, "lab-options"] as const,
 };
 
 type PlanId = PathParams<PlanOp>["plan_id"];
@@ -188,6 +199,11 @@ export const setSubscriptionPlanProducts = (
   plan_id: PlanId,
   body: SetSubscriptionPlanProductsBody,
 ): Promise<SubscriptionPlan> => apiPut(subscriptionPaths.products, { path: { plan_id }, body });
+/** Published labs a plan can include (free ones are open to everyone anyway). */
+export const getSubscriptionLabOptions = (): Promise<SubscriptionLabOption[]> => apiGet(subscriptionPaths.labOptions);
+/** Replace the plan's labs. Existing subscribers keep the labs their plan snapshot granted. */
+export const setSubscriptionPlanLabs = (plan_id: PlanId, body: SetSubscriptionPlanLabsBody): Promise<SubscriptionPlan> =>
+  apiPut(subscriptionPaths.labs, { path: { plan_id }, body });
 export const setSubscriptionPlanBenefits = (
   plan_id: PlanId,
   body: SetSubscriptionPlanBenefitsBody,
@@ -267,4 +283,5 @@ export const subscriptionQueries = {
   teamLead: (id: string) => queryOptions({ queryKey: subscriptionKeys.teamLead(id), queryFn: () => getTeamLead(id) }),
   onboardingContact: () => queryOptions({ queryKey: subscriptionKeys.onboardingContact(), queryFn: getOnboardingContact }),
   features: () => queryOptions({ queryKey: subscriptionKeys.features(), queryFn: listSubscriptionFeatures }),
+  labOptions: () => queryOptions({ queryKey: subscriptionKeys.labOptions(), queryFn: getSubscriptionLabOptions }),
 };

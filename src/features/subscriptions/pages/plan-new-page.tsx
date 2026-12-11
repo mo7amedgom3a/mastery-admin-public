@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
-import { createSubscriptionPlan } from "@/lib/api";
+import { createSubscriptionPlan, setSubscriptionPlanLabs, type SubscriptionPlanLabsMode } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { toast } from "@/components/ui/toast";
 import { Alert, Button, Card, ErrorAlert, Field, FormActions, PageHead } from "@/components/ui/kit";
@@ -43,6 +43,7 @@ export default function SubscriptionPlanNewPage() {
   const [allowance, setAllowance] = useState("5");
   const [minSeats, setMinSeats] = useState("5");
   const [maxSeats, setMaxSeats] = useState("49");
+  const [labsMode, setLabsMode] = useState<SubscriptionPlanLabsMode>("none");
 
   const chooseX = planType === "choose_x";
   // Choose-X plans are annual only (CHX-01).
@@ -57,8 +58,8 @@ export default function SubscriptionPlanNewPage() {
   };
 
   const create = useMutation({
-    mutationFn: () =>
-      createSubscriptionPlan({
+    mutationFn: async () => {
+      const plan = await createSubscriptionPlan({
         slug: slug.trim(),
         audience_type: audience,
         plan_type: planType,
@@ -75,10 +76,22 @@ export default function SubscriptionPlanNewPage() {
           { locale_code: LOCALES.ar, title: titleAr.trim() },
           { locale_code: LOCALES.en, title: titleEn.trim() },
         ],
-      }),
-    onSuccess: (plan) => {
+      });
+      // "All labs" is set right away; specific labs are picked on the plan's Labs tab.
+      let labsSaved = true;
+      if (labsMode === "all") {
+        labsSaved = await setSubscriptionPlanLabs(plan.plan_id, { mode: "all", allowance: 0, labs: [] }).then(
+          () => true,
+          () => false,
+        );
+      }
+      return { plan, labsSaved };
+    },
+    onSuccess: ({ plan, labsSaved }) => {
       toast.success(t("تم إنشاء الباقة كمسودة", "Plan created as a draft"));
-      navigate(`/subscriptions/plans/${plan.plan_id}?tab=${planType === "standard" ? "resources" : "features"}`);
+      if (!labsSaved) toast.error(t("تعذّر حفظ المعامل. اضبطها من تبويب المعامل.", "Couldn't save the labs. Set them on the Labs tab."));
+      const tab = labsMode === "custom" || !labsSaved ? "labs" : planType === "standard" ? "resources" : "features";
+      navigate(`/subscriptions/plans/${plan.plan_id}?tab=${tab}`);
     },
   });
 
@@ -164,6 +177,22 @@ export default function SubscriptionPlanNewPage() {
                   </>
                 ) : null}
               </div>
+            </div>
+          </Card>
+
+          <Card title={t("المعامل", "Labs")}>
+            <div className="ma-field">
+              <SegmentedChoice<SubscriptionPlanLabsMode> label={t("المعامل التي تفتحها الباقة", "Labs the plan unlocks")} value={labsMode} onChange={setLabsMode}
+                options={[
+                  { value: "none", label: t("بدون معامل", "No labs") },
+                  { value: "all", label: t("كل المعامل", "All labs") },
+                  { value: "custom", label: t("معامل محددة", "Specific labs") },
+                ]} />
+              <span className="ma-help">
+                {labsMode === "custom"
+                  ? t("بعد الحفظ تنتقل إلى تبويب المعامل لاختيارها.", "After saving you go to the Labs tab to pick them.")
+                  : t("المعامل المجانية مفتوحة للجميع في كل الأحوال. يمكنك تغيير هذا لاحقًا من تبويب المعامل.", "Free labs are open to everyone either way. You can change this later on the Labs tab.")}
+              </span>
             </div>
           </Card>
 

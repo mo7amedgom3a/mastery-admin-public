@@ -15235,6 +15235,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/subscriptions/lab-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published labs a plan can include */
+        get: operations["admin_lab_options_api_v1_admin_subscriptions_lab_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/subscriptions/plans/{plan_id}/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the practice labs a plan unlocks (none, all, or custom included + pickable labs) */
+        put: operations["admin_set_plan_labs_api_v1_admin_subscriptions_plans__plan_id__labs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/labs/{lab_id}/access-tier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Free (open to everyone) or plan (unlocked by subscription plans, assignments, entitlements) */
+        put: operations["admin_labs_access_tier"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/labs/{lab_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published subscription plans that unlock this lab */
+        get: operations["admin_labs_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16831,6 +16899,12 @@ export interface components {
             avg_score?: number | null;
             /** Engine Id */
             engine_id?: string | null;
+            /**
+             * Access Tier
+             * @default plan
+             * @enum {string}
+             */
+            access_tier: "free" | "plan";
         };
         /** AdminLegacyImportResponse */
         AdminLegacyImportResponse: {
@@ -34646,6 +34720,8 @@ export interface components {
             created_at?: string | null;
             /** Updated At */
             updated_at?: string | null;
+            /** @description Practice labs this plan unlocks. */
+            labs?: components["schemas"]["PlanLabsOut"];
         };
         /** SubscriptionPlanBenefitIn */
         SubscriptionPlanBenefitIn: {
@@ -34830,6 +34906,8 @@ export interface components {
              * @description Full-library plans only: how many published courses and diplomas it grants today.
              */
             library_count?: number | null;
+            /** @description Practice labs this plan unlocks. */
+            labs?: components["schemas"]["PlanLabsOut"];
         };
         /**
          * SubscriptionQuoteOut
@@ -38439,6 +38517,151 @@ export interface components {
              * @description Shown to the expert and their AI helper.
              */
             note: string;
+        };
+        /** SetPlanLabsRequest */
+        SetPlanLabsRequest: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "all" | "custom";
+            /**
+             * Allowance
+             * @default 0
+             */
+            allowance: number;
+            /** Labs */
+            labs?: components["schemas"]["PlanLabIn"][];
+        };
+        /** LabOptionOut */
+        LabOptionOut: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /**
+             * Access Tier
+             * @enum {string}
+             */
+            access_tier: "free" | "plan";
+            /**
+             * Tagline
+             * @default
+             */
+            tagline: string;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /** Category Name */
+            category_name?: string | null;
+        };
+        /** AccessTierIn */
+        AccessTierIn: {
+            /**
+             * Access Tier
+             * @enum {string}
+             */
+            access_tier: "free" | "plan";
+        };
+        /** UnlockPlanRefOut */
+        UnlockPlanRefOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Audience Type */
+            audience_type: string;
+            /** Billing Interval */
+            billing_interval: string;
+            /** Price */
+            price: string;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Access Mode
+             * @default included
+             * @enum {string}
+             */
+            access_mode: "all" | "included" | "selectable";
+        };
+        /**
+         * PlanLabsOut
+         * @description Practice labs a plan offers. `all`: every lab; `custom`: `included` labs plus `allowance` picks from `selectable`.
+         */
+        PlanLabsOut: {
+            /**
+             * Mode
+             * @default none
+             * @enum {string}
+             */
+            mode: "none" | "all" | "custom";
+            /**
+             * Allowance
+             * @default 0
+             */
+            allowance: number;
+            /** Included */
+            included?: components["schemas"]["PlanLabOut"][];
+            /** Selectable */
+            selectable?: components["schemas"]["PlanLabOut"][];
+        };
+        /** PlanLabIn */
+        PlanLabIn: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /**
+             * Access Mode
+             * @default included
+             * @enum {string}
+             */
+            access_mode: "included" | "selectable";
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** PlanLabOut */
+        PlanLabOut: {
+            /**
+             * Lab Id
+             * Format: uuid
+             */
+            lab_id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Access Mode
+             * @default included
+             * @enum {string}
+             */
+            access_mode: "included" | "selectable";
+            /** Status */
+            status?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
         };
     };
     responses: never;
@@ -71451,6 +71674,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CredentialBatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lab_options_api_v1_admin_subscriptions_lab_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabOptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_plan_labs_api_v1_admin_subscriptions_plans__plan_id__labs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPlanLabsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanAdminResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_labs_access_tier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessTierIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_labs_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockPlanRefOut"][];
                 };
             };
             /** @description Validation Error */
