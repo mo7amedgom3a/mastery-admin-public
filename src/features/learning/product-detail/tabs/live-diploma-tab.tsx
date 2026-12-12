@@ -26,6 +26,17 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 
 const toIso = (local: string): string => new Date(local).toISOString();
 
+/** ISO timestamp → the browser-local "YYYY-MM-DDTHH:mm" a datetime-local input expects. */
+const toLocalInput = (iso: string | null | undefined): string => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+/** Seats field text → capacity; an empty field means no seat limit (null). */
+const toCapacity = (text: string): number | null => (text.trim() === "" ? null : Number(text));
+
 /**
  * A live diploma: its storefront fields, cohorts and — per cohort — sessions, students and the waitlist.
  * Everything is served by `/admin/catalog/live-diplomas/{slug}/...`.
@@ -108,7 +119,7 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
         <Card title={t("معلومات", "Facts")} className="ma-section-gap">
           <Dl
             rows={[
-              [t("المقاعد المتاحة", "Seats available"), String(diploma.seats_available)],
+              [t("المقاعد المتاحة", "Seats available"), diploma.seats_available == null ? t("بلا حد", "No limit") : String(diploma.seats_available)],
               [t("المقاعد المحجوزة", "Seats taken"), String(diploma.seats_taken)],
               [t("عدد الجلسات", "Sessions"), diploma.session_count != null ? String(diploma.session_count) : "—"],
             ]}
@@ -149,7 +160,7 @@ function CohortsCard({
         ends_at: toIso(draft.ends),
         timezone_name: "Asia/Riyadh",
         weeks_count: Number(draft.weeks || 1),
-        seat_capacity: Number(draft.seats || 0),
+        seat_capacity: toCapacity(draft.seats),
       };
       return createCohort(slug, body);
     },
@@ -203,7 +214,7 @@ function CohortsCard({
                   {" · "}
                   {formatDateTime(cohort.starts_at)} → {formatDateTime(cohort.ends_at)}
                   {" · "}
-                  {t("مقاعد", "seats")} {cohort.seats_taken}/{cohort.seat_capacity}
+                  {t("مقاعد", "seats")} {cohort.seats_taken}/{cohort.seat_capacity ?? t("بلا حد", "no limit")}
                 </span>
               </button>
               <span className="ma-cell-flex" style={{ gap: 6 }}>
@@ -223,7 +234,7 @@ function CohortsCard({
         <div className="ma-grid-2">
           <Field id="c-num" label={t("الرقم", "Number")} value={draft.number} onChange={(v) => setDraft((d) => ({ ...d, number: v }))} />
           <Field id="c-weeks" label={t("عدد الأسابيع", "Weeks")} value={draft.weeks} onChange={(v) => setDraft((d) => ({ ...d, weeks: v }))} />
-          <Field id="c-seats" label={t("المقاعد", "Seats")} value={draft.seats} onChange={(v) => setDraft((d) => ({ ...d, seats: v }))} />
+          <Field id="c-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={draft.seats} onChange={(v) => setDraft((d) => ({ ...d, seats: v }))} />
           <Field id="c-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
           <Field id="c-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
         </div>
@@ -278,6 +289,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
 
   return (
     <Card title={t(`الدفعة #${cohort?.cohort_number ?? ""}`, `Cohort #${cohort?.cohort_number ?? ""}`)}>
+      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}`} slug={slug} cohort={cohort} /> : null}
       <ErrorAlert error={createSession.error || removeSession.error} title={t("تعذّر تحديث الجلسات", "Couldn't update sessions")} />
 
       <Card title={t("الجلسات", "Sessions")}>
@@ -313,6 +325,71 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
       <Card title={t("الطلاب", "Students")} className="ma-section-gap">
         {students.isLoading ? <Loading /> : <DataTable rows={students.data ?? []} columns={columns} empty={t("لا طلاب.", "No students.")} />}
       </Card>
+    </Card>
+  );
+}
+
+/** Edit a cohort's number, title, dates, enrollment deadline, seats and status. */
+function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    number: String(cohort.cohort_number),
+    title: cohort.title ?? "",
+    starts: toLocalInput(cohort.starts_at),
+    ends: toLocalInput(cohort.ends_at),
+    closes: toLocalInput(cohort.enrollment_closes_at),
+    weeks: String(cohort.weeks_count),
+    seats: cohort.seat_capacity == null ? "" : String(cohort.seat_capacity),
+    status: cohort.status as CohortWrite["status"],
+  });
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  const save = useMutation({
+    mutationFn: () =>
+      updateCohort(slug, cohort.cohort_id, {
+        cohort_number: Number(form.number),
+        title: form.title.trim() || null,
+        status: form.status,
+        starts_at: toIso(form.starts),
+        ends_at: toIso(form.ends),
+        enrollment_closes_at: form.closes ? toIso(form.closes) : null,
+        timezone_name: cohort.timezone_name,
+        weeks_count: Number(form.weeks || 1),
+        seat_capacity: toCapacity(form.seats),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) });
+      queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(slug) });
+    },
+  });
+
+  return (
+    <Card title={t("بيانات الدفعة", "Cohort details")}>
+      <ErrorAlert error={save.error} title={t("تعذّر حفظ الدفعة", "Couldn't save the cohort")} />
+      <div className="ma-grid-2">
+        <Field id="e-num" type="number" label={t("رقم الدفعة", "Cohort number")} value={form.number} onChange={(v) => set({ number: v })} />
+        <Field id="e-title" label={t("العنوان", "Title")} value={form.title} onChange={(v) => set({ title: v })} />
+        <Field id="e-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={form.starts} onChange={(v) => set({ starts: v })} />
+        <Field id="e-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={form.ends} onChange={(v) => set({ ends: v })} />
+        <Field id="e-closes" type="datetime-local" label={t("يغلق التسجيل", "Enrollment closes")} hint={t("اختياري", "Optional")} value={form.closes} onChange={(v) => set({ closes: v })} />
+        <Field id="e-weeks" type="number" label={t("عدد الأسابيع", "Weeks")} value={form.weeks} onChange={(v) => set({ weeks: v })} />
+        <Field id="e-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={form.seats} onChange={(v) => set({ seats: v })} />
+        <Field
+          id="e-status"
+          label={t("الحالة", "Status")}
+          value={form.status}
+          onChange={(v) => set({ status: v as CohortWrite["status"] })}
+          options={[
+            ["draft", t("مسودة", "Draft")],
+            ["open", t("مفتوحة", "Open")],
+            ["closed", t("مغلقة", "Closed")],
+            ["ended", t("انتهت", "Ended")],
+          ]}
+        />
+      </div>
+      <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ الدفعة", "Save cohort")} disabled={save.isPending || !form.starts || !form.ends || !form.number} onClick={() => save.mutate()} />
+      {save.isSuccess ? <Alert kind="success" title={t("تم حفظ الدفعة.", "Cohort saved.")} /> : null}
     </Card>
   );
 }
