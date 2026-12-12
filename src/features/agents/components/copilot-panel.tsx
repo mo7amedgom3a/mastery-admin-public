@@ -763,7 +763,14 @@ export function AgentReply({
           status: step.status,
           startedAt: step.startedAt,
           endedAt: step.endedAt,
-          result: typeof step.count === "number" ? String(step.count) : undefined,
+          result:
+            step.skipped === "duplicate" || step.skipped === "reused"
+              ? t("نتيجة محفوظة", "Saved result")
+              : step.skipped === "skipped"
+                ? t("تم التخطي", "Skipped")
+                : typeof step.count === "number"
+                  ? String(step.count)
+                  : undefined,
           error: step.error,
         }))}
         labels={{
