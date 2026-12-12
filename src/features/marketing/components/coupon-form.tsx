@@ -24,9 +24,14 @@ type FormState = {
   isActive: boolean;
   /** Valid on every subscription plan (product type scope). */
   subscriptions: boolean;
+  /** Valid on every one-off product (course, diploma, …) but not on subscriptions. */
+  oneOffProducts: boolean;
   subscriptionDuration: "once" | "repeating" | "forever";
   subscriptionMonths: string;
 };
+
+/** Product types that together mean "every product except subscriptions". */
+const ONE_OFF_TYPES = ["course", "diploma", "live_diploma", "package", "bundle", "consultation"] as const;
 
 const toMajor = (minor: number | null | undefined) => (minor == null ? "" : String(minor / 100));
 const toMinor = (major: string) => (major.trim() === "" ? null : Math.round(Number(major) * 100));
@@ -50,6 +55,7 @@ function initialState(coupon?: Coupon): FormState {
     firstPurchaseOnly: coupon?.first_purchase_only ?? false,
     isActive: coupon?.is_active ?? true,
     subscriptions: (coupon?.product_types ?? []).includes("subscription"),
+    oneOffProducts: (coupon?.product_types ?? []).some((type) => type !== "subscription"),
     subscriptionDuration: coupon?.subscription_duration ?? "once",
     subscriptionMonths: coupon?.subscription_months != null ? String(coupon.subscription_months) : "3",
   };
@@ -132,7 +138,7 @@ export function CouponForm({
       first_purchase_only: form.firstPurchaseOnly,
       is_active: form.isActive,
       customer_id: coupon?.customer_id ?? null,
-      product_types: form.subscriptions ? ["subscription"] : [],
+      product_types: [...(form.oneOffProducts ? ONE_OFF_TYPES : []), ...(form.subscriptions ? (["subscription"] as const) : [])],
       subscription_duration: form.subscriptionDuration,
       subscription_months: form.subscriptionDuration === "repeating" ? toInt(form.subscriptionMonths) : null,
     });
@@ -204,6 +210,13 @@ export function CouponForm({
         </span>
       </div>
 
+      <Check
+        id="coupon-one-off"
+        label={t("يسري على كل المنتجات (بدون الاشتراكات)", "Valid on every product (not subscriptions)")}
+        hint={t("الدورات والدبلومات والدبلومات المباشرة والباقات والاستشارات", "courses, diplomas, live diplomas, packages, bundles, consultations")}
+        checked={form.oneOffProducts}
+        onChange={set("oneOffProducts")}
+      />
       <Check
         id="coupon-subscriptions"
         label={t("يسري على الاشتراكات", "Valid on subscriptions")}

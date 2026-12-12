@@ -27,6 +27,8 @@ export type AgentStep = {
   status: "running" | "ok" | "error";
   error?: string;
   count?: number;
+  /** Not run, and not a failure: the same call was already made this turn, or the step budget ran out. */
+  skipped?: "duplicate" | "skipped" | "reused";
   /** When this panel saw the call start and end (ms); absent for calls loaded from history. */
   startedAt?: number;
   endedAt?: number;
@@ -232,6 +234,11 @@ export function applyAgentEvent(
                   status: event.ok ? "ok" : "error",
                   error: event.error,
                   count: event.count ?? event.total,
+                  skipped: event.reused
+                    ? "reused"
+                    : event.status === "duplicate" || event.status === "skipped"
+                      ? event.status
+                      : undefined,
                   endedAt: Date.now(),
                   sources: event.sources?.length ? event.sources : undefined,
                   resources: event.resources?.length ? event.resources : undefined,

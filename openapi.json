@@ -95648,11 +95648,11 @@
           "product_types": {
             "items": {
               "type": "string",
-              "const": "subscription"
+              "enum": ["subscription", "course", "diploma", "live_diploma", "package", "bundle", "consultation"]
             },
             "type": "array",
             "title": "Product Types",
-            "description": "`subscription` makes the coupon valid on every subscription plan."
+            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out."
           },
           "subscription_duration": {
             "type": "string",
@@ -95859,11 +95859,11 @@
           "product_types": {
             "items": {
               "type": "string",
-              "const": "subscription"
+              "enum": ["subscription", "course", "diploma", "live_diploma", "package", "bundle", "consultation"]
             },
             "type": "array",
             "title": "Product Types",
-            "description": "`subscription` makes the coupon valid on every subscription plan."
+            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out."
           },
           "subscription_duration": {
             "type": "string",

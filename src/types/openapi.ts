@@ -23004,7 +23004,7 @@ export interface components {
              * Product Types
              * @description `subscription` makes the coupon valid on every subscription plan.
              */
-            product_types?: "subscription"[];
+            product_types?: ("subscription" | "course" | "diploma" | "live_diploma" | "package" | "bundle" | "consultation")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.
@@ -23085,7 +23085,7 @@ export interface components {
              * Product Types
              * @description `subscription` makes the coupon valid on every subscription plan.
              */
-            product_types?: "subscription"[];
+            product_types?: ("subscription" | "course" | "diploma" | "live_diploma" | "package" | "bundle" | "consultation")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.

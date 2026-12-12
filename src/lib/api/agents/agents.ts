@@ -234,6 +234,8 @@ export type AgentEvent =
       count?: number;
       total?: number;
       status?: string;
+      /** Served from the conversation's saved results: the same data, not fetched again. */
+      reused?: boolean;
       changed?: boolean;
       /** Pages a web step used (web.search / web.scrape / sources.read). */
       sources?: { url: string; title: string; snippet?: string }[];
