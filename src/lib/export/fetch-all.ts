@@ -1,7 +1,7 @@
 import type { PageResult } from "@/components/ui/paged-list";
 import { ApiError } from "@/lib/api/client";
 
-export const EXCEL_ROW_LIMIT = 5_000;
+export const EXCEL_ROW_LIMIT = 50_000;
 export const PDF_ROW_LIMIT = 500;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -25,7 +25,7 @@ async function withRetry<R>(run: () => Promise<R>): Promise<R> {
  */
 export async function fetchAllPages<T>(
   fetchPage: (offset: number, limit: number) => Promise<PageResult<T>>,
-  { pageSize = 50, max = EXCEL_ROW_LIMIT, onProgress }: { pageSize?: number; max?: number; onProgress?: (done: number, total: number) => void } = {},
+  { pageSize = 100, max = EXCEL_ROW_LIMIT, onProgress }: { pageSize?: number; max?: number; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<{ items: T[]; total: number; truncated: boolean }> {
   const items: T[] = [];
   let total = Infinity;

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { behaviorQueries, type EventStreamRow } from "@/lib/api";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { buildWindows } from "@/lib/dates";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -20,13 +21,14 @@ export default function BehaviorMapPage() {
   const [eventType, setEventType] = useState("");
   const [entityType, setEntityType] = useState("");
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("analytics:behavior-map", PAGE_SIZE);
 
   const params = {
     start: from,
     end: to,
     event_type: eventType || undefined,
     entity_type: entityType || undefined,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     offset,
   };
   const stream = useQuery(behaviorQueries.events(params));
@@ -74,7 +76,7 @@ export default function BehaviorMapPage() {
               rows={data?.items ?? []}
               columns={columns}
               empty={t("لا أحداث.", "No events.")}
-              footer={data ? <Pagination total={data.total} limit={data.limit} offset={data.offset} onPage={setOffset} /> : null}
+              footer={data ? <Pagination total={data.total} limit={data.limit} offset={data.offset} onPage={setOffset} pageSizes={pageSizeChoices(PAGE_SIZE)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} /> : null}
             />
           </Card>
         )}

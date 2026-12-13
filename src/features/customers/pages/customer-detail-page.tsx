@@ -33,6 +33,7 @@ import {
   CustomerNotesCard,
 } from "@/features/customers/components/customer-management";
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
+import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
   { value: "active", ar: "تفعيل", en: "Activate" },
@@ -58,13 +59,17 @@ export default function CustomerDetailPage() {
     queryClient.invalidateQueries({ queryKey: customersKeys.all });
   };
 
+  // Writes go to the profile's own ref: the URL may hold `legacy:user:N` for an imported account,
+  // which the B2C-only write endpoints refuse (BUG-047).
+  const writeRef = profile?.ref ?? id;
+
   const statusMutation = useMutation({
-    mutationFn: (status: string) => setCustomerStatus(id, { status }),
+    mutationFn: (status: string) => setCustomerStatus(writeRef, { status }),
     onSuccess: invalidate,
   });
 
   const saveMutation = useMutation({
-    mutationFn: (body: AdminCustomerUpdateRequest) => updateCustomer(id, body),
+    mutationFn: (body: AdminCustomerUpdateRequest) => updateCustomer(writeRef, body),
     onSuccess: () => {
       setEditing(false);
       invalidate();
@@ -184,6 +189,7 @@ export default function CustomerDetailPage() {
             ) : (
               <Entitlements entitlements={customer360.data?.entitlements} loading={customer360.isLoading} />
             )}
+            {!readOnly && profile.customer_id ? <CustomerQuizAttemptsCard customerRef={profile.ref} /> : null}
             {!readOnly && profile.customer_id && can("affiliates.read") ? (
               <div className="ma-section-gap">
                 <CustomerReferralsCard customerId={profile.customer_id} />
@@ -345,27 +351,57 @@ function EditCustomerForm({
   const [countryCode, setCountryCode] = useState(initial.country_code || "");
   const [locale, setLocale] = useState(initial.preferred_locale || "ar");
   const [currency, setCurrency] = useState(initial.preferred_currency || "USD");
+  const [submitted, setSubmitted] = useState(false);
+
+  // The API takes an ISO country code (2 letters) and currency (3 letters); anything else is a 422.
+  const country = countryCode.trim().toUpperCase();
+  const currencyCode = currency.trim().toUpperCase();
+  const errors = {
+    country: country && !/^[A-Z]{2}$/.test(country) ? t("حرفان إنجليزيان فقط، مثل SA أو EG.", "Two letters only, e.g. SA or EG.") : null,
+    currency: currencyCode && !/^[A-Z]{3}$/.test(currencyCode) ? t("ثلاثة أحرف إنجليزية، مثل SAR أو USD.", "Three letters, e.g. SAR or USD.") : null,
+  };
+  const invalid = Boolean(errors.country || errors.currency);
 
   return (
     <Card title={t("تعديل بيانات العميل", "Edit customer")}>
       <form
         className="ma-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          setSubmitted(true);
+          if (invalid) return;
           onSave({
-            full_name: fullName,
-            phone: phone || null,
-            country_code: countryCode || null,
+            full_name: fullName.trim(),
+            phone: phone.trim() || null,
+            country_code: country || null,
             preferred_locale: locale || null,
-            preferred_currency: currency || null,
+            preferred_currency: currencyCode || null,
           });
         }}
       >
         <div className="ma-cols ma-cols--2">
-          <Field id="customer-name" label={t("الاسم الكامل", "Full name")} value={fullName} onChange={setFullName} />
-          <Field id="customer-phone" dir="ltr" label={t("الهاتف", "Phone")} value={phone} onChange={setPhone} />
-          <Field id="customer-country" dir="ltr" label={t("رمز الدولة", "Country code")} value={countryCode} onChange={setCountryCode} />
-          <Field id="customer-currency" dir="ltr" label={t("العملة المفضلة", "Preferred currency")} value={currency} onChange={setCurrency} />
+          <Field id="customer-name" label={t("الاسم الكامل", "Full name")} value={fullName} onChange={setFullName} maxLength={300} />
+          <Field id="customer-phone" dir="ltr" label={t("الهاتف", "Phone")} value={phone} onChange={setPhone} maxLength={80} />
+          <Field
+            id="customer-country"
+            dir="ltr"
+            label={t("رمز الدولة", "Country code")}
+            value={countryCode}
+            onChange={(next: string) => setCountryCode(next.toUpperCase())}
+            maxLength={2}
+            placeholder="SA"
+            error={submitted ? errors.country : null}
+          />
+          <Field
+            id="customer-currency"
+            dir="ltr"
+            label={t("العملة المفضلة", "Preferred currency")}
+            value={currency}
+            onChange={(next: string) => setCurrency(next.toUpperCase())}
+            maxLength={3}
+            error={submitted ? errors.currency : null}
+          />
           <Field
             id="customer-locale"
             label={t("اللغة المفضلة", "Preferred locale")}

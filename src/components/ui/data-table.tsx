@@ -10,10 +10,12 @@ import {
 
 import { useT } from "@/lib/i18n";
 import { Button, Empty, ErrorAlert, Loading } from "@/components/ui/kit";
+import { Icon } from "@/components/ui/icon";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -49,6 +51,11 @@ export type Column<T> = {
   exportCurrency?: (row: T) => string | null | undefined;
   /** Set `false` for action/avatar columns that must not appear in exports. */
   exportable?: boolean;
+  /**
+   * Always shown: the column menu lists it as fixed and "hide all" leaves it (QA BUG-094). Defaults to
+   * the first column (the row's name/number) and to header-less action columns.
+   */
+  essential?: boolean;
 };
 
 /** Enables the Export menu (Excel, and PDF when `pdf`). Without `fetchAll` the current rows are exported. */
@@ -136,8 +143,9 @@ export function DataTable<T>({
 
   const tableColumns = useMemo<ColumnDef<T>[]>(
     () =>
-      columns.map((column) => ({
+      columns.map((column, index) => ({
         id: column.key,
+        enableHiding: !(column.essential ?? (index === 0 || !column.header.trim())),
         accessorFn: (row: T) => (column.sortValue ? column.sortValue(row) : (row as Record<string, unknown>)[column.key]),
         enableSorting: manual ? Boolean(column.sortKey) : Boolean(column.sortable),
         meta: { header: column.header, align: column.align, width: column.width } satisfies Meta,
@@ -209,6 +217,11 @@ export function DataTable<T>({
     ) : null;
 
   const hideable = table.getAllColumns().filter((column) => column.getCanHide());
+  // Essential columns with a header are listed as fixed (checked, locked) so it is clear why they stay.
+  const fixedColumns = table.getAllColumns().filter((column) => !column.getCanHide() && (column.columnDef.meta as Meta | undefined)?.header.trim());
+  const hiddenCount = hideable.filter((column) => !column.getIsVisible()).length;
+  const allCount = table.getAllColumns().filter((column) => (column.columnDef.meta as Meta | undefined)?.header.trim()).length;
+  const shownCount = allCount - hiddenCount;
   const showToggle = (showColumnToggle ?? columns.length > 5) && hideable.length > 2 && rows.length > 0;
 
   let body: ReactNode;
@@ -222,11 +235,40 @@ export function DataTable<T>({
       {showToggle ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button sm icon="layers" label={t("الأعمدة", "Columns")} />
+          <Button
+            sm
+            icon="layers"
+            label={hiddenCount ? t(`الأعمدة (${shownCount}/${allCount})`, `Columns (${shownCount}/${allCount})`) : t("الأعمدة", "Columns")}
+          />
         </DropdownMenuTrigger>
-        <DropdownMenuContent>
+        <DropdownMenuContent className="ma-colmenu">
           <DropdownMenuLabel>{t("إظهار الأعمدة", "Toggle columns")}</DropdownMenuLabel>
+          <div className="ma-colmenu__bulk">
+            <DropdownMenuItem disabled={!hiddenCount} onSelect={(event) => { event.preventDefault(); table.toggleAllColumnsVisible(true); }}>
+              {t("إظهار الكل", "Show all")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={hideable.every((column) => !column.getIsVisible())}
+              onSelect={(event) => {
+                event.preventDefault();
+                setColumnVisibility(Object.fromEntries(hideable.map((column) => [column.id, false])));
+              }}
+            >
+              {t("إخفاء الكل", "Hide all")}
+            </DropdownMenuItem>
+          </div>
           <DropdownMenuSeparator />
+          {fixedColumns.map((column) => {
+            const meta = column.columnDef.meta as Meta | undefined;
+            return (
+              <DropdownMenuCheckboxItem key={column.id} checked disabled className="ma-colmenu__fixed">
+                <span className="ma-colmenu__name">{meta?.header ?? column.id}</span>
+                <span className="ma-colmenu__lock" aria-label={t("أساسي، لا يُخفى", "Essential, always shown")}>
+                  <Icon name="lock" />
+                </span>
+              </DropdownMenuCheckboxItem>
+            );
+          })}
           {hideable.map((column) => {
             const meta = column.columnDef.meta as Meta | undefined;
             return (
@@ -236,7 +278,7 @@ export function DataTable<T>({
                 onCheckedChange={(value) => column.toggleVisibility(Boolean(value))}
                 onSelect={(event) => event.preventDefault()}
               >
-                {meta?.header ?? column.id}
+                <span className="ma-colmenu__name">{meta?.header ?? column.id}</span>
               </DropdownMenuCheckboxItem>
             );
           })}

@@ -23,6 +23,9 @@ export const authPaths = {
   refresh: "admin/auth/refresh",
   logout: "admin/auth/logout",
   me: "admin/me",
+  forgotPassword: "admin/auth/password/forgot",
+  passwordLink: "admin/auth/password/link",
+  setPassword: "admin/auth/password/set",
 } as const;
 
 export const authKeys = {
@@ -44,6 +47,28 @@ export function adminRefresh(body: AdminRefreshRequest = {}): Promise<AdminAuthR
 
 export function adminLogout(body: AdminLogoutRequest = {}): Promise<void> {
   return apiPost(authPaths.logout, { body });
+}
+
+/** What a set-password link is for (welcome invite or reset). 404 when invalid, used or expired. */
+export type AdminPasswordLinkInfo = {
+  purpose: "invite" | "reset";
+  email: string;
+  first_name: string;
+  expires_at: string;
+  min_length: number;
+};
+
+/** Always 202: the API never says whether the email has an admin account. */
+export function adminForgotPassword(email: string): Promise<{ accepted: boolean }> {
+  return apiPost(authPaths.forgotPassword, { body: { email } });
+}
+
+export function adminPasswordLink(token: string): Promise<AdminPasswordLinkInfo> {
+  return apiPost(authPaths.passwordLink, { body: { token } });
+}
+
+export function adminSetPassword(token: string, password: string): Promise<void> {
+  return apiPost(authPaths.setPassword, { body: { token, password } });
 }
 
 export function adminMe(): Promise<AdminProfile> {

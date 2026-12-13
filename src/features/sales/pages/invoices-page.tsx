@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { listOrders, type AdminOrder } from "@/lib/api";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { formatAmount, formatDayMonth, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -23,10 +24,11 @@ export default function InvoicesPage() {
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [invoiceFilter, setInvoiceFilter] = useState("all");
+  const [pageSize, setPageSize] = usePageSize("sales:invoices", PAGE_SIZE);
 
   const orders = useQuery({
-    queryKey: ["sales", "invoices", { offset }],
-    queryFn: () => listOrders({ source: "b2c", limit: PAGE_SIZE, offset }),
+    queryKey: ["sales", "invoices", { offset, pageSize }],
+    queryFn: () => listOrders({ source: "b2c", limit: pageSize, offset }),
   });
 
   const rawRows = orders.data?.items ?? [];
@@ -108,7 +110,7 @@ export default function InvoicesPage() {
               return { items: all.items.filter(matches), truncated: all.truncated };
             },
           }}
-          footer={orders.data ? <Pagination total={orders.data.total} limit={orders.data.limit} offset={orders.data.offset} onPage={setOffset} /> : null}
+          footer={orders.data ? <Pagination total={orders.data.total} limit={orders.data.limit} offset={orders.data.offset} onPage={setOffset} pageSizes={pageSizeChoices(PAGE_SIZE)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} /> : null}
         />
       </Card>
     </>

@@ -139,7 +139,7 @@ export function LabActions({ detail, compact = false }: { detail: LabDetail; com
           {lab.engine_key === "schema" ? (
             <Button sm kind="ghost" label={t("تحويل إلى بلوكات", "Convert to blocks")} onClick={() => setConverting(true)} />
           ) : null}
-          {!compact && lab.status !== "archived" ? (
+          {!compact && lab.status !== "archived" && can("labs.delete") ? (
             <Button sm kind="ghost" label={t("أرشفة", "Archive")} onClick={() => setArchiving(true)} />
           ) : null}
         </>

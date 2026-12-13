@@ -497,7 +497,7 @@ export function MetricCard({
         />
       </div>
 
-      <div dir="ltr" className="mt-2 flex justify-between text-[11px] tabular-nums text-fg-muted">
+      <div dir="ltr" className="mt-2 flex justify-between text-xs tabular-nums text-fg-muted">
         <span>{firstDay ? formatShort(firstDay.date) : ""}</span>
         <span className="flex items-center gap-1.5">
           <span className="h-px w-3 border-t border-dashed border-[var(--text-muted)]" />

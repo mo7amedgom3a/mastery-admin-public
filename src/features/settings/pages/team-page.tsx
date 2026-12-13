@@ -11,6 +11,7 @@ import {
   type AdminUser,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { Badge, Button, Card, ErrorAlert, Field, FormActions, Kpi, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/primitives";
@@ -22,7 +23,7 @@ export default function TeamPage() {
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const limit = 25;
+  const [limit, setLimit] = usePageSize("settings:team", 25);
 
   const users = useQuery({ queryKey: iamKeys.adminUsers({ limit, offset }), queryFn: () => listAdminUsers({ limit, offset }) });
   const roles = useQuery({ queryKey: iamKeys.roles(), queryFn: listRoles });
@@ -142,7 +143,7 @@ export default function TeamPage() {
           loading={users.isLoading}
           error={users.error}
           empty={t("لا حسابات مطابقة.", "No matching accounts.")}
-          footer={users.data ? <Pagination total={users.data.total} limit={users.data.limit} offset={users.data.offset} onPage={setOffset} /> : null}
+          footer={users.data ? <Pagination total={users.data.total} limit={users.data.limit} offset={users.data.offset} onPage={setOffset} pageSizes={pageSizeChoices(25)} onPageSize={(size) => { setLimit(size); setOffset(0); }} /> : null}
         />
       </Card>
     </>

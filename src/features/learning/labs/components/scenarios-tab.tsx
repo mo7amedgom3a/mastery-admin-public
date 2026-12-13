@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { can } from "@/lib/permissions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -150,7 +151,9 @@ export function ScenariosTab({
                         setDuplicateKey(`${scenario.key}-copy`);
                       }}
                     />
-                    <Button sm kind="ghost" label={t("حذف", "Delete")} onClick={() => setRemoving(scenario)} />
+                    {can("labs.delete") ? (
+                      <Button sm kind="ghost" label={t("حذف", "Delete")} onClick={() => setRemoving(scenario)} />
+                    ) : null}
                   </>
                 ) : null}
               </div>

@@ -9,6 +9,7 @@ import {
   type IamAdminUser,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { Badge, Button, Card, Empty, Kpi } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -26,6 +27,7 @@ export function AuditTab() {
   const [adminId, setAdminId] = useState(params.get("actor") ?? "");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("iam:audit", LIMIT);
   const [selected, setSelected] = useState<AuditLog | null>(null);
 
   const groups = useQuery(accessQueries.groups({ limit: 200 }));
@@ -35,7 +37,7 @@ export function AuditTab() {
       group_id: groupId || undefined,
       actor_id: adminId || undefined,
       search: search || undefined,
-      limit: LIMIT,
+      limit: pageSize,
       offset,
     }),
   );
@@ -203,6 +205,11 @@ export function AuditTab() {
                 limit={audit.data.limit}
                 offset={audit.data.offset}
                 onPage={setOffset}
+                pageSizes={pageSizeChoices(LIMIT)}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setOffset(0);
+                }}
               />
             ) : null
           }

@@ -1,0 +1,114 @@
+/* QA UI/UX pass, admin dashboard (sheet rows BUG-086–097). Loaded after the other component sheets. */
+
+/* ---------- BUG-093: one table look for every list ----------
+   The same row height, padding, header and alignment for DataTable (ma-table), the course-detail
+   tables (cd-table) and the few hand-built ma-table pages. */
+.ma-table, .cd-table { font-size: 14px; line-height: 20px; }
+.ma-table th, .cd-table th {
+  height: 44px; padding-block: var(--space-2); padding-inline: var(--space-4);
+  background: color-mix(in srgb, var(--text) 4%, var(--surface)); color: var(--text-muted);
+  font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  text-align: start; vertical-align: middle; white-space: nowrap;
+  border-block-end: 1px solid var(--line);
+}
+.ma-table td, .cd-table td {
+  height: 56px; padding-block: var(--space-2); padding-inline: var(--space-4);
+  text-align: start; vertical-align: middle;
+}
+.cd-table td { border-block-start: 0; border-block-end: 1px solid var(--line); }
+.cd-table tbody tr:last-child td { border-block-end: 0; }
+/* Breathing room at the card's edges, the same in both table kinds. */
+.ma-table th:first-child, .ma-table td:first-child, .cd-table th:first-child, .cd-table td:first-child { padding-inline-start: 20px; }
+.ma-table th:last-child, .ma-table td:last-child, .cd-table th:last-child, .cd-table td:last-child { padding-inline-end: 20px; }
+/* Numbers: end-aligned, even-width digits, header follows its column. */
+.ma-table .is-num, .cd-table .cd-num-col { text-align: end; font-variant-numeric: tabular-nums; }
+.ma-table tbody tr, .cd-table tbody tr { transition: background-color var(--dur) var(--ease); }
+.cd-table tbody tr:hover { background: var(--fill-soft); }
+.ma-table .ma-cell-sub { margin-block-start: 2px; font-size: 12px; line-height: 16px; }
+.ma-table .ma-cell-main { line-height: 20px; }
+
+/* ---------- BUG-095: one type family ----------
+   Ids and amounts set in font-mono (tickets, codes) read as another font: same family, even digits. */
+.ma-page .ma-num.font-mono, .ma-page .ma-link.font-mono, .ma-page .ma-cell-main.font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
+.ma-num { font-variant-numeric: tabular-nums; }
+/* Small print never below 12px (the 10–11px labels were unreadable in Arabic). */
+.ma-sort span[aria-hidden="true"] { font-size: 12px; }
+
+/* Table toolbar: every control the same 40px height as the filters (export, columns, refresh). */
+.ma-toolbar .ma-btn, .ma-toolbar__end .ma-btn { min-height: 40px; padding-block: 0; padding-inline: var(--space-4); font-size: 14px; line-height: 20px; }
+.ma-toolbar .ma-btn--icon, .ma-toolbar__end .ma-btn--icon { width: 40px; padding: 0; }
+
+/* ---------- BUG-091 / BUG-096: back link beside the breadcrumb ---------- */
+.ma-topbar__crumbs { display: flex; align-items: center; gap: var(--space-3); }
+.ma-crumb-back {
+  display: inline-flex; flex: none; align-items: center; gap: var(--space-1);
+  min-height: 32px; padding-inline: var(--space-2) var(--space-3); border-radius: var(--radius-control);
+  background: var(--fill-soft); color: var(--text); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none;
+  transition: background-color var(--dur) var(--ease);
+}
+.ma-crumb-back:hover { background: var(--fill-soft-hover); }
+.ma-crumb-back .ma-icon { width: 16px; height: 16px; }
+.ma-crumb-back + ol { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--line); }
+.ma-breadcrumbs li:last-child { color: var(--text); font-weight: 500; }
+@media (max-width: 599px) {
+  /* Small screens: the back link when there is one, otherwise only the current page. */
+  .ma-breadcrumbs li:not(:last-child) { display: none; }
+  .ma-breadcrumbs li:last-child > .ma-icon { display: none; }
+  .ma-crumb-back + ol { display: none; }
+}
+
+/* ---------- BUG-097: sidebar grouping, spacing, active state ---------- */
+/* Groups read as groups: more room between them, a hairline above each one after the first. */
+.ma-sidebar__section { margin-block-start: var(--space-4); }
+.ma-sidebar__section + .ma-sidebar__section { padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
+.ma-sidebar__section-btn { margin-block-end: var(--space-1); padding-block: var(--space-1); font-weight: 600; }
+.ma-sidebar__list { display: flex; flex-direction: column; gap: 2px; }
+/* Items: one height and padding; hover and active clearly different. */
+.ma-sidebar__link { min-height: 40px; padding-inline: var(--space-3); font-size: 15px; line-height: 22px; }
+.ma-sidebar__link[aria-current="page"], .ma-sidebar__link.is-active, .ma-sidebar__link.active,
+.ma-sidebar__sublink.is-active, .ma-sidebar__sublink[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--text); font-weight: 700;
+}
+.ma-sidebar__link[aria-current="page"]::before, .ma-sidebar__link.is-active::before, .ma-sidebar__link.active::before { inset-block: 8px; border-radius: 2px; }
+/* Sub-items: same active style as items (it was accent text on grey), slightly smaller. */
+.ma-sidebar__sublink { min-height: 36px; font-size: 14px; }
+/* A parent whose child is the current page: bold only, so a single row is highlighted. */
+.ma-sidebar__item.has-children:has(.ma-sidebar__sublink.is-active) > .ma-sidebar__row .ma-sidebar__link.is-active { background: transparent; }
+.ma-sidebar__item.has-children:has(.ma-sidebar__sublink.is-active) > .ma-sidebar__row .ma-sidebar__link.is-active::before { content: none; }
+
+/* ---------- BUG-086: neutral KPI cards, the brand colour only as an accent ---------- */
+.ma-panel .ma-kpi__label .ma-icon { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.ma-kpis .ma-panel { padding: var(--space-4); }
+
+/* ---------- BUG-088: notes under a section keep their distance from the card above ---------- */
+.ma-content > .ma-note { margin-block: var(--space-3) 0; }
+
+/* ---------- BUG-089 / BUG-090: filter bars ----------
+   One row with inner padding: search grows, selects keep their width, every control 40px, even gaps.
+   (Pages that still wrap Field/SelectField in .ma-filter-bar get the same row.) */
+.ma-filter-bar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  padding: var(--space-4); border-block-end: 1px solid var(--line);
+}
+.ma-filter-bar > .ma-field { flex: 1 1 240px; max-width: 420px; margin: 0; }
+.ma-filter-bar > :not(.ma-field) { flex: none; }
+.ma-filter-bar .ma-input, .ma-filter-bar .ma-select { min-height: 40px; padding-block: var(--space-2); }
+.ma-toolbar { gap: var(--space-3); }
+.ma-toolbar .ma-search { flex: 1 1 240px; max-width: 420px; }
+.ma-toolbar__end { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+
+/* ---------- BUG-094: column menu ---------- */
+.ma-colmenu { min-width: 240px; max-height: min(70vh, 480px); overflow-y: auto; }
+.ma-colmenu__bulk { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); padding: 0 var(--space-1) var(--space-1); }
+.ma-colmenu__bulk .ma-dropdown__item { justify-content: center; min-height: 36px; border: 1px solid var(--line); font-size: 13px; font-weight: 500; }
+.ma-colmenu__bulk .ma-dropdown__item[data-highlighted] { background: var(--fill-soft); }
+.ma-colmenu__bulk .ma-dropdown__item[data-disabled] { opacity: .45; cursor: default; }
+.ma-colmenu__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-colmenu__fixed[data-disabled] { cursor: default; color: var(--text-muted); }
+.ma-colmenu__lock { display: inline-flex; color: var(--text-muted); }
+.ma-colmenu__lock .ma-icon { width: 14px; height: 14px; }
+
+/* ---------- BUG-092: search page toolbar ---------- */
+/* Many filters (search page): the search box and selects give way before anything wraps. */
+.ma-toolbar .ma-search { flex: 1 1 180px; min-width: 180px; }
+.ma-toolbar .ma-select { min-width: 128px; }

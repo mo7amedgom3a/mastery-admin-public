@@ -110,6 +110,8 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
   const t = useT();
   const queryClient = useQueryClient();
   const editable = can("studio.edit");
+  // Publishing needs `admin:catalog:publish`: a content author can draft without going live.
+  const canPublish = can("studio.publish");
 
   const [meta, setMeta] = useState<StudioMeta>(initial.draft.meta ?? emptyMeta());
   const initialBlocks = useMemo(() => (initial.draft.blocks as unknown[]) ?? [], [initial.draft.blocks]);
@@ -479,14 +481,14 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
       if (key === "s") {
         event.preventDefault();
         void saver.flush().catch(() => {});
-      } else if (key === "p" && event.shiftKey && editable) {
+      } else if (key === "p" && event.shiftKey && editable && canPublish) {
         event.preventDefault();
         setPublishOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saver, editable]);
+  }, [saver, editable, canPublish]);
 
   const goTo = (blockId: string) => {
     const element = window.document.querySelector(`.ma-studio-editor [data-id="${CSS.escape(blockId)}"]`);
@@ -544,7 +546,8 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
             kind="primary"
             icon="check"
             label={t("نشر", "Publish")}
-            disabled={!editable || publish.isPending || saver.state === "conflict"}
+            disabled={!editable || !canPublish || publish.isPending || saver.state === "conflict"}
+            title={!canPublish ? t("النشر يحتاج صلاحية «نشر الدورات»", "Publishing needs the “Publish courses” permission") : undefined}
             onClick={() => setPublishOpen(true)}
           />
         </div>

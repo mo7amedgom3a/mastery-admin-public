@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,6 +12,8 @@ import {
   ImageIcon,
   Loader2,
   Lock,
+  Maximize2,
+  Minimize2,
   Paperclip,
   Send,
   User,
@@ -34,6 +36,7 @@ import {
   type B2CTicketAttachment,
 } from "@/lib/api";
 import { useAdminAuth } from "@/lib/auth/store";
+import { useChatViewport } from "@/features/customers/hooks/use-chat-viewport";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
@@ -282,7 +285,8 @@ export default function TicketDetailPage() {
       attachments: ticketData.initial_attachments,
     });
     for (const m of ticketData.messages ?? []) {
-      const isInternal = m.visibility === "internal";
+      // The API stores `INTERNAL` (upper case); compare loosely so notes keep their note style (BUG-045).
+      const isInternal = String(m.visibility ?? "").toLowerCase() === "internal";
       const isAdmin = m.sender_type === "ADMIN";
       src.push({
         at: m.created_at,
@@ -325,6 +329,12 @@ export default function TicketDetailPage() {
   const canReopen = canWrite && isClosed;
   const composerSending = replyMutation.isPending || noteMutation.isPending;
 
+  // Chat console: fits the viewport below the page head, or fills the screen when expanded.
+  const chatGridRef = useRef<HTMLDivElement>(null);
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const collapseChat = useCallback(() => setChatExpanded(false), []);
+  useChatViewport(chatGridRef, Boolean(ticketData && ticketInfo), chatExpanded, collapseChat);
+
   const submit = () => {
     if (!composerText.trim()) return;
     if (composerMode === "reply") replyMutation.mutate();
@@ -360,13 +370,13 @@ export default function TicketDetailPage() {
 
       <PageState error={ticketQuery.error}>
         {ticketData && ticketInfo ? (
-          <div className="ma-chat-grid">
+          <div ref={chatGridRef} className={`ma-chat-grid${chatExpanded ? " is-expanded" : ""}`}>
             {/* Conversation console */}
             <div className="ma-panel ma-panel--flush ma-chat">
               {/* Chat header */}
               <header className="ma-chat__head">
                 <div className="ma-chat__who">
-                  <div className="flex items-center gap-2">
+                  <div className="ma-chat__title">
                     <span className="ma-chat__id">#{ticketInfo.ticket_number}</span>
                     <h2 className="ma-chat__subject">{ticketInfo.subject}</h2>
                   </div>
@@ -381,9 +391,19 @@ export default function TicketDetailPage() {
                     <span>{formatDateTime(ticketInfo.created_at)}</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="ma-chat__head-end">
                   <Badge def={b2cStatusDef(ticketInfo.status)} />
                   <Badge def={b2cPriorityDef(ticketInfo.priority)} />
+                  <button
+                    type="button"
+                    className="ma-chat__expand"
+                    aria-pressed={chatExpanded}
+                    aria-label={chatExpanded ? t("تصغير المحادثة", "Collapse chat") : t("توسيع المحادثة", "Expand chat")}
+                    title={chatExpanded ? t("تصغير (Esc)", "Collapse (Esc)") : t("توسيع المحادثة", "Expand chat")}
+                    onClick={() => setChatExpanded((v) => !v)}
+                  >
+                    {chatExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                  </button>
                 </div>
               </header>
 
@@ -979,7 +999,7 @@ function AttachmentLightboxModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80"
       onClick={onClose}
     >
       <div

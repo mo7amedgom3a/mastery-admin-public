@@ -4607,6 +4607,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a customer access to several products
+         * @description One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.
+         */
+        post: operations["create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/{customer_ref}/grant-options": {
         parameters: {
             query?: never;
@@ -4614,7 +4634,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Products that can be granted */
+        /**
+         * Products that can be granted
+         * @description A page of grantable products (title order); ask for the next page with `offset`.
+         */
         get: operations["grant_options_api_v1_admin_customers__customer_ref__grant_options_get"];
         put?: never;
         post?: never;
@@ -4636,7 +4659,7 @@ export interface paths {
         post?: never;
         /**
          * Revoke access given by an admin
-         * @description Revokes the grant's access (bundle members included) and queues the LMS revoke. Only admin grants; paid orders are refunded instead. Audited.
+         * @description Revokes the grant's access (bundle members included) and starts the LMS revoke at once. Only admin grants; paid orders are refunded instead. Audited.
          */
         delete: operations["revoke_grant_api_v1_admin_customers__customer_ref__grants__order_id__delete"];
         options?: never;
@@ -4709,6 +4732,46 @@ export interface paths {
         };
         /** Admin actions on the customer */
         get: operations["customer_history_api_v1_admin_customers__customer_ref__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/quiz-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The customer's LMS quiz attempts
+         * @description Every finished attempt copied from the LMS by the learner sync, newest first.
+         */
+        get: operations["customer_quiz_attempts_api_v1_admin_customers__customer_ref__quiz_attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/quiz-attempts/{lms_attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One LMS quiz attempt, question by question
+         * @description Each question with the learner's option(s), the right option(s) and the marks.
+         */
+        get: operations["customer_quiz_attempt_api_v1_admin_customers__customer_ref__quiz_attempts__lms_attempt_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9551,6 +9614,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/certificates/lms/{public_code}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an LMS certificate as PDF
+         * @description The LMS keeps no certificate file: B2C renders one (English name, title, LMS code, QR to the verify page) and stores it. 409 when the customer has no English name yet.
+         */
+        get: operations["my_lms_certificate_pdf_api_v1_me_certificates_lms__public_code__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/certificates/{certificate_id}": {
         parameters: {
             query?: never;
@@ -9688,6 +9771,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/certificates/cpd-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Official CPD certificate template
+         * @description The page printed after the completion certificate when the customer bought the CPD add-on. Defaults are the wording of the accredited sample; images are data URIs (null: bundled artwork).
+         */
+        get: operations["get_cpd_template_api_v1_admin_certificates_cpd_template_get"];
+        /** Save the CPD certificate template */
+        put: operations["put_cpd_template_api_v1_admin_certificates_cpd_template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/cpd-template/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render the CPD certificate draft (HTML)
+         * @description Self-contained HTML (assets inlined) for an `srcdoc` iframe; the template the PDF is printed from.
+         */
+        post: operations["preview_cpd_template_html_api_v1_admin_certificates_cpd_template_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/cpd-template/preview.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render a sample CPD certificate PDF */
+        post: operations["preview_cpd_template_pdf_api_v1_admin_certificates_cpd_template_preview_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/products/{product_ref}/certificate-settings": {
         parameters: {
             query?: never;
@@ -9758,6 +9899,26 @@ export interface paths {
          * @description Customers with active access (entitlement or paid live-diploma seat) to the product.
          */
         get: operations["list_certificate_recipients_api_v1_admin_catalog_products__product_ref__certificate_recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/{product_ref}/certificate-quizzes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * LMS quizzes of the product, for certificate requirements
+         * @description Quizzes of the LMS course(s) the product delivers (synced LMS mirror). Empty when none.
+         */
+        get: operations["list_certificate_quizzes_api_v1_admin_catalog_products__product_ref__certificate_quizzes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11360,7 +11521,8 @@ export interface paths {
         /** Confirm Avatar */
         put: operations["confirm_avatar_api_v1_me_avatar_put"];
         post?: never;
-        delete?: never;
+        /** Remove Avatar */
+        delete: operations["remove_avatar_api_v1_me_avatar_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11741,6 +11903,46 @@ export interface paths {
         };
         /** Lms Quizzes */
         get: operations["lms_quizzes_api_v1_me_lms_quizzes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/lms/quiz-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My LMS quiz attempts
+         * @description Every finished attempt the learner sync copied from the LMS, newest first.
+         */
+        get: operations["lms_quiz_attempts_api_v1_me_lms_quiz_attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/lms/quiz-attempts/{lms_attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of my LMS quiz attempts, question by question
+         * @description Each question with the chosen option(s) and whether they were right. The right answers' text is not shown to the learner.
+         */
+        get: operations["lms_quiz_attempt_api_v1_me_lms_quiz_attempts__lms_attempt_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17949,6 +18151,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/certificates/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signatory signatures
+         * @description One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.
+         */
+        get: operations["list_signatures_api_v1_admin_certificates_signatures_get"];
+        /** Upload or remove a signature */
+        put: operations["put_signature_api_v1_admin_certificates_signatures_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22583,6 +22806,31 @@ export interface components {
             /** Dismiss Days */
             dismiss_days?: number | null;
         };
+        /** BatchGrantRequest */
+        BatchGrantRequest: {
+            /** Product Ids */
+            product_ids: string[];
+            /**
+             * Reason
+             * @description Why the access is given (kept on each order).
+             */
+            reason: string;
+        };
+        /** BatchGrantResult */
+        BatchGrantResult: {
+            /**
+             * Granted
+             * @description Products given, one admin-grant order each.
+             */
+            granted: string[];
+            /**
+             * Skipped
+             * @description Products not given (already owned, not grantable…).
+             */
+            skipped: components["schemas"]["SkippedGrant"][];
+            /** Grants */
+            grants: components["schemas"]["AccessGrant"][];
+        };
         /** BehaviorEventRequest */
         BehaviorEventRequest: {
             /** Event Type */
@@ -24511,7 +24759,10 @@ export interface components {
             entitlement_status: string | null;
             /** Cohort Id */
             cohort_id: string | null;
-            /** Progress Percent */
+            /**
+             * Progress Percent
+             * @description LMS completion over the product's course(s).
+             */
             progress_percent: number | null;
             /** Certificate Id */
             certificate_id: string | null;
@@ -24519,6 +24770,18 @@ export interface components {
             certificate_status: string | null;
             /** Public Code */
             public_code: string | null;
+            /**
+             * Lms Certificate Code
+             * @description The LMS already issued its own certificate for this course.
+             */
+            lms_certificate_code?: string | null;
+            /** Requirements */
+            requirements?: components["schemas"]["RequirementCheckOut"][];
+            /**
+             * Requirements Met
+             * @description All of the product's requirements are met.
+             */
+            requirements_met?: boolean | null;
         };
         /** CertificateRecipientPage */
         CertificateRecipientPage: {
@@ -24553,9 +24816,32 @@ export interface components {
             auto_issue: boolean;
             /**
              * Completion Threshold Pct
+             * @description Minimum LMS completion %; 0 = no progress requirement.
              * @default 100
              */
             completion_threshold_pct: number;
+            /**
+             * Require All Quizzes
+             * @description Every non-optional LMS quiz must be passed.
+             * @default false
+             */
+            require_all_quizzes: boolean;
+            /**
+             * Required Quiz Ids
+             * @description LMS quiz ids that must be passed (e.g. the final exam).
+             */
+            required_quiz_ids?: number[];
+            /**
+             * Min Quiz Score Pct
+             * @description Minimum score on the required quizzes; null = the LMS pass mark.
+             */
+            min_quiz_score_pct?: number | null;
+            /**
+             * Require Active Access
+             * @description Access must still be active when issuing.
+             * @default true
+             */
+            require_active_access: boolean;
             /**
              * Cpd Enabled
              * @default false
@@ -24599,9 +24885,32 @@ export interface components {
             auto_issue: boolean;
             /**
              * Completion Threshold Pct
+             * @description Minimum LMS completion %; 0 = no progress requirement.
              * @default 100
              */
             completion_threshold_pct: number;
+            /**
+             * Require All Quizzes
+             * @description Every non-optional LMS quiz must be passed.
+             * @default false
+             */
+            require_all_quizzes: boolean;
+            /**
+             * Required Quiz Ids
+             * @description LMS quiz ids that must be passed (e.g. the final exam).
+             */
+            required_quiz_ids?: number[];
+            /**
+             * Min Quiz Score Pct
+             * @description Minimum score on the required quizzes; null = the LMS pass mark.
+             */
+            min_quiz_score_pct?: number | null;
+            /**
+             * Require Active Access
+             * @description Access must still be active when issuing.
+             * @default true
+             */
+            require_active_access: boolean;
             /**
              * Cpd Enabled
              * @default false
@@ -24631,6 +24940,11 @@ export interface components {
             configured: boolean;
             /** Updated At */
             updated_at?: string | null;
+            /**
+             * Auto Issue Since
+             * @description When auto-issue was turned on; only completions after it are issued automatically.
+             */
+            auto_issue_since?: string | null;
         };
         /** CertificateTemplate */
         CertificateTemplate: {
@@ -26605,6 +26919,91 @@ export interface components {
             replaced_at?: string | null;
             /** Created At */
             created_at?: string | null;
+        };
+        /** CpdPreviewIn */
+        CpdPreviewIn: {
+            template: components["schemas"]["CpdTemplateIO"];
+            /** Sample Name */
+            sample_name?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Credit Hours */
+            credit_hours?: number | null;
+        };
+        /** CpdSignatoryIO */
+        CpdSignatoryIO: {
+            /** Name */
+            name: string;
+            /** Lines */
+            lines?: string[];
+            /**
+             * Signature
+             * @description Signature image (data URI); null keeps the bundled one.
+             */
+            signature?: string | null;
+        };
+        /**
+         * CpdTemplateIO
+         * @description Every printed text of the official CPD certificate, its accent colour and optional images.
+         */
+        CpdTemplateIO: {
+            /** Heading Line1 */
+            heading_line1: string;
+            /** Heading Line2 */
+            heading_line2: string;
+            /** Statement */
+            statement: string;
+            /** Delivered By Label */
+            delivered_by_label: string;
+            /** Delivered By */
+            delivered_by: string;
+            /**
+             * Result Label
+             * @default
+             */
+            result_label: string;
+            /** Credit Label */
+            credit_label: string;
+            /** Credit Unit */
+            credit_unit: string;
+            /** Date Label */
+            date_label: string;
+            /** Accreditor Name */
+            accreditor_name: string;
+            /** Provider Line */
+            provider_line: string;
+            /** Provider Years */
+            provider_years: string;
+            /** Accreditor Url */
+            accreditor_url: string;
+            /** Footer Text */
+            footer_text: string;
+            /** Accent Color */
+            accent_color: string;
+            /**
+             * Show Verification
+             * @default true
+             */
+            show_verification: boolean;
+            /** Signatories */
+            signatories: components["schemas"]["CpdSignatoryIO"][];
+            /**
+             * Hero Image
+             * @description Header artwork (data URI); null keeps the bundled one.
+             */
+            hero_image?: string | null;
+            /**
+             * Provider Logo
+             * @description Top-left provider logo (data URI).
+             */
+            provider_logo?: string | null;
+            /**
+             * Accredited Badge
+             * @description Accreditation badge (data URI).
+             */
+            accredited_badge?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** CreateBatchRequest */
         CreateBatchRequest: {
@@ -32038,7 +32437,7 @@ export interface components {
         };
         /**
          * LmsCertificateOut
-         * @description A certificate issued by the LMS (the legacy platform). Verifiable by code; no B2C PDF.
+         * @description A certificate issued by the LMS (the legacy platform). Verifiable by code; B2C renders its PDF.
          */
         LmsCertificateOut: {
             /** Public Code */
@@ -32055,6 +32454,11 @@ export interface components {
             issued_at: string | null;
             /** Verify Url */
             verify_url: string;
+            /**
+             * Pdf Path
+             * @description API path of the PDF B2C renders for it (the LMS keeps no file).
+             */
+            pdf_path?: string | null;
             /**
              * Source
              * @default lms
@@ -32199,6 +32603,108 @@ export interface components {
             /** Refresh Expires At */
             refresh_expires_at?: string | null;
         };
+        /** LmsQuizAnswerOut */
+        LmsQuizAnswerOut: {
+            /** Lms Question Id */
+            lms_question_id: number;
+            /** Position */
+            position?: number | null;
+            /** Question */
+            question?: string | null;
+            /**
+             * Chosen
+             * @description The option(s) the learner chose; null when skipped.
+             */
+            chosen?: string | null;
+            /**
+             * Correct
+             * @description The right option(s): staff views only.
+             */
+            correct?: string | null;
+            /** Is Correct */
+            is_correct?: boolean | null;
+            /** Earned */
+            earned?: number | null;
+            /** Max Score */
+            max_score?: number | null;
+        };
+        /** LmsQuizAttemptDetailOut */
+        LmsQuizAttemptDetailOut: {
+            /** Lms Attempt Id */
+            lms_attempt_id: number;
+            /** Lms Quiz Id */
+            lms_quiz_id: number;
+            /** Lms Course Id */
+            lms_course_id?: number | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Slug */
+            product_slug?: string | null;
+            /** Quiz Title */
+            quiz_title?: string | null;
+            /** Course Title */
+            course_title?: string | null;
+            /** Attempted At */
+            attempted_at?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Max Score */
+            max_score?: number | null;
+            /** Score Percent */
+            score_percent?: number | null;
+            /** Passed */
+            passed?: boolean | null;
+            /** Questions */
+            questions?: number | null;
+            /** Correct Answers */
+            correct_answers?: number | null;
+            /**
+             * Answers
+             * @default []
+             */
+            answers: components["schemas"]["LmsQuizAnswerOut"][];
+        };
+        /** LmsQuizAttemptListResponse */
+        LmsQuizAttemptListResponse: {
+            /** Items */
+            items: components["schemas"]["LmsQuizAttemptOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * LmsQuizAttemptOut
+         * @description One finished LMS quiz attempt (synced by the learner sync).
+         */
+        LmsQuizAttemptOut: {
+            /** Lms Attempt Id */
+            lms_attempt_id: number;
+            /** Lms Quiz Id */
+            lms_quiz_id: number;
+            /** Lms Course Id */
+            lms_course_id?: number | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Slug */
+            product_slug?: string | null;
+            /** Quiz Title */
+            quiz_title?: string | null;
+            /** Course Title */
+            course_title?: string | null;
+            /** Attempted At */
+            attempted_at?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Max Score */
+            max_score?: number | null;
+            /** Score Percent */
+            score_percent?: number | null;
+            /** Passed */
+            passed?: boolean | null;
+            /** Questions */
+            questions?: number | null;
+            /** Correct Answers */
+            correct_answers?: number | null;
+        };
         /** LmsQuizListResponse */
         LmsQuizListResponse: {
             /** Items */
@@ -32250,6 +32756,11 @@ export interface components {
             attempts?: number | null;
             /** Attempted At */
             attempted_at?: string | null;
+            /**
+             * Lms Quiz Id
+             * @description Open its attempts with /me/lms/quiz-attempts?lms_quiz_id=.
+             */
+            lms_quiz_id?: number | null;
         };
         /** LmsSummaryResponse */
         LmsSummaryResponse: {
@@ -36381,6 +36892,32 @@ export interface components {
             /** Compare At Amount */
             compare_at_amount?: number | string | null;
         };
+        /**
+         * ProductQuizOut
+         * @description An LMS quiz of the product's course(s), for picking required quizzes.
+         */
+        ProductQuizOut: {
+            /** Lms Quiz Id */
+            lms_quiz_id: number;
+            /** Title */
+            title: string | null;
+            /** Lms Course Id */
+            lms_course_id: number | null;
+            /** Optional */
+            optional: boolean;
+            /**
+             * Min Score
+             * @description LMS pass mark (a % when 70 or above the maximum).
+             */
+            min_score?: number | null;
+            /** Questions */
+            questions: number;
+        };
+        /** ProductQuizzesOut */
+        ProductQuizzesOut: {
+            /** Items */
+            items: components["schemas"]["ProductQuizOut"][];
+        };
         /** ProductQuoteRequest */
         ProductQuoteRequest: {
             /** Coupon Code */
@@ -38371,6 +38908,22 @@ export interface components {
             /** Assigned Admin Id */
             assigned_admin_id?: string | null;
         };
+        /** RequirementCheckOut */
+        RequirementCheckOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "progress" | "all_quizzes" | "chosen_quizzes" | "access";
+            /** Met */
+            met: boolean;
+            /** Detail */
+            detail: string;
+            /** Current */
+            current?: number | null;
+            /** Target */
+            target?: number | null;
+        };
         /** RequirementStatusOut */
         RequirementStatusOut: {
             /** Id */
@@ -39929,6 +40482,46 @@ export interface components {
             /** Lines */
             lines?: string[];
         };
+        /**
+         * SignatureIn
+         * @description The signature printed above a signatory's name on every certificate (matched by name).
+         */
+        SignatureIn: {
+            /** Name */
+            name: string;
+            /**
+             * Image
+             * @description PNG/JPEG/WebP data URI; null removes the upload.
+             */
+            image: string | null;
+        };
+        /** SignatureOut */
+        SignatureOut: {
+            /** Name */
+            name: string;
+            /**
+             * Image
+             * @description Uploaded signature (data URI); null: the bundled one, if any.
+             */
+            image: string | null;
+            /**
+             * Bundled
+             * @description A signature ships with the app for this name.
+             */
+            bundled: boolean;
+            /**
+             * Bundled Image
+             * @description The bundled signature (data URI), if any.
+             */
+            bundled_image?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** SignaturesOut */
+        SignaturesOut: {
+            /** Items */
+            items: components["schemas"]["SignatureOut"][];
+        };
         /** SignupPointResponse */
         SignupPointResponse: {
             /** Date */
@@ -40163,6 +40756,16 @@ export interface components {
              * @description False when a skill with this slug already existed and was returned instead.
              */
             created: boolean;
+        };
+        /** SkippedGrant */
+        SkippedGrant: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
         };
         /** SlaStateResponse */
         SlaStateResponse: {
@@ -54270,12 +54873,52 @@ export interface operations {
             };
         };
     };
+    create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchGrantResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     grant_options_api_v1_admin_customers__customer_ref__grant_options_get: {
         parameters: {
             query?: {
                 query?: string | null;
                 product_type?: string | null;
                 limit?: number;
+                offset?: number;
             };
             header?: never;
             path: {
@@ -54551,6 +55194,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    customer_quiz_attempts_api_v1_admin_customers__customer_ref__quiz_attempts_get: {
+        parameters: {
+            query?: {
+                lms_quiz_id?: number | null;
+                lms_course_id?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsQuizAttemptListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    customer_quiz_attempt_api_v1_admin_customers__customer_ref__quiz_attempts__lms_attempt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+                lms_attempt_id: number;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsQuizAttemptDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -64240,6 +64957,41 @@ export interface operations {
             };
         };
     };
+    my_lms_certificate_pdf_api_v1_me_certificates_lms__public_code__pdf_get: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                public_code: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_certificate_api_v1_me_certificates__certificate_id__get: {
         parameters: {
             query?: never;
@@ -64488,6 +65240,146 @@ export interface operations {
             };
         };
     };
+    get_cpd_template_api_v1_admin_certificates_cpd_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdTemplateIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_cpd_template_api_v1_admin_certificates_cpd_template_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpdTemplateIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdTemplateIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_cpd_template_html_api_v1_admin_certificates_cpd_template_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpdPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_cpd_template_pdf_api_v1_admin_certificates_cpd_template_preview_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpdPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_certificate_settings_api_v1_admin_catalog_products__product_ref__certificate_settings_get: {
         parameters: {
             query?: never;
@@ -64664,6 +65556,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificateRecipientPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_certificate_quizzes_api_v1_admin_catalog_products__product_ref__certificate_quizzes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductQuizzesOut"];
                 };
             };
             /** @description Validation Error */
@@ -68012,6 +68938,37 @@ export interface operations {
             };
         };
     };
+    remove_avatar_api_v1_me_avatar_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     learning_profile_api_v1_me_learning_goal_profile_get: {
         parameters: {
             query?: never;
@@ -68866,6 +69823,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsQuizListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lms_quiz_attempts_api_v1_me_lms_quiz_attempts_get: {
+        parameters: {
+            query?: {
+                lms_quiz_id?: number | null;
+                lms_course_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsQuizAttemptListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lms_quiz_attempt_api_v1_me_lms_quiz_attempts__lms_attempt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lms_attempt_id: number;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsQuizAttemptDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -82908,6 +83932,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    list_signatures_api_v1_admin_certificates_signatures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_signature_api_v1_admin_certificates_signatures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

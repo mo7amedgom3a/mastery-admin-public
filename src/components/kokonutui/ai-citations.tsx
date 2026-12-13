@@ -395,7 +395,7 @@ export default function AICitations({
                     aria-describedby={isActive ? previewId : undefined}
                     aria-label={`${labels?.chip ?? "Sources"}: ${partSources.map(siteOf).join(", ")}`}
                     className={cn(
-                      "inline-flex h-5 translate-y-[-1px] items-center gap-1 rounded-full py-0 pe-1.5 ps-0.5 align-middle font-medium text-[11px] outline-hidden transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
+                      "inline-flex h-5 translate-y-[-1px] items-center gap-1 rounded-full py-0 pe-1.5 ps-0.5 align-middle font-medium text-xs outline-hidden transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
                       isActive || isLinked
                         ? "bg-fg text-surface"
                         : "bg-[var(--fill-soft)] text-fg-muted hover:bg-[var(--fill-soft-hover)]"

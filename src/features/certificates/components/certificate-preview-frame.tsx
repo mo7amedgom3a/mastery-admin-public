@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-import { renderCertificatePreview, type CertificatePreviewInput } from "@/lib/api";
+import { renderCertificatePreview, renderCpdPreview, type CertificatePreviewInput, type CpdPreviewInput } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { ErrorAlert } from "@/components/ui/kit";
 
-/** A4 landscape at 96 dpi: the size the certificate HTML is laid out at. */
-const PAGE_WIDTH = 1123;
-const PAGE_HEIGHT = 794;
+/** A4 at 96 dpi: the sizes the certificate HTML is laid out at. */
+const LANDSCAPE = { width: 1123, height: 794 };
+const PORTRAIT = { width: 794, height: 1123 };
 const DEBOUNCE_MS = 300;
 
 /**
@@ -21,8 +21,36 @@ export function CertificatePreviewFrame({
   productRef: string;
   input: CertificatePreviewInput;
 }) {
+  return (
+    <HtmlPreviewFrame
+      page={LANDSCAPE}
+      input={input}
+      render={(body, signal) => renderCertificatePreview(productRef, body, signal)}
+      deps={productRef}
+    />
+  );
+}
+
+/** The official CPD certificate draft (A4 portrait). */
+export function CpdPreviewFrame({ input }: { input: CpdPreviewInput }) {
+  return <HtmlPreviewFrame page={PORTRAIT} input={input} render={renderCpdPreview} />;
+}
+
+function HtmlPreviewFrame<T>({
+  page,
+  input,
+  render,
+  deps = "",
+}: {
+  page: { width: number; height: number };
+  input: T;
+  render: (body: T, signal: AbortSignal) => Promise<string>;
+  /** Anything besides the input that should trigger a new render. */
+  deps?: string;
+}) {
   const t = useT();
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const renderRef = useRef(render);
   const [scale, setScale] = useState(0.5);
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -30,18 +58,23 @@ export function CertificatePreviewFrame({
   const serialized = JSON.stringify(input);
 
   useEffect(() => {
+    renderRef.current = render;
+  }, [render]);
+
+  useEffect(() => {
     const node = wrapRef.current;
     if (!node) return;
-    const observer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / PAGE_WIDTH));
+    const observer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / page.width));
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [page.width]);
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setLoading(true);
-      renderCertificatePreview(productRef, JSON.parse(serialized) as CertificatePreviewInput, controller.signal)
+      renderRef
+        .current(JSON.parse(serialized) as T, controller.signal)
         .then((next) => {
           setHtml(next);
           setError(null);
@@ -57,7 +90,7 @@ export function CertificatePreviewFrame({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [productRef, serialized]);
+  }, [serialized, deps]);
 
   return (
     <div>
@@ -67,7 +100,7 @@ export function CertificatePreviewFrame({
         style={{
           position: "relative",
           width: "100%",
-          height: PAGE_HEIGHT * scale,
+          height: page.height * scale,
           overflow: "hidden",
           borderRadius: 8,
           border: "1px solid var(--line, #e5e5ea)",
@@ -81,8 +114,8 @@ export function CertificatePreviewFrame({
             srcDoc={html}
             sandbox=""
             style={{
-              width: PAGE_WIDTH,
-              height: PAGE_HEIGHT,
+              width: page.width,
+              height: page.height,
               border: 0,
               transform: `scale(${scale})`,
               transformOrigin: "top left",

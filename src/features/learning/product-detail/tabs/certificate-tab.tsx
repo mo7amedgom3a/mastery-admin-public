@@ -5,6 +5,7 @@ import {
   certificateKeys,
   certificateQueries,
   openPdfBlob,
+  type ProductQuiz,
   renderCertificatePreviewPdf,
   saveCertificateSettings,
   type CertificatePreviewInput,
@@ -15,6 +16,8 @@ import {
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { toast } from "@/components/ui/toast";
+import { AppLink } from "@/components/ui/app-link";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button, Card, ErrorAlert, Field, FormActions, Loading } from "@/components/ui/kit";
 import { CertificatePreviewFrame } from "@/features/certificates/components/certificate-preview-frame";
 import { CertificateRecipients } from "@/features/certificates/components/certificate-recipients";
@@ -27,6 +30,10 @@ type Draft = {
   signatories: { name: string; lines: string }[];
   autoIssue: boolean;
   threshold: string;
+  requireAllQuizzes: boolean;
+  requiredQuizIds: number[];
+  minQuizScore: string;
+  requireActiveAccess: boolean;
   cpdEnabled: boolean;
   cpdHours: string;
   cpdRef: string;
@@ -43,6 +50,10 @@ function toDraft(s: CertificateSettings): Draft {
     signatories: s.signatories.map((sig) => ({ name: sig.name, lines: (sig.lines ?? []).join("\n") })),
     autoIssue: s.auto_issue ?? false,
     threshold: String(s.completion_threshold_pct ?? 100),
+    requireAllQuizzes: s.require_all_quizzes ?? false,
+    requiredQuizIds: [...(s.required_quiz_ids ?? [])].sort((a, b) => a - b),
+    minQuizScore: s.min_quiz_score_pct != null ? String(s.min_quiz_score_pct) : "",
+    requireActiveAccess: s.require_active_access ?? true,
     cpdEnabled: s.cpd_enabled ?? false,
     cpdHours: s.cpd_hours != null ? String(s.cpd_hours) : "",
     cpdRef: s.cpd_provider_ref ?? "",
@@ -62,6 +73,11 @@ const minorOrNull = (value: string): number | null => {
   return value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) : null;
 };
 
+const clampPctOrNull = (value: string): number | null => {
+  const parsed = intOrNull(value);
+  return parsed == null || parsed === 0 ? null : Math.min(100, parsed);
+};
+
 function toInput(d: Draft, currency: string | null | undefined): CertificateSettingsInput {
   const signatories: CertificateSignatory[] = d.signatories
     .filter((s) => s.name.trim())
@@ -79,7 +95,11 @@ function toInput(d: Draft, currency: string | null | undefined): CertificateSett
     training_hours: intOrNull(d.trainingHours),
     signatories,
     auto_issue: d.autoIssue,
-    completion_threshold_pct: Math.min(100, Math.max(1, intOrNull(d.threshold) ?? 100)),
+    completion_threshold_pct: Math.min(100, Math.max(0, intOrNull(d.threshold) ?? 100)),
+    require_all_quizzes: d.requireAllQuizzes,
+    required_quiz_ids: d.requiredQuizIds,
+    min_quiz_score_pct: d.requiredQuizIds.length ? clampPctOrNull(d.minQuizScore) : null,
+    require_active_access: d.requireActiveAccess,
     cpd_enabled: d.cpdEnabled,
     cpd_hours: intOrNull(d.cpdHours),
     cpd_provider_ref: d.cpdRef.trim() || null,
@@ -238,40 +258,30 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
           </div>
         </Card>
 
-        <Card title={t("الإصدار", "Issuing")}>
-          <div className="ma-form">
-            <ToggleField
-              id="cert-auto"
-              label={t("إصدار تلقائي عند إتمام التقدّم", "Issue automatically when progress is complete")}
-              hint={t("لا ينطبق على الدبلومات المباشرة", "not for live diplomas")}
-              checked={draft.autoIssue}
-              onChange={(autoIssue) => patch({ autoIssue })}
-            />
-            {draft.autoIssue ? (
-              <Field
-                id="cert-threshold"
-                type="number"
-                min={1}
-                max={100}
-                dir="ltr"
-                label={t("نسبة الإتمام المطلوبة %", "Required completion %")}
-                value={draft.threshold}
-                onChange={(threshold) => patch({ threshold })}
-              />
-            ) : null}
-          </div>
-        </Card>
+        <CertificateRequirementsCard
+          productRef={productRef}
+          draft={draft}
+          patch={patch}
+          autoIssueSince={settings.auto_issue_since ?? null}
+        />
 
         <Card title={t("الإضافات المدفوعة عند الشراء", "Paid add-ons at checkout")}>
           <div className="ma-form">
             <ToggleField
               id="cert-cpd"
-              label={t("شهادة CPD معتمدة", "CPD-accredited certificate")}
+              label={t("شهادة CPD رقمية معتمدة", "Digital CPD-accredited certificate")}
               checked={draft.cpdEnabled}
               onChange={(cpdEnabled) => patch({ cpdEnabled })}
             />
             {draft.cpdEnabled ? (
               <>
+                <p className="ma-help" style={{ margin: 0 }}>
+                  {t(
+                    "من يشتري الإضافة يحصل على شهادة CPD الرسمية صفحةً ثانية في ملف شهادته. ",
+                    "Buyers get the official CPD certificate as the second page of their certificate PDF. ",
+                  )}
+                  <AppLink to="/learning/certificates?tab=cpd">{t("تعديل قالب شهادة CPD", "Edit the CPD certificate template")}</AppLink>
+                </p>
                 <Field
                   id="cert-cpd-hours"
                   type="number"
@@ -304,7 +314,7 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
             ) : null}
             <ToggleField
               id="cert-physical"
-              label={t("نسخة مطبوعة تُشحن للعميل", "Printed copy shipped to the customer")}
+              label={t("نسخة مطبوعة تُشحن للعميل (داخل السعودية فقط)", "Printed copy shipped to the customer (Saudi Arabia only)")}
               checked={draft.physicalEnabled}
               onChange={(physicalEnabled) => patch({ physicalEnabled })}
             />
@@ -364,7 +374,12 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
                 onChange={setSampleName}
               />
             </div>
-            <ToggleField id="cert-show-cpd" label={t("إظهار علامة CPD", "Show CPD mark")} checked={showCpd} onChange={setShowCpd} />
+            <ToggleField
+              id="cert-show-cpd"
+              label={t("إظهار CPD (والصفحة الثانية في PDF التجريبي)", "Show CPD (and page 2 in the sample PDF)")}
+              checked={showCpd}
+              onChange={setShowCpd}
+            />
             <ToggleField id="cert-show-qr" label={t("رمز التحقق QR", "Verification QR")} checked={showQr} onChange={setShowQr} />
           </div>
           <CertificatePreviewFrame productRef={productRef} input={previewInput} />
@@ -375,3 +390,148 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
   );
 }
 
+
+/**
+ * When a learner qualifies for the certificate: LMS progress, quizzes, still-active access. The same rules
+ * decide the recipients' "requirements met" chips, "issue to all eligible" and automatic issuing.
+ */
+function CertificateRequirementsCard({
+  productRef,
+  draft,
+  patch,
+  autoIssueSince,
+}: {
+  productRef: string;
+  draft: Draft;
+  patch: (next: Partial<Draft>) => void;
+  autoIssueSince: string | null;
+}) {
+  const t = useT();
+  const quizzes = useQuery(certificateQueries.quizzes(productRef));
+  const items: ProductQuiz[] = quizzes.data ?? [];
+  const toggleQuiz = (id: number, on: boolean) =>
+    patch({
+      requiredQuizIds: on
+        ? [...new Set([...draft.requiredQuizIds, id])].sort((a, b) => a - b)
+        : draft.requiredQuizIds.filter((q) => q !== id),
+    });
+  const unknownIds = draft.requiredQuizIds.filter((id) => !items.some((quiz) => quiz.lms_quiz_id === id));
+
+  return (
+    <Card title={t("شروط إصدار الشهادة", "Certificate requirements")}>
+      <div className="ma-form">
+        <p className="ma-help" style={{ margin: 0 }}>
+          {t(
+            "يجب أن يستوفي المتعلم كل الشروط المفعّلة أدناه. تُستخدم الشروط نفسها في «إصدار للجميع المؤهلين» وفي الإصدار التلقائي.",
+            "A learner must meet every requirement below. The same rules drive \u201cIssue to all eligible\u201d and automatic issuing.",
+          )}
+        </p>
+        <Field
+          id="cert-threshold"
+          type="number"
+          min={0}
+          max={100}
+          dir="ltr"
+          label={t("نسبة التقدّم المطلوبة في LMS %", "Required LMS progress %")}
+          hint={t("0 = بدون شرط تقدّم.", "0 = no progress requirement.")}
+          value={draft.threshold}
+          onChange={(threshold) => patch({ threshold })}
+        />
+        <ToggleField
+          id="cert-all-quizzes"
+          label={t("اجتياز كل الاختبارات الإلزامية", "Pass every mandatory quiz")}
+          hint={t("الاختبارات الاختيارية في LMS لا تُحتسب", "optional LMS quizzes don't count")}
+          checked={draft.requireAllQuizzes}
+          onChange={(requireAllQuizzes) => patch({ requireAllQuizzes })}
+        />
+
+        <div className="ma-field">
+          <span className="ma-label">{t("اختبارات محددة يجب اجتيازها", "Specific quizzes to pass")}</span>
+          {quizzes.isLoading ? (
+            <Loading />
+          ) : quizzes.error ? (
+            <ErrorAlert error={quizzes.error} />
+          ) : items.length === 0 ? (
+            <p className="ma-help" style={{ margin: 0 }}>
+              {t("لا توجد اختبارات في LMS لدورات هذا المنتج.", "This product's LMS courses have no quizzes.")}
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: 6, maxHeight: 240, overflowY: "auto" }}>
+              {items.map((quiz) => (
+                <label key={quiz.lms_quiz_id} className="ma-check">
+                  <Checkbox
+                    checked={draft.requiredQuizIds.includes(quiz.lms_quiz_id)}
+                    onCheckedChange={(on) => toggleQuiz(quiz.lms_quiz_id, on === true)}
+                  />
+                  <span>
+                    {quiz.title ?? t(`اختبار ${quiz.lms_quiz_id}`, `Quiz ${quiz.lms_quiz_id}`)}
+                    <span className="ma-member__meta">
+                      {" · "}
+                      {t(`${quiz.questions} سؤال`, `${quiz.questions} questions`)}
+                      {quiz.min_score != null ? t(` · درجة النجاح ${quiz.min_score}`, ` · pass mark ${quiz.min_score}`) : ""}
+                      {quiz.optional ? t(" · اختياري", " · optional") : ""}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {unknownIds.length && !quizzes.isLoading ? (
+            <p className="ma-help" style={{ margin: 0 }}>
+              {t(
+                `اختبارات محفوظة لم تعد في الدورة: ${unknownIds.join("، ")}`,
+                `Saved quizzes no longer in the course: ${unknownIds.join(", ")}`,
+              )}{" "}
+              <Button
+                sm
+                kind="ghost"
+                label={t("إزالتها", "Remove them")}
+                onClick={() => patch({ requiredQuizIds: draft.requiredQuizIds.filter((id) => !unknownIds.includes(id)) })}
+              />
+            </p>
+          ) : null}
+        </div>
+        {draft.requiredQuizIds.length ? (
+          <Field
+            id="cert-min-quiz"
+            type="number"
+            min={1}
+            max={100}
+            dir="ltr"
+            label={t("الحد الأدنى للدرجة في الاختبارات المحددة %", "Minimum score on the chosen quizzes %")}
+            hint={t("اتركه فارغًا لاستخدام درجة النجاح في LMS.", "Leave empty to use the LMS pass mark.")}
+            value={draft.minQuizScore}
+            onChange={(minQuizScore) => patch({ minQuizScore })}
+          />
+        ) : null}
+        <ToggleField
+          id="cert-active-access"
+          label={t("وصول نشط / مدفوع وقت الإصدار", "Active / paid access when issuing")}
+          checked={draft.requireActiveAccess}
+          onChange={(requireActiveAccess) => patch({ requireActiveAccess })}
+        />
+
+        <ToggleField
+          id="cert-auto"
+          label={t("إصدار تلقائي عند استيفاء الشروط", "Issue automatically when the requirements are met")}
+          hint={t("لا ينطبق على الدبلومات المباشرة", "not for live diplomas")}
+          checked={draft.autoIssue}
+          onChange={(autoIssue) => patch({ autoIssue })}
+        />
+        <p className="ma-help" style={{ margin: 0 }}>
+          {t(
+            "يُصدر تلقائياً بعد كل مزامنة مع LMS للمتعلمين الذين يستوفون الشروط بعد تفعيل الإصدار التلقائي.",
+            "Issued automatically after every LMS sync to learners who meet the requirements after auto-issue was turned on.",
+          )}
+          {draft.autoIssue && autoIssueSince ? (
+            <>
+              {" "}
+              {t("مفعّل منذ ", "On since ")}
+              <bdi className="ma-num">{new Date(autoIssueSince).toLocaleString()}</bdi>
+            </>
+          ) : null}
+        </p>
+      </div>
+    </Card>
+  );
+}

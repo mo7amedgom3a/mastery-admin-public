@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initialsOf } from "@/lib/status";
+import { readOrigin, type NavOrigin } from "@/lib/nav-origin";
 import { AgentLauncher, CopilotButton, CopilotPanel } from "@/features/agents/components/copilot-panel";
 import { useCopilot } from "@/features/agents/store";
 import { CommandPalette, KIND_META, useCommandPalette, usePaletteStore } from "./command-palette";
@@ -137,18 +138,49 @@ export function Shell() {
     ? true
     : canSeeModule(active.module, admin?.scopes) && canSeeNavItem(active, admin?.scopes);
 
+  // Where this page was opened from (ops inbox → tickets…): kept while the user stays inside the page
+  // it was opened on, so a ticket opened from the list still leads back to the inbox (QA BUG-091).
+  const stateOrigin = readOrigin(location.state);
+  const [origin, setOrigin] = useState<{ from: NavOrigin; scope: string } | null>(null);
+  const [originKey, setOriginKey] = useState(location.key);
+  if (originKey !== location.key) {
+    setOriginKey(location.key);
+    if (stateOrigin) setOrigin({ from: stateOrigin, scope: location.pathname });
+    else if (origin && !(location.pathname === origin.scope || location.pathname.startsWith(`${origin.scope}/`))) setOrigin(null);
+  }
+  const keptOrigin =
+    stateOrigin ??
+    (origin && (location.pathname === origin.scope || location.pathname.startsWith(`${origin.scope}/`)) ? origin.from : null);
+
   const crumbs = useMemo(() => {
     if (!active) return [];
     const moduleHref = active.module.sections[0]?.items[0]?.href;
-    const out: [string, string][] = [[translate(lang, active.module.title.ar, active.module.title.en), moduleHref]];
-    if (active.parent && active.parent.href !== moduleHref) {
-      out.push([translate(lang, active.parent.title.ar, active.parent.title.en), active.parent.href]);
+    const out: [string, string][] = [];
+    if (keptOrigin && keptOrigin.href !== active.href) {
+      out.push([translate(lang, keptOrigin.ar, keptOrigin.en), keptOrigin.href]);
+    } else {
+      out.push([translate(lang, active.module.title.ar, active.module.title.en), moduleHref]);
+      if (active.parent && active.parent.href !== moduleHref) {
+        out.push([translate(lang, active.parent.title.ar, active.parent.title.en), active.parent.href]);
+      }
     }
-    if (active.href !== moduleHref && (!active.parent || active.href !== active.parent.href)) {
+    if (active.href !== out[out.length - 1]?.[1]) {
       out.push([translate(lang, active.title.ar, active.title.en), active.href]);
     }
+    // A page below its nav item (detail, new, edit) gets its own last crumb, so the list above is a link
+    // back (QA BUG-096).
+    const rest = location.pathname.startsWith(`${active.href}/`) ? location.pathname.slice(active.href.length + 1) : "";
+    if (rest) {
+      const last = rest.split("/").filter(Boolean).pop() ?? "";
+      const label =
+        last === "new" ? translate(lang, "جديد", "New") : last === "edit" ? translate(lang, "تعديل", "Edit") : translate(lang, "التفاصيل", "Details");
+      out.push([label, ""]);
+    }
     return out;
-  }, [active, lang]);
+  }, [active, lang, keptOrigin, location.pathname]);
+  // Back link on sub-pages and on pages opened from elsewhere (not on every top-level page).
+  const isSubPage = Boolean(active && location.pathname.startsWith(`${active.href}/`));
+  const back = (isSubPage || keptOrigin) && crumbs.length > 1 ? crumbs[crumbs.length - 2] : null;
 
   return (
     <div className={cn("ma-shell", studio && "is-studio", collapsed && "is-sidebar-collapsed", navOpen && "is-nav-open")}>
@@ -222,6 +254,12 @@ export function Shell() {
             />
           )}
           <nav className="ma-topbar__crumbs ma-breadcrumbs" aria-label={t("مسار التنقل", "Breadcrumb")}>
+            {back?.[1] ? (
+              <Link className="ma-crumb-back" to={back[1]} aria-label={t(`رجوع إلى ${back[0]}`, `Back to ${back[0]}`)}>
+                <Icon name="chevronStart" className="ma-icon-dir" />
+                <span>{t("رجوع", "Back")}</span>
+              </Link>
+            ) : null}
             <ol>
               {crumbs.map(([label, href], index) => {
                 const last = index === crumbs.length - 1;

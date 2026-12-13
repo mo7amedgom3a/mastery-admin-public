@@ -22594,12 +22594,91 @@
         }
       }
     },
+    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
+      "post": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Give a customer access to several products",
+        "description": "One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.",
+        "operationId": "create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchGrantResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/customers/{customer_ref}/grant-options": {
       "get": {
         "tags": [
           "Admin customers"
         ],
         "summary": "Products that can be granted",
+        "description": "A page of grantable products (title order); ask for the next page with `offset`.",
         "operationId": "grant_options_api_v1_admin_customers__customer_ref__grant_options_get",
         "security": [
           {
@@ -22658,10 +22737,22 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 50,
+              "maximum": 100,
               "minimum": 1,
               "default": 20,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           },
           {
@@ -22717,7 +22808,7 @@
           "Admin customers"
         ],
         "summary": "Revoke access given by an admin",
-        "description": "Revokes the grant's access (bundle members included) and queues the LMS revoke. Only admin grants; paid orders are refunded instead. Audited.",
+        "description": "Revokes the grant's access (bundle members included) and starts the LMS revoke at once. Only admin grants; paid orders are refunded instead. Audited.",
         "operationId": "revoke_grant_api_v1_admin_customers__customer_ref__grants__order_id__delete",
         "security": [
           {
@@ -23234,6 +23325,183 @@
                     "$ref": "#/components/schemas/HistoryEntry"
                   },
                   "title": "Response Customer History Api V1 Admin Customers  Customer Ref  History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/quiz-attempts": {
+      "get": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "The customer's LMS quiz attempts",
+        "description": "Every finished attempt copied from the LMS by the learner sync, newest first.",
+        "operationId": "customer_quiz_attempts_api_v1_admin_customers__customer_ref__quiz_attempts_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "lms_quiz_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lms Quiz Id"
+            }
+          },
+          {
+            "name": "lms_course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lms Course Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsQuizAttemptListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/quiz-attempts/{lms_attempt_id}": {
+      "get": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "One LMS quiz attempt, question by question",
+        "description": "Each question with the learner's option(s), the right option(s) and the marks.",
+        "operationId": "customer_quiz_attempt_api_v1_admin_customers__customer_ref__quiz_attempts__lms_attempt_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "lms_attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lms Attempt Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsQuizAttemptDetailOut"
                 }
               }
             }
@@ -44048,6 +44316,76 @@
         }
       }
     },
+    "/api/v1/me/certificates/lms/{public_code}/pdf": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Download an LMS certificate as PDF",
+        "description": "The LMS keeps no certificate file: B2C renders one (English name, title, LMS code, QR to the verify page) and stores it. 409 when the customer has no English name yet.",
+        "operationId": "my_lms_certificate_pdf_api_v1_me_certificates_lms__public_code__pdf_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "public_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Public Code"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/certificates/{certificate_id}": {
       "get": {
         "tags": [
@@ -44480,6 +44818,256 @@
         }
       }
     },
+    "/api/v1/admin/certificates/cpd-template": {
+      "get": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Official CPD certificate template",
+        "description": "The page printed after the completion certificate when the customer bought the CPD add-on. Defaults are the wording of the accredited sample; images are data URIs (null: bundled artwork).",
+        "operationId": "get_cpd_template_api_v1_admin_certificates_cpd_template_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpdTemplateIO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Save the CPD certificate template",
+        "operationId": "put_cpd_template_api_v1_admin_certificates_cpd_template_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpdTemplateIO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpdTemplateIO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/certificates/cpd-template/preview": {
+      "post": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Render the CPD certificate draft (HTML)",
+        "description": "Self-contained HTML (assets inlined) for an `srcdoc` iframe; the template the PDF is printed from.",
+        "operationId": "preview_cpd_template_html_api_v1_admin_certificates_cpd_template_preview_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpdPreviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/certificates/cpd-template/preview.pdf": {
+      "post": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Render a sample CPD certificate PDF",
+        "operationId": "preview_cpd_template_pdf_api_v1_admin_certificates_cpd_template_preview_pdf_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpdPreviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/products/{product_ref}/certificate-settings": {
       "get": {
         "tags": [
@@ -44876,6 +45464,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CertificateRecipientPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/products/{product_ref}/certificate-quizzes": {
+      "get": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "LMS quizzes of the product, for certificate requirements",
+        "description": "Quizzes of the LMS course(s) the product delivers (synced LMS mirror). Empty when none.",
+        "operationId": "list_certificate_quizzes_api_v1_admin_catalog_products__product_ref__certificate_quizzes_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Ref"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductQuizzesOut"
                 }
               }
             }
@@ -52126,6 +52780,58 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Remove Avatar",
+        "operationId": "remove_avatar_api_v1_me_avatar_delete",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/me/learning-goal-profile": {
@@ -54026,6 +54732,157 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LmsQuizListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/lms/quiz-attempts": {
+      "get": {
+        "tags": [
+          "LMS"
+        ],
+        "summary": "My LMS quiz attempts",
+        "description": "Every finished attempt the learner sync copied from the LMS, newest first.",
+        "operationId": "lms_quiz_attempts_api_v1_me_lms_quiz_attempts_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lms_quiz_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lms Quiz Id"
+            }
+          },
+          {
+            "name": "lms_course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lms Course Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsQuizAttemptListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/lms/quiz-attempts/{lms_attempt_id}": {
+      "get": {
+        "tags": [
+          "LMS"
+        ],
+        "summary": "One of my LMS quiz attempts, question by question",
+        "description": "Each question with the chosen option(s) and whether they were right. The right answers' text is not shown to the learner.",
+        "operationId": "lms_quiz_attempt_api_v1_me_lms_quiz_attempts__lms_attempt_id__get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lms_attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lms Attempt Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsQuizAttemptDetailOut"
                 }
               }
             }
@@ -84054,6 +84911,127 @@
           }
         }
       }
+    },
+    "/api/v1/admin/certificates/signatures": {
+      "get": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Signatory signatures",
+        "description": "One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.",
+        "operationId": "list_signatures_api_v1_admin_certificates_signatures_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Upload or remove a signature",
+        "operationId": "put_signature_api_v1_admin_certificates_signatures_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -97905,6 +98883,68 @@
         "type": "object",
         "title": "BarUpdate"
       },
+      "BatchGrantRequest": {
+        "properties": {
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Product Ids"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "description": "Why the access is given (kept on each order)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ids",
+          "reason"
+        ],
+        "title": "BatchGrantRequest"
+      },
+      "BatchGrantResult": {
+        "properties": {
+          "granted": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Granted",
+            "description": "Products given, one admin-grant order each."
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedGrant"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Products not given (already owned, not grantable…)."
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/AccessGrant"
+            },
+            "type": "array",
+            "title": "Grants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "granted",
+          "skipped",
+          "grants"
+        ],
+        "title": "BatchGrantResult"
+      },
       "BehaviorEventRequest": {
         "properties": {
           "event_type": {
@@ -103649,7 +104689,8 @@
                 "type": "null"
               }
             ],
-            "title": "Progress Percent"
+            "title": "Progress Percent",
+            "description": "LMS completion over the product's course(s)."
           },
           "certificate_id": {
             "anyOf": [
@@ -103684,6 +104725,37 @@
               }
             ],
             "title": "Public Code"
+          },
+          "lms_certificate_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Certificate Code",
+            "description": "The LMS already issued its own certificate for this course."
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementCheckOut"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "requirements_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements Met",
+            "description": "All of the product's requirements are met."
           }
         },
         "type": "object",
@@ -103794,9 +104866,45 @@
           "completion_threshold_pct": {
             "type": "integer",
             "maximum": 100.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Completion Threshold Pct",
+            "description": "Minimum LMS completion %; 0 = no progress requirement.",
             "default": 100
+          },
+          "require_all_quizzes": {
+            "type": "boolean",
+            "title": "Require All Quizzes",
+            "description": "Every non-optional LMS quiz must be passed.",
+            "default": false
+          },
+          "required_quiz_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Required Quiz Ids",
+            "description": "LMS quiz ids that must be passed (e.g. the final exam)."
+          },
+          "min_quiz_score_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Quiz Score Pct",
+            "description": "Minimum score on the required quizzes; null = the LMS pass mark."
+          },
+          "require_active_access": {
+            "type": "boolean",
+            "title": "Require Active Access",
+            "description": "Access must still be active when issuing.",
+            "default": true
           },
           "cpd_enabled": {
             "type": "boolean",
@@ -103939,9 +105047,45 @@
           "completion_threshold_pct": {
             "type": "integer",
             "maximum": 100.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Completion Threshold Pct",
+            "description": "Minimum LMS completion %; 0 = no progress requirement.",
             "default": 100
+          },
+          "require_all_quizzes": {
+            "type": "boolean",
+            "title": "Require All Quizzes",
+            "description": "Every non-optional LMS quiz must be passed.",
+            "default": false
+          },
+          "required_quiz_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Required Quiz Ids",
+            "description": "LMS quiz ids that must be passed (e.g. the final exam)."
+          },
+          "min_quiz_score_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Quiz Score Pct",
+            "description": "Minimum score on the required quizzes; null = the LMS pass mark."
+          },
+          "require_active_access": {
+            "type": "boolean",
+            "title": "Require Active Access",
+            "description": "Access must still be active when issuing.",
+            "default": true
           },
           "cpd_enabled": {
             "type": "boolean",
@@ -104035,6 +105179,19 @@
               }
             ],
             "title": "Updated At"
+          },
+          "auto_issue_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Issue Since",
+            "description": "When auto-issue was turned on; only completions after it are issued automatically."
           }
         },
         "type": "object",
@@ -110205,6 +111362,255 @@
           "can_replace"
         ],
         "title": "CourseSelectionOut"
+      },
+      "CpdPreviewIn": {
+        "properties": {
+          "template": {
+            "$ref": "#/components/schemas/CpdTemplateIO"
+          },
+          "sample_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "credit_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Hours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template"
+        ],
+        "title": "CpdPreviewIn"
+      },
+      "CpdSignatoryIO": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Lines"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature",
+            "description": "Signature image (data URI); null keeps the bundled one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CpdSignatoryIO"
+      },
+      "CpdTemplateIO": {
+        "properties": {
+          "heading_line1": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Heading Line1"
+          },
+          "heading_line2": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Heading Line2"
+          },
+          "statement": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Statement"
+          },
+          "delivered_by_label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Delivered By Label"
+          },
+          "delivered_by": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Delivered By"
+          },
+          "result_label": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Result Label",
+            "default": ""
+          },
+          "credit_label": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Credit Label"
+          },
+          "credit_unit": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Credit Unit"
+          },
+          "date_label": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Date Label"
+          },
+          "accreditor_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Accreditor Name"
+          },
+          "provider_line": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Provider Line"
+          },
+          "provider_years": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Provider Years"
+          },
+          "accreditor_url": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Accreditor Url"
+          },
+          "footer_text": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Footer Text"
+          },
+          "accent_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Accent Color"
+          },
+          "show_verification": {
+            "type": "boolean",
+            "title": "Show Verification",
+            "default": true
+          },
+          "signatories": {
+            "items": {
+              "$ref": "#/components/schemas/CpdSignatoryIO"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Signatories"
+          },
+          "hero_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hero Image",
+            "description": "Header artwork (data URI); null keeps the bundled one."
+          },
+          "provider_logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Logo",
+            "description": "Top-left provider logo (data URI)."
+          },
+          "accredited_badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accredited Badge",
+            "description": "Accreditation badge (data URI)."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "heading_line1",
+          "heading_line2",
+          "statement",
+          "delivered_by_label",
+          "delivered_by",
+          "credit_label",
+          "credit_unit",
+          "date_label",
+          "accreditor_name",
+          "provider_line",
+          "provider_years",
+          "accreditor_url",
+          "footer_text",
+          "accent_color",
+          "signatories"
+        ],
+        "title": "CpdTemplateIO",
+        "description": "Every printed text of the official CPD certificate, its accent colour and optional images."
       },
       "CreateBatchRequest": {
         "properties": {
@@ -125996,6 +127402,18 @@
             "type": "string",
             "title": "Verify Url"
           },
+          "pdf_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Path",
+            "description": "API path of the PDF B2C renders for it (the LMS keeps no file)."
+          },
           "source": {
             "type": "string",
             "const": "lms",
@@ -126014,7 +127432,7 @@
           "verify_url"
         ],
         "title": "LmsCertificateOut",
-        "description": "A certificate issued by the LMS (the legacy platform). Verifiable by code; no B2C PDF."
+        "description": "A certificate issued by the LMS (the legacy platform). Verifiable by code; B2C renders its PDF."
       },
       "LmsCourseOut": {
         "properties": {
@@ -126496,6 +127914,436 @@
         "title": "LmsLaunchResponse",
         "description": "`cookie`: set `refresh_token` (when present) as the legacy `refreshToken` cookie on the shared\nparent domain, then open `redirect_url`. `login`: no usable LMS session; sign in to the site again."
       },
+      "LmsQuizAnswerOut": {
+        "properties": {
+          "lms_question_id": {
+            "type": "integer",
+            "title": "Lms Question Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen",
+            "description": "The option(s) the learner chose; null when skipped."
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct",
+            "description": "The right option(s): staff views only."
+          },
+          "is_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
+          },
+          "earned": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_question_id"
+        ],
+        "title": "LmsQuizAnswerOut"
+      },
+      "LmsQuizAttemptDetailOut": {
+        "properties": {
+          "lms_attempt_id": {
+            "type": "integer",
+            "title": "Lms Attempt Id"
+          },
+          "lms_quiz_id": {
+            "type": "integer",
+            "title": "Lms Quiz Id"
+          },
+          "lms_course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Course Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug"
+          },
+          "quiz_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiz Title"
+          },
+          "course_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Title"
+          },
+          "attempted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "score_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Percent"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "questions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "correct_answers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answers"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/LmsQuizAnswerOut"
+            },
+            "type": "array",
+            "title": "Answers",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_attempt_id",
+          "lms_quiz_id"
+        ],
+        "title": "LmsQuizAttemptDetailOut"
+      },
+      "LmsQuizAttemptListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LmsQuizAttemptOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "LmsQuizAttemptListResponse"
+      },
+      "LmsQuizAttemptOut": {
+        "properties": {
+          "lms_attempt_id": {
+            "type": "integer",
+            "title": "Lms Attempt Id"
+          },
+          "lms_quiz_id": {
+            "type": "integer",
+            "title": "Lms Quiz Id"
+          },
+          "lms_course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Course Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Slug"
+          },
+          "quiz_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiz Title"
+          },
+          "course_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Title"
+          },
+          "attempted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "score_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Percent"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "questions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "correct_answers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_attempt_id",
+          "lms_quiz_id"
+        ],
+        "title": "LmsQuizAttemptOut",
+        "description": "One finished LMS quiz attempt (synced by the learner sync)."
+      },
       "LmsQuizListResponse": {
         "properties": {
           "items": {
@@ -126685,6 +128533,18 @@
               }
             ],
             "title": "Attempted At"
+          },
+          "lms_quiz_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Quiz Id",
+            "description": "Open its attempts with /me/lms/quiz-attempts?lms_quiz_id=."
           }
         },
         "type": "object",
@@ -138317,6 +140177,82 @@
         ],
         "title": "ProductPriceBody"
       },
+      "ProductQuizOut": {
+        "properties": {
+          "lms_quiz_id": {
+            "type": "integer",
+            "title": "Lms Quiz Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "lms_course_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Course Id"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional"
+          },
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score",
+            "description": "LMS pass mark (a % when 70 or above the maximum)."
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_quiz_id",
+          "title",
+          "lms_course_id",
+          "optional",
+          "questions"
+        ],
+        "title": "ProductQuizOut",
+        "description": "An LMS quiz of the product's course(s), for picking required quizzes."
+      },
+      "ProductQuizzesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductQuizOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ProductQuizzesOut"
+      },
       "ProductQuoteRequest": {
         "properties": {
           "coupon_code": {
@@ -144233,6 +146169,57 @@
         "type": "object",
         "title": "RequestUpdate"
       },
+      "RequirementCheckOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "progress",
+              "all_quizzes",
+              "chosen_quizzes",
+              "access"
+            ],
+            "title": "Code"
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "met",
+          "detail"
+        ],
+        "title": "RequirementCheckOut"
+      },
       "RequirementStatusOut": {
         "properties": {
           "id": {
@@ -148584,6 +150571,108 @@
         ],
         "title": "SignatoryIO"
       },
+      "SignatureIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "PNG/JPEG/WebP data URI; null removes the upload."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "image"
+        ],
+        "title": "SignatureIn",
+        "description": "The signature printed above a signatory's name on every certificate (matched by name)."
+      },
+      "SignatureOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "Uploaded signature (data URI); null: the bundled one, if any."
+          },
+          "bundled": {
+            "type": "boolean",
+            "title": "Bundled",
+            "description": "A signature ships with the app for this name."
+          },
+          "bundled_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundled Image",
+            "description": "The bundled signature (data URI), if any."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "image",
+          "bundled"
+        ],
+        "title": "SignatureOut"
+      },
+      "SignaturesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignatureOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SignaturesOut"
+      },
       "SignupPointResponse": {
         "properties": {
           "date": {
@@ -149222,6 +151311,25 @@
           "created"
         ],
         "title": "SkillView"
+      },
+      "SkippedGrant": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reason"
+        ],
+        "title": "SkippedGrant"
       },
       "SlaStateResponse": {
         "properties": {

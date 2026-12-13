@@ -241,7 +241,7 @@ label.ma-check input { flex: none; }
 /* Searchable multi-select picker that replaces long checkbox walls. */
 .ma-picker { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
 .ma-picker__search { border: 0; border-block-end: 1px solid var(--line); border-radius: 0; box-shadow: none !important; }
-.ma-picker__list { display: grid; gap: 2px; max-height: 220px; overflow: auto; padding: var(--space-2); }
+.ma-picker__list { display: grid; gap: 2px; max-height: 220px; min-height: 0; flex: 0 1 auto; overflow: auto; padding: var(--space-2); }
 .ma-picker__list .ma-check { width: 100%; padding: var(--space-1) var(--space-2); border-radius: 6px; }
 .ma-picker__list .ma-check:hover { background: var(--fill-soft); }
 .ma-picker__empty { padding: var(--space-3) var(--space-2); color: var(--text-muted); font-size: 13px; line-height: 20px; }
@@ -252,7 +252,7 @@ label.ma-check input { flex: none; }
 .ma-picker__count { font-variant-numeric: tabular-nums; }
 
 /* Toolbar multi-select facet: a compact trigger opening a searchable checkbox panel. */
-.ma-multiselect { z-index: 120; display: flex; flex-direction: column; width: min(320px, 90vw); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); }
+.ma-multiselect { z-index: 120; display: flex; flex-direction: column; width: min(320px, 90vw); max-height: var(--radix-popover-content-available-height, 70vh); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); }
 
 /* Radix portals (selects, popovers, dropdowns) must sit above the Base UI modal (z 81). */
 [data-radix-popper-content-wrapper] { z-index: 130 !important; }
@@ -322,3 +322,4 @@ label.ma-check input { flex: none; }
 .ma-insights__legend-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ma-insights__share-pct { color: var(--text-muted); text-align: end; }
 .ma-cell-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.ma-pager__size { display: inline-flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
