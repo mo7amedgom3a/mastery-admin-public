@@ -16593,6 +16593,11 @@ export interface components {
         /** AdminInstructorDetail */
         AdminInstructorDetail: {
             /**
+             * Short Bio
+             * @description One or two sentences about the expert, shown on course pages under «عن المدرب».
+             */
+            short_bio?: string | null;
+            /**
              * Instructor Id
              * Format: uuid
              */
@@ -35834,6 +35839,8 @@ export interface components {
          * @description Only the fields sent are changed; send `null` to clear one.
          */
         UpdateInstructorRequest: {
+            /** Short Bio */
+            short_bio?: string | null;
             /** Display Name */
             display_name?: string | null;
             /** Headline */
