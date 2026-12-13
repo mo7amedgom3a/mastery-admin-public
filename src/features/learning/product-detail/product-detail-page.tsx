@@ -275,9 +275,9 @@ export function ProductDetailPage() {
         units={units}
         packageCourses={packageCourses}
         sales={salesData}
-        onTogglePublish={() => setPublishModalOpen(true)}
-        onDelete={productData.links.b2c_product_id ? () => setDeleteModalOpen(true) : undefined}
-        onRestore={() => restore.mutate()}
+        onTogglePublish={can("catalog.publish") ? () => setPublishModalOpen(true) : undefined}
+        onDelete={productData.links.b2c_product_id && can("catalog.delete") ? () => setDeleteModalOpen(true) : undefined}
+        onRestore={can("catalog.delete") ? () => restore.mutate() : undefined}
         isRestoring={restore.isPending}
       />
 

@@ -10,6 +10,7 @@ import { SearchIcon, type AnimatedIconHandle } from "@/components/icons/animated
 import { SelectField } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Pagination } from "@/components/ui/primitives";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 
 import { KanbanBoard, ViewToggle, type KanbanConfig } from "@/components/ui/kanban-board";
 
@@ -53,7 +54,10 @@ export type PagedListProps<T> = {
   /** Extra controls rendered after the filters (e.g. a source switch). */
   toolbar?: ReactNode;
   empty?: string;
+  /** Default rows per page; staff can switch to 10/20/50/100 (remembered per list). */
   pageSize?: number;
+  /** The endpoint's `limit` maximum: larger page sizes are not offered (default 100). */
+  maxPageSize?: number;
   /** Refresh this list on navigation and when the admin returns to the browser tab. */
   refreshOnFocus?: boolean;
   /**
@@ -89,7 +93,8 @@ export function PagedList<T>({
   multiFilters,
   toolbar,
   empty,
-  pageSize = 25,
+  pageSize: defaultPageSize = 25,
+  maxPageSize = 100,
   refreshOnFocus = false,
   sort,
   exportConfig,
@@ -102,6 +107,7 @@ export function PagedList<T>({
   const [values, setValues] = useState<Record<string, string>>({});
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
   const [order, setOrder] = useState<SortState | undefined>(sort?.initial);
+  const [pageSize, setPageSize] = usePageSize(queryKeyBase, defaultPageSize, maxPageSize);
 
   const changeSort = (next: SortState) => {
     setOrder(next);
@@ -110,7 +116,7 @@ export function PagedList<T>({
 
   const result = useQuery({
     enabled: !board || view === "table",
-    queryKey: [...queryKeyBase, { search, offset, values, multiValues, order }],
+    queryKey: [...queryKeyBase, { search, offset, pageSize, values, multiValues, order }],
     queryFn: () =>
       fetchPage({ query: search || undefined, offset, limit: pageSize, filters: values, multi: multiValues, sort: order }),
     ...(refreshOnFocus ? { staleTime: 0, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
@@ -235,7 +241,19 @@ export function PagedList<T>({
         serverSort={sort ? order : undefined}
         onServerSort={sort ? changeSort : undefined}
         footer={
-          result.data ? <Pagination total={result.data.total} limit={result.data.limit} offset={result.data.offset} onPage={setOffset} /> : null
+          result.data ? (
+            <Pagination
+              total={result.data.total}
+              limit={result.data.limit}
+              offset={result.data.offset}
+              onPage={setOffset}
+              pageSizes={pageSizeChoices(defaultPageSize, maxPageSize)}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setOffset(0);
+              }}
+            />
+          ) : null
         }
       />
       )}

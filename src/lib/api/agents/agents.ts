@@ -27,6 +27,7 @@ type InboxSummaryOp = "admin_agents_inbox_summary";
 type InboxUpdateOp = "admin_agents_inbox_update";
 type MentionPartsOp = "admin_agents_mention_parts";
 type PageMentionOp = "admin_agents_page_mention";
+type FileLinkOp = "admin_agents_file_link";
 
 export type AgentSpecialist = SuccessResponse<SpecialistsOp>[number];
 export type AgentThread = SuccessResponse<ThreadsOp>[number];
@@ -213,13 +214,85 @@ export type AgentFinal = {
   suggestions?: string[];
 };
 
+/** A cell of a chart / table row as the agent's tool returned it. */
+export type VisualCell = string | number | boolean | null;
+
+export type ChartVisualSpec = {
+  kind: "line" | "area" | "bar" | "stacked_bar" | "pie" | "donut";
+  title: string;
+  subtitle?: string | null;
+  x_key: string;
+  series: { key: string; label: string }[];
+  rows: Record<string, VisualCell>[];
+  unit?: string | null;
+};
+
+export type TableColumnType = "text" | "number" | "money" | "percent" | "date";
+
+export type TableVisualSpec = {
+  title: string;
+  subtitle?: string | null;
+  /** `percent` values are in % (12.5 = 12.5 %), `date` values ISO dates. */
+  columns: { key: string; label: string; type: TableColumnType }[];
+  rows: Record<string, VisualCell>[];
+  currency?: string | null;
+};
+
+export type KpiVisualSpec = {
+  title?: string | null;
+  items: {
+    label: string;
+    value: number | string;
+    unit?: string | null;
+    delta_percent?: number | null;
+    trend?: number[];
+    hint?: string | null;
+  }[];
+};
+
+/**
+ * A chart, table or KPI row the agent showed in its reply (`present.*` tools). The numbers come from a
+ * data tool of the same conversation (`source`, its agent name); the API refuses specs without one.
+ */
+export type AgentVisual =
+  | { id: string; kind: "chart"; spec: ChartVisualSpec; source: string }
+  | { id: string; kind: "table"; spec: TableVisualSpec; source: string }
+  | { id: string; kind: "kpis"; spec: KpiVisualSpec; source: string };
+
+/** A Mastery-styled file the agent made (`files.*` tools): private to the admin, downloaded by link. */
+export type AgentFile = {
+  id: string;
+  kind: "xlsx" | "pdf";
+  title: string;
+  filename: string;
+  size: number;
+  meta?: Record<string, unknown>;
+  expires_at?: string | null;
+  download_path?: string;
+};
+
+/** `GET /admin/agents/files/{id}`: a short-lived download link (owner only). */
+export type AgentFileLink = SuccessResponse<FileLinkOp>;
+
+export function agentFileLink(fileId: string): Promise<AgentFileLink> {
+  return apiGet<AgentFileLink>("admin/agents/files/{file_id}", { path: { file_id: fileId } });
+}
+
 /** A clarifying question: the admin's next message (or a picked option) answers it. */
 export type AgentQuestion = { question: string; options: string[] };
 /** What a tool step does, in both languages. */
 export type ToolLabel = { ar: string; en: string };
 
 export type AgentEvent =
-  | { type: "run_started"; thread_id: string; specialist: string; routed_by: string; effort?: AgentEffortInfo }
+  | {
+      type: "run_started";
+      thread_id: string;
+      specialist: string;
+      routed_by: string;
+      effort?: AgentEffortInfo;
+      /** The output engines Jev (or the rules) gave this turn: chart, table, kpis, sheets, xlsx, pdf. */
+      engines?: string[];
+    }
   | { type: "thought"; step: number; text: string }
   | { type: "tool_call"; id: string; name: string; label?: ToolLabel; arguments: Record<string, unknown>; step: number }
   | ({ type: "question"; specialist: string } & AgentQuestion)
@@ -243,6 +316,8 @@ export type AgentEvent =
       resources?: AgentResource[];
     }
   | { type: "proposal"; action: AgentAction }
+  | ({ type: "visual" } & AgentVisual)
+  | ({ type: "file" } & AgentFile)
   | { type: "suggestions"; specialist: string; items: string[] }
   | { type: "handoff"; from: string; to: string; note?: string | null }
   | { type: "step"; stage: string; status: string; detail?: Record<string, unknown> }

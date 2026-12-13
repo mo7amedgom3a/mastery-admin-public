@@ -12,11 +12,25 @@ import type { AuditLog, AuditLogPage } from "@/lib/api/iam/rbac";
 
 export type ResourceScope = "all" | "team" | "own";
 
+/** What an action does; labels come from `AdminScopeCatalog.verbs`. `write` = all edits of an area. */
+export type AdminScopeVerb =
+  | "view" | "create" | "update" | "delete" | "write" | "publish"
+  | "approve" | "issue" | "refund" | "assign" | "manage" | "use" | "export";
+
 export type AdminScopeOption = {
   scope: string;
   action: string;
+  verb?: AdminScopeVerb;
   label: Record<string, string>;
+  /** Records the action works on (keys of `AdminScopeCatalog.resources`). */
+  resources?: string[];
+  /** Dashboard pages it opens (keys of `AdminScopeCatalog.pages`). */
+  pages?: string[];
+  /** Fine scopes an umbrella `write` scope implies. */
+  implies?: string[];
 };
+
+export type AdminScopePage = { path: string; label: Record<string, string> };
 
 export type AdminScopeArea = {
   area: string;
@@ -28,6 +42,22 @@ export type AdminScopeCatalog = {
   areas: AdminScopeArea[];
   resource_scopes: ResourceScope[];
   super_scope: string;
+  verbs?: Record<string, Record<string, string>>;
+  resources?: Record<string, Record<string, string>>;
+  pages?: Record<string, AdminScopePage>;
+};
+
+/** Who holds one action. `via`: the policy lists it, grants it through an all-edits scope, or is `*`. */
+export type AdminScopeUsage = {
+  scope: string;
+  policies: { policy_id: string; code: string; name: string; via: "direct" | "umbrella" | "super" }[];
+  admins: { admin_user_id: string; email: string; full_name?: string | null; status: string }[];
+};
+
+export type AdminScopeUsageResponse = {
+  usage: AdminScopeUsage[];
+  admins_total: number;
+  policies_total: number;
 };
 
 export type AdminGroup = {
@@ -189,11 +219,13 @@ export type AdminTrace = {
 
 export const accessPaths = {
   scopes: "admin/iam/scopes",
+  scopeUsage: "admin/iam/scopes/usage",
   directory: "admin/iam/directory",
   users: "admin/iam/users",
   user: "admin/iam/users/{admin_user_id}",
   userBoundary: "admin/iam/users/{admin_user_id}/boundary",
   userStatus: "admin/iam/users/{admin_user_id}/status",
+  userInvite: "admin/iam/users/{admin_user_id}/invite",
   userRevoke: "admin/iam/users/{admin_user_id}/revoke",
   userInlinePolicy: "admin/iam/users/{admin_user_id}/inline-policy",
   groups: "admin/iam/groups",
@@ -217,6 +249,7 @@ export const accessPaths = {
 export const accessKeys = {
   all: ["iam-access"] as const,
   scopes: () => [...accessKeys.all, "scopes"] as const,
+  scopeUsage: () => [...accessKeys.all, "scope-usage"] as const,
   directory: (search?: string) => [...accessKeys.all, "directory", search ?? ""] as const,
   users: (params?: Record<string, unknown>) => [...accessKeys.all, "users", params ?? {}] as const,
   user: (adminUserId: string) => [...accessKeys.all, "user", adminUserId] as const,
@@ -235,8 +268,19 @@ export const accessKeys = {
 
 // ---- catalog & directory ------------------------------------------------------------
 
+/** Super admins: email the staff welcome message with a new generated password. */
+export function sendAdminInvite(
+  adminUserId: string,
+): Promise<{ sent: boolean; email: string }> {
+  return apiPost(accessPaths.userInvite, { path: { admin_user_id: adminUserId } });
+}
+
 export function fetchScopeCatalog(): Promise<AdminScopeCatalog> {
   return apiGet(accessPaths.scopes);
+}
+
+export function fetchScopeUsage(): Promise<AdminScopeUsageResponse> {
+  return apiGet(accessPaths.scopeUsage);
 }
 
 export function fetchAdminDirectory(search?: string): Promise<IamAdminUser[]> {
@@ -418,6 +462,7 @@ export function fetchTeamAudit(
 
 export const accessQueries = {
   scopes: () => queryOptions({ queryKey: accessKeys.scopes(), queryFn: fetchScopeCatalog, staleTime: 300_000 }),
+  scopeUsage: () => queryOptions({ queryKey: accessKeys.scopeUsage(), queryFn: fetchScopeUsage }),
   directory: (search?: string) =>
     queryOptions({ queryKey: accessKeys.directory(search), queryFn: () => fetchAdminDirectory(search) }),
   users: (params: { limit?: number; offset?: number; search?: string } = {}) =>

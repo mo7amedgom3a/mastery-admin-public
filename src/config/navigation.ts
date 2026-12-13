@@ -277,15 +277,12 @@ export const navigation: NavModule[] = [
           { title: { ar: "الشرائح", en: "Segments" }, href: "/customers/segments", permission: "customers.read" },
         ],
       },
-      {
-        title: { ar: "الدعم", en: "Support" },
-        items: [{ title: { ar: "التذاكر", en: "Tickets" }, href: "/customers/tickets", permission: "tickets.read", badge: "tickets" }],
-      },
     ],
   },
   {
-    // Main-rail entry for customer support. The same page stays linked from Customers above,
-    // so both paths keep working; `priority` makes this the module the rail highlights.
+    // Main-rail entry for customer support (its only entry: listing it under Customers too
+    // confused staff, BUG-050). The URL stays /customers/tickets; `priority` makes this the
+    // module the rail highlights for it.
     id: "support",
     title: { ar: "الدعم", en: "Support" },
     icon: "ticket",
@@ -388,6 +385,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "المستخدمون", en: "Users" }, href: "/access/users", permission: "iam.users" },
           { title: { ar: "الفرق", en: "Teams" }, href: "/access/teams", permission: "iam.teams" },
           { title: { ar: "السياسات والقوالب", en: "Policies & templates" }, href: "/access/policies", permission: "iam.policies" },
+          { title: { ar: "الإجراءات والصلاحيات", en: "Actions & permissions" }, href: "/access/actions", permission: "iam.policies" },
           { title: { ar: "سياسات السجلات", en: "Record policies" }, href: "/access/resources", permission: "iam.policies" },
           { title: { ar: "محاكي السياسات", en: "Policy simulator" }, href: "/access/simulator", permission: "iam.policies" },
           { title: { ar: "سجل التدقيق والتتبع", en: "Audit & tracing" }, href: "/access/audit", permission: "iam.audit" },

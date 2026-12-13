@@ -369,6 +369,7 @@ export function Field({
   rows,
   onChange,
   name,
+  error,
   ...rest
 }: {
   id: string;
@@ -381,8 +382,11 @@ export function Field({
   rows?: number;
   onChange?: (value: string) => void;
   name?: string;
+  /** Validation message shown under the control; marks the field invalid. */
+  error?: ReactNode;
 } & Record<string, unknown>) {
-  const shared = { id, name: name ?? id, required, "aria-describedby": hint ? `${id}-hint` : undefined, ...rest };
+  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;
+  const shared = { id, name: name ?? id, required, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined, ...rest };
   let control;
   if (options) {
     control = (
@@ -400,12 +404,17 @@ export function Field({
     control = <input className="ma-input" type={type} value={value} onChange={(event) => onChange?.(event.target.value)} {...shared} />;
   }
   return (
-    <div className="ma-field">
+    <div className={error ? "ma-field is-error" : "ma-field"}>
       <label className="ma-label" htmlFor={id}>
         {label}
         {required ? <span aria-hidden="true" className="ma-req"> *</span> : null}
       </label>
       {control}
+      {error ? (
+        <span className="ma-help ma-help--error" id={`${id}-error`} role="alert">
+          {error}
+        </span>
+      ) : null}
       {hint ? (
         <span className="ma-help" id={`${id}-hint`}>
           {hint}

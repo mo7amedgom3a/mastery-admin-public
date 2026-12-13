@@ -22,7 +22,7 @@ import { Avatar, Button, Card, ErrorAlert, Field, FormActions } from "@/componen
  */
 
 type FormState = Record<
-  | "display_name" | "headline" | "status" | "featured_order" | "specialized" | "scoped_experience" | "languages"
+  | "display_name" | "headline" | "short_bio" | "status" | "featured_order" | "specialized" | "scoped_experience" | "languages"
   | "city" | "educational_level" | "years_of_experience" | "facebook_url" | "instagram_url" | "youtube_url",
   string
 > & { is_featured: boolean };
@@ -31,6 +31,7 @@ function formOf(expert: ExpertProfileDetail): FormState {
   return {
     display_name: expert.name ?? "",
     headline: expert.headline ?? "",
+    short_bio: expert.short_bio ?? "",
     status: expert.status,
     is_featured: Boolean(expert.is_featured),
     featured_order: expert.featured_order != null ? String(expert.featured_order) : "",
@@ -58,6 +59,7 @@ function changesOf(before: FormState, after: FormState): ExpertProfileUpdate {
   return body as ExpertProfileUpdate;
 }
 
+const SHORT_BIO_MAX = 280;
 const URL_FIELDS = ["facebook_url", "instagram_url", "youtube_url"] as const;
 
 export function ExpertProfileForm({ expert, onSaved }: { expert: ExpertProfileDetail; onSaved?: () => void }) {
@@ -69,7 +71,7 @@ export function ExpertProfileForm({ expert, onSaved }: { expert: ExpertProfileDe
   const changes = changesOf(initial, form);
   const dirty = Object.keys(changes).length > 0;
   const badUrl = URL_FIELDS.find((field) => form[field].trim() !== "" && !/^https:\/\//i.test(form[field].trim()));
-  const invalid = form.display_name.trim().length < 2 || Boolean(badUrl);
+  const invalid = form.display_name.trim().length < 2 || Boolean(badUrl) || form.short_bio.trim().length > SHORT_BIO_MAX;
 
   const refresh = (next: ExpertProfileDetail) => {
     queryClient.setQueryData(expertProfilesKeys.detail(expert.key), next);
@@ -120,6 +122,20 @@ export function ExpertProfileForm({ expert, onSaved }: { expert: ExpertProfileDe
             />
             <Field id="expert-specialized" label={t("التخصص", "Specialty")} value={form.specialized} onChange={set("specialized")} />
           </div>
+
+          <Field
+            id="expert-short-bio"
+            type="textarea"
+            rows={3}
+            label={t("نبذة قصيرة", "Short bio")}
+            value={form.short_bio}
+            onChange={set("short_bio")}
+            maxLength={SHORT_BIO_MAX}
+            hint={t(
+              `جملة أو جملتان تظهران في صفحات الدورات تحت «عن المدرب». ${form.short_bio.trim().length}/${SHORT_BIO_MAX}`,
+              `One or two sentences shown on course pages under “About the trainer”. ${form.short_bio.trim().length}/${SHORT_BIO_MAX}`,
+            )}
+          />
 
           <fieldset className="ma-form-grid ma-form-grid--2" style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="ma-label">{t("الصفحة الرئيسية", "Landing page")}</legend>

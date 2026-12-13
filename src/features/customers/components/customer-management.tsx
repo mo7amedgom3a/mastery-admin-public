@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addCustomerNote,
@@ -7,7 +7,7 @@ import {
   customersKeys,
   deleteCustomerNote,
   getCustomerAvatar,
-  grantCustomerAccess,
+  grantCustomerAccessBatch,
   listCustomerGrantOptions,
   listCustomerGrants,
   listCustomerHistory,
@@ -170,57 +170,115 @@ export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
   );
 }
 
+const GRANT_PAGE = 50;
+
 function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; onClose: () => void; onGranted: (rows: CustomerGrant[]) => void }) {
   const t = useT();
   const kindLabel = useKindLabel();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [type, setType] = useState("");
-  const [picked, setPicked] = useState<CustomerGrantOption | null>(null);
+  const [picked, setPicked] = useState<Map<string, CustomerGrantOption>>(() => new Map());
   const [reason, setReason] = useState("");
-  const params = { query: query.trim() || undefined, product_type: (type || undefined) as "course" | "diploma" | "package" | "bundle" | undefined };
-  const options = useQuery({
+  const [skipped, setSkipped] = useState<{ title: string; reason: string }[]>([]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const params = { query: search || undefined, product_type: (type || undefined) as "course" | "diploma" | "package" | "bundle" | undefined, limit: GRANT_PAGE };
+  const options = useInfiniteQuery({
     queryKey: customerAdminKeys.grantOptions(customerRef, params),
-    queryFn: () => listCustomerGrantOptions(customerRef, params),
+    queryFn: ({ pageParam }) => listCustomerGrantOptions(customerRef, { ...params, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => (last.length < GRANT_PAGE ? undefined : pages.length * GRANT_PAGE),
   });
+  const rows = options.data?.pages.flat() ?? [];
+  const toggle = (option: CustomerGrantOption) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      if (next.has(option.product_id)) next.delete(option.product_id);
+      else next.set(option.product_id, option);
+      return next;
+    });
   const grant = useMutation({
-    mutationFn: () => grantCustomerAccess(customerRef, picked!.product_id, reason.trim()),
-    onSuccess: (rows) => {
-      onGranted(rows);
-      toast.success(t("تم منح الوصول", "Access granted"));
+    mutationFn: () => grantCustomerAccessBatch(customerRef, [...picked.keys()], reason.trim()),
+    onSuccess: (result) => {
+      onGranted(result.grants);
+      // "لديه وصول" flags changed for what was just granted.
+      void queryClient.invalidateQueries({ queryKey: [...customerAdminKeys.all, "grant-options", customerRef] });
+      if (result.granted.length) toast.success(t(`تم منح الوصول لـ ${result.granted.length} منتج`, `Access granted to ${result.granted.length} product(s)`));
+      const missed = result.skipped.map((item) => ({ title: picked.get(item.product_id)?.title || picked.get(item.product_id)?.slug || item.product_id, reason: item.reason }));
+      if (missed.length) {
+        // Keep the dialog open on what was not given, so the admin sees why.
+        setSkipped(missed);
+        setPicked(new Map(result.skipped.flatMap((item) => (picked.has(item.product_id) ? [[item.product_id, picked.get(item.product_id)!] as const] : []))));
+        return;
+      }
       onClose();
     },
   });
+  const count = picked.size;
 
   return (
     <Modal open onOpenChange={(open) => !open && onClose()} size="lg" title={t("منح وصول بدون دفع", "Grant access without payment")}
       footer={
         <FormActions>
-          <Button kind="primary" icon="check" disabled={!picked || reason.trim().length < 3 || grant.isPending}
-            label={grant.isPending ? t("جارٍ المنح…", "Granting…") : t("منح الوصول", "Grant access")} onClick={() => grant.mutate()} />
+          <Button kind="primary" icon="check" disabled={count === 0 || reason.trim().length < 3 || grant.isPending}
+            label={grant.isPending ? t("جارٍ المنح…", "Granting…") : count > 1 ? t(`منح الوصول (${count})`, `Grant access (${count})`) : t("منح الوصول", "Grant access")}
+            onClick={() => { setSkipped([]); grant.mutate(); }} />
           <Button kind="ghost" label={t("إلغاء", "Cancel")} onClick={onClose} />
         </FormActions>
       }>
       <div className="grid gap-3">
         <div className="ma-cell-flex" style={{ gap: "var(--space-3)", flexWrap: "wrap" }}>
-          <SearchBox placeholder={t("ابحث بالعنوان أو الرابط…", "Search title or slug…")} value={query} onChange={setQuery} />
+          <SearchBox placeholder={t("ابحث بالعنوان أو الرابط…", "Search title or slug…")} value={query} onChange={setQuery} onSubmit={(value) => setSearch(value.trim())} />
           <SelectField label={t("النوع", "Type")} value={type} onChange={setType}
             options={[{ value: "", label: t("كل الأنواع", "All types") }, ...["course", "diploma", "package", "bundle"].map((kind) => ({ value: kind, label: kindLabel(kind) }))]} />
         </div>
         <ErrorAlert error={options.error ?? grant.error} />
-        {options.data?.length === 0 ? <Empty text={t("لا منتجات منشورة مطابقة.", "No matching published products.")} /> : null}
-        <ul className="grid gap-1" style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 280, overflowY: "auto" }}>
-          {options.data?.map((option) => (
-            <li key={option.product_id}>
-              <label className="ma-cell-flex" style={{ gap: "8px", padding: "6px 8px", borderRadius: "var(--radius-soft)", background: picked?.product_id === option.product_id ? "var(--surface-alt)" : undefined, opacity: option.owned ? 0.55 : 1 }}>
-                <input type="radio" name="grant-product" disabled={option.owned} checked={picked?.product_id === option.product_id} onChange={() => setPicked(option)} />
-                <span className="ma-cell-main">{option.title || option.slug}</span>
-                <span className="ma-cell-sub">{kindLabel(option.product_type)}{option.owned ? t(" · لديه وصول", " · already has access") : ""}</span>
-              </label>
+        {skipped.length ? (
+          <div className="ma-alert" role="status">
+            <strong>{t("لم يُمنح الوصول لهذه المنتجات:", "These products were not granted:")}</strong>
+            <ul style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>
+              {skipped.map((item) => <li key={item.title}>{item.title} — {item.reason}</li>)}
+            </ul>
+          </div>
+        ) : null}
+        {count ? (
+          <div className="ma-taginput" aria-label={t("المنتجات المختارة", "Selected products")}>
+            <span className="ma-cell-sub" style={{ alignSelf: "center" }}>{t(`المختار: ${count}`, `Selected: ${count}`)}</span>
+            {[...picked.values()].map((option) => (
+              <span key={option.product_id} className="ma-tag">
+                {option.title || option.slug}
+                <button type="button" aria-label={t("إزالة", "Remove")} onClick={() => toggle(option)}>×</button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {options.isSuccess && rows.length === 0 ? <Empty text={t("لا منتجات منشورة مطابقة.", "No matching published products.")} /> : null}
+        <ul className="grid gap-1" style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto" }}>
+          {rows.map((option) => {
+            const checked = picked.has(option.product_id);
+            return (
+              <li key={option.product_id}>
+                <label className="ma-cell-flex" style={{ gap: "8px", padding: "6px 8px", borderRadius: "var(--radius-soft)", background: checked ? "var(--surface-alt)" : undefined, opacity: option.owned ? 0.55 : 1, cursor: option.owned ? "default" : "pointer" }}>
+                  <input type="checkbox" disabled={option.owned} checked={checked} onChange={() => toggle(option)} />
+                  <span className="ma-cell-main">{option.title || option.slug}</span>
+                  <span className="ma-cell-sub">{kindLabel(option.product_type)}{option.owned ? t(" · لديه وصول", " · already has access") : ""}</span>
+                </label>
+              </li>
+            );
+          })}
+          {options.hasNextPage ? (
+            <li style={{ padding: "6px 8px" }}>
+              <Button kind="ghost" label={options.isFetchingNextPage ? t("جارٍ التحميل…", "Loading…") : t("عرض المزيد", "Show more")}
+                disabled={options.isFetchingNextPage} onClick={() => void options.fetchNextPage()} />
             </li>
-          ))}
+          ) : null}
         </ul>
         <Field id="grant-reason" type="textarea" rows={2} required label={t("السبب", "Reason")} value={reason} onChange={setReason}
-          hint={t("يُحفظ مع الطلب ويظهر في السجل، مثل «تعويض عن مشكلة تقنية».", "Kept on the order and in the history, e.g. “compensation for a technical issue”.")} />
+          hint={t("يُحفظ مع كل طلب ويظهر في السجل، مثل «تعويض عن مشكلة تقنية».", "Kept on each order and in the history, e.g. “compensation for a technical issue”.")} />
       </div>
     </Modal>
   );

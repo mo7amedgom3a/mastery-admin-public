@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { certificateQueries, type CertificateStatus, type IssuedCertificate } from "@/lib/api";
+import { certificateQueries, listCertificates, type CertificateStatus, type IssuedCertificate } from "@/lib/api";
+import { fetchAllPages } from "@/lib/export/fetch-all";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { AppLink } from "@/components/ui/app-link";
@@ -11,19 +13,25 @@ import { Badge, Button, Card, ErrorAlert, PageHead } from "@/components/ui/kit";
 import { Pagination } from "@/components/ui/primitives";
 import { SelectField } from "@/components/ui/select";
 import { CertificateActions, CertificateStatusBadge } from "@/features/certificates/components/certificate-actions";
+import { CpdTemplateEditor } from "@/features/certificates/components/cpd-template-editor";
+import { SignatureLibrary } from "@/features/certificates/components/signature-library";
 import { CertificatesPage as LegacyCertificateTemplates } from "@/pages/panels";
 
 const PAGE = 50;
 
+type Tab = "issued" | "signatures" | "cpd" | "legacy";
+
 /**
  * Every B2C certificate across products (search by code, email, name or title), with the same row actions as
- * a product's Certificate tab. Legacy-platform certificate templates stay available on their own tab.
+ * a product's Certificate tab; the signatories' handwritten signatures; the official CPD certificate template (the page added for the CPD add-on); and
+ * the legacy-platform certificate templates.
  */
 export function CertificatesPage() {
   const t = useT();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "legacy" ? "legacy" : "issued";
-  const setTab = (next: "issued" | "legacy") =>
+  const raw = params.get("tab");
+  const tab: Tab = raw === "legacy" || raw === "cpd" || raw === "signatures" ? raw : "issued";
+  const setTab = (next: Tab) =>
     setParams((prev) => {
       const copy = new URLSearchParams(prev);
       if (next === "issued") copy.delete("tab");
@@ -44,6 +52,13 @@ export function CertificatesPage() {
             <Button sm kind={tab === "issued" ? "primary" : "soft"} label={t("الصادرة", "Issued")} onClick={() => setTab("issued")} />
             <Button
               sm
+              kind={tab === "signatures" ? "primary" : "soft"}
+              label={t("التواقيع", "Signatures")}
+              onClick={() => setTab("signatures")}
+            />
+            <Button sm kind={tab === "cpd" ? "primary" : "soft"} label={t("شهادة CPD", "CPD certificate")} onClick={() => setTab("cpd")} />
+            <Button
+              sm
               kind={tab === "legacy" ? "primary" : "soft"}
               label={t("قوالب النظام القديم", "Legacy templates")}
               onClick={() => setTab("legacy")}
@@ -51,7 +66,11 @@ export function CertificatesPage() {
           </div>
         }
       />
-      {tab === "issued" ? <IssuedCertificates /> : <LegacyCertificateTemplates />}
+      {tab === "issued" ? (
+        <IssuedCertificates />
+      ) : tab === "signatures" ? (
+        <SignatureLibrary />
+      ) : tab === "cpd" ? <CpdTemplateEditor /> : <LegacyCertificateTemplates />}
     </>
   );
 }
@@ -61,9 +80,9 @@ function IssuedCertificates() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<CertificateStatus | "">("");
   const [offset, setOffset] = useState(0);
-  const query = useQuery(
-    certificateQueries.list({ q: q.trim() || undefined, status: status || undefined, limit: PAGE, offset }),
-  );
+  const [pageSize, setPageSize] = usePageSize("certificates:issued", PAGE);
+  const filters = { q: q.trim() || undefined, status: status || undefined };
+  const query = useQuery(certificateQueries.list({ ...filters, limit: pageSize, offset }));
 
   return (
     <Card flush>
@@ -72,6 +91,21 @@ function IssuedCertificates() {
         rows={query.data?.items ?? []}
         loading={query.isLoading}
         empty={t("لا توجد شهادات.", "No certificates.")}
+        exportConfig={{
+          filename: "certificates",
+          title: t("الشهادات الصادرة", "Issued certificates"),
+          meta: {
+            filters: [
+              filters.q ? `${t("بحث", "Search")}: ${filters.q}` : "",
+              filters.status ? `${t("الحالة", "Status")}: ${filters.status}` : "",
+            ].filter(Boolean),
+          },
+          // Every certificate matching the search and status, not just this page.
+          fetchAll: async (max, onProgress) => {
+            const all = await fetchAllPages((from, limit) => listCertificates({ ...filters, limit, offset: from }), { pageSize: 200, max, onProgress });
+            return { items: all.items, truncated: all.truncated };
+          },
+        }}
         toolbar={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input
@@ -161,7 +195,19 @@ function IssuedCertificates() {
           },
         ]}
         footer={
-          query.data ? <Pagination total={query.data.total} limit={PAGE} offset={offset} onPage={setOffset} /> : null
+          query.data ? (
+            <Pagination
+              total={query.data.total}
+              limit={pageSize}
+              offset={offset}
+              onPage={setOffset}
+              pageSizes={pageSizeChoices(PAGE)}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setOffset(0);
+              }}
+            />
+          ) : null
         }
       />
     </Card>

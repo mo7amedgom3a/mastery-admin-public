@@ -7,9 +7,11 @@ import type {
   AgentEffort,
   AgentEffortInfo,
   AgentEvent,
+  AgentFile,
   AgentResource,
   AgentQuestion,
   AgentThreadDetail,
+  AgentVisual,
   ToolLabel,
 } from "@/lib/api/agents/agents";
 import type { CopilotMention } from "./mentions";
@@ -65,6 +67,10 @@ export type ChatItem =
       costUsd?: number;
       /** Next steps the agent offered with its answer. */
       suggestions?: string[];
+      /** Charts, tables and KPI rows the agent showed (after the answer). */
+      visuals?: AgentVisual[];
+      /** Excel sheets and PDF reports the agent made (download cards). */
+      files?: AgentFile[];
     };
 
 export type AgentItem = Extract<ChatItem, { kind: "agent" }>;
@@ -150,6 +156,25 @@ function loadEfforts(): Record<string, AgentEffort> {
   }
 }
 
+/** The run trace's `{visual: …}` / `{file: …}` entries (saved with the run, so a reload shows them again). */
+function pick<T extends { id: string }>(trace: Record<string, unknown>[], key: "visual" | "file"): T[] | undefined {
+  const found = trace
+    .map((step) => step[key] as T | undefined)
+    .filter((value): value is T => Boolean(value && typeof value === "object" && typeof value.id === "string"));
+  return found.length ? found : undefined;
+}
+
+function withoutType<T extends { type: string }>(event: T): Omit<T, "type"> {
+  const copy: Partial<T> = { ...event };
+  delete copy.type;
+  return copy as Omit<T, "type">;
+}
+
+/** Adds an output once (a re-sent event keeps its place). */
+function withOutput<T extends { id: string }>(list: T[] | undefined, value: T): T[] {
+  return list?.some((item) => item.id === value.id) ? list : [...(list ?? []), value];
+}
+
 /** Chat items rebuilt from a stored conversation (runs + their proposals). */
 export function itemsFromThread(detail: AgentThreadDetail): ChatItem[] {
   const items: ChatItem[] = [];
@@ -170,6 +195,8 @@ export function itemsFromThread(detail: AgentThreadDetail): ChatItem[] {
       durationMs: run.duration_ms ?? undefined,
       costUsd: typeof run.usage?.cost_usd === "number" ? run.usage.cost_usd : undefined,
       suggestions: trace.map((step) => step.suggestions as string[] | undefined).find(Array.isArray),
+      visuals: pick<AgentVisual>(trace, "visual"),
+      files: pick<AgentFile>(trace, "file"),
       steps: trace
         .filter((step) => typeof step.tool === "string")
         .map((step, index) => ({
@@ -266,6 +293,14 @@ export function applyAgentEvent(
       };
     case "suggestions":
       return { items: patchAgent(items, agentId, (item) => ({ ...item, suggestions: event.items })) };
+    case "visual":
+      return {
+        items: patchAgent(items, agentId, (item) => ({ ...item, visuals: withOutput(item.visuals, withoutType(event) as AgentVisual) })),
+      };
+    case "file":
+      return {
+        items: patchAgent(items, agentId, (item) => ({ ...item, files: withOutput(item.files, withoutType(event) as AgentFile) })),
+      };
     case "handoff":
       return {
         items: patchAgent(items, agentId, (item) => ({

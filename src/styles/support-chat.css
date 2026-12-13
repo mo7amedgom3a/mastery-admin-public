@@ -9,25 +9,53 @@
    - no shadows, flat fills, role tokens only, 1px rules (--line / --line-strong). */
 
 /* ---------- Page grid: conversation + details sidebar ---------- */
-/* Fixed viewport console: fills the screen below the sticky topbar, the page head and the content
-   padding, so the composer stays pinned and only the thread scrolls (like the chat sample).
-   Offsets: --topbar-h (64px) + 2× --space-6 content padding (48px) + ~144px page head + gap. */
+/* The console fills what is left of the viewport under the page head, so the composer stays on screen
+   and only the thread scrolls. `--chat-top` (the console's offset from the page top) is measured by
+   useChatViewport; the 260px fallback covers the first paint. The bottom keeps the content padding and
+   the device safe area. */
 .ma-chat-grid {
+  --chat-safe-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px));
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   gap: var(--space-4);
   align-items: stretch;
-  height: calc(100dvh - var(--topbar-h) - var(--space-6) * 2 - 144px);
-  min-height: 460px;
+  /* What is left under the page head, but never less than ~one screen under the topbar (capped at 620px,
+     enough for header + thread + composer): on short screens the page scrolls the head away instead of squeezing the thread. */
+  height: max(min(620px, calc(100dvh - var(--topbar-h) - var(--space-6) * 2)), calc(100dvh - var(--chat-top, 260px) - var(--chat-safe-bottom)));
 }
+.ma-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; scroll-margin-block-start: calc(var(--topbar-h) + var(--space-4)); }
+/* The floating assistant button sits at the bottom inline-end corner: the details column, which ends
+   there, gets room to scroll its last section above it. */
+.ma-info { padding-block-end: 72px; }
+
+/* Narrow screens: one column. The chat is one screen tall under the sticky topbar (thread scrolls,
+   composer visible); the details follow below. */
 @media (max-width: 1100px) {
-  .ma-chat-grid { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
-  .ma-chat { height: auto; }
-  .ma-chat__thread { max-height: 65vh; min-height: 160px; }
-  .ma-info { overflow: visible; }
+  .ma-chat-grid { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .ma-chat { height: calc(100dvh - var(--topbar-h) - var(--space-4) * 2 - env(safe-area-inset-bottom, 0px)); min-height: 420px; scroll-margin-block-start: calc(var(--topbar-h) + var(--space-4)); }
+  .ma-info { overflow: visible; padding-block-end: 0; }
+  /* Room for the floating assistant button at the composer's inline-end corner. */
+  .ma-chat .ma-composer__bar { padding-inline-end: 76px; padding-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px)); }
 }
 
-.ma-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* Expanded: the console takes the whole screen (above the shell and the assistant button, below
+   dialogs and the assistant panel), inside the device safe areas. Esc or the button collapses it. */
+.ma-chat-grid.is-expanded {
+  position: fixed; z-index: 65; inset: 0;
+  height: auto; min-height: 0;
+  padding: max(var(--space-4), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px))
+    max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+}
+.ma-chat-grid.is-expanded .ma-chat { height: auto; }
+.ma-chat-grid.is-expanded .ma-info { padding-block-end: 0; }
+.ma-chat-grid.is-expanded .ma-chat .ma-composer__bar { padding-inline-end: var(--space-6); }
+@media (max-width: 1100px) {
+  /* Small screens: the chat only; collapse to reach the details. */
+  .ma-chat-grid.is-expanded { grid-template-columns: minmax(0, 1fr); padding: max(var(--space-2), env(safe-area-inset-top, 0px)) max(var(--space-2), env(safe-area-inset-right, 0px)) max(var(--space-2), env(safe-area-inset-bottom, 0px)) max(var(--space-2), env(safe-area-inset-left, 0px)); }
+  .ma-chat-grid.is-expanded .ma-info { display: none; }
+}
 
 /* ---------- Chat header ---------- */
 .ma-chat__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-block-end: 1px solid var(--line); }
@@ -36,7 +64,44 @@
 .ma-chat__subject { font-size: 18px; line-height: 26px; font-weight: 700; overflow-wrap: anywhere; }
 .ma-chat__contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: 13px; line-height: 20px; color: var(--text-muted); }
 .ma-chat__contact .ma-dot { opacity: 0.6; }
-.ma-chat__head .ma-badge { align-self: flex-start; }
+.ma-chat__head .ma-badge { align-self: center; }
+/* Header rows: status badges + expand first (inline-end), then number + subject, then one contact line.
+   The subject never gets squeezed beside the badges (it wrapped one word per line before). */
+.ma-chat__head-end { order: -1; flex-basis: 100%; justify-content: flex-end; }
+.ma-chat__who { flex-basis: 100%; }
+.ma-chat__subject { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ma-chat .ma-chat__contact { flex-wrap: nowrap; min-width: 0; overflow: hidden; white-space: nowrap; }
+.ma-chat__contact > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ma-chat__contact > span:not(.ma-dot) { flex: 0 1 auto; }
+.ma-chat__contact > .ma-dot, .ma-chat__contact > .ma-tag { flex: none; }
+/* SLA strip: one line that scrolls sideways when it does not fit. */
+.ma-chat .ma-chat__meta { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.ma-chat .ma-chat__meta::-webkit-scrollbar { display: none; }
+.ma-chat__meta > * { flex: none; }
+/* The thread always keeps room to read. */
+.ma-chat .ma-chat__thread { min-height: 150px; }
+/* Narrow chat column (details beside it, or a small screen): drop the keyboard hint so the composer
+   stays one row. */
+.ma-chat { container-type: inline-size; }
+@container (max-width: 620px) { .ma-composer__hint { display: none; } .ma-composer__bar > .ma-btn:last-child { margin-inline-start: auto; } }
+/* Very narrow: the contact line wraps instead of cutting the email at both ends; the dots and the date
+   (also in the details) go. */
+@container (max-width: 520px) {
+  .ma-chat .ma-chat__contact { flex-wrap: wrap; white-space: normal; }
+  .ma-chat__contact > span { overflow: visible; overflow-wrap: anywhere; }
+  .ma-chat__contact > .ma-dot, .ma-chat__contact > span:last-child { display: none; }
+}
+/* Ticket number on its own line above the subject when space is short; never broken mid-number. */
+.ma-chat__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.ma-chat__id { white-space: nowrap; }
+.ma-chat__head-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+.ma-chat__expand {
+  display: inline-grid; place-content: center; width: 36px; height: 36px; flex: none;
+  border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); cursor: pointer;
+  transition: background-color var(--dur, 150ms) var(--ease, ease), border-color var(--dur, 150ms) var(--ease, ease);
+}
+.ma-chat__expand:hover { background: var(--fill-soft); border-color: var(--line-strong); }
+.ma-chat__expand[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
 
 /* SLA / triage strip under the header */
 .ma-chat__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-6); border-block-end: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--text-muted); }

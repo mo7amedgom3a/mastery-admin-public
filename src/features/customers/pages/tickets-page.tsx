@@ -41,6 +41,7 @@ import {
   type SupportTicket,
 } from "@/lib/api";
 import { useAdminAuth } from "@/lib/auth/store";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
@@ -127,6 +128,7 @@ export default function TicketsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("support:tickets", PAGE_SIZE);
 
   // Legacy Selection
   const [selectedLegacyId, setSelectedLegacyId] = useState<number | null>(null);
@@ -151,7 +153,7 @@ export default function TicketsPage() {
       priority: priorityFilter === "all" ? undefined : priorityFilter,
       category_id: categoryFilter === "all" ? undefined : categoryFilter,
       search: search || undefined,
-      limit: PAGE_SIZE,
+      limit: pageSize,
       offset,
     }),
     queryFn: () =>
@@ -161,7 +163,7 @@ export default function TicketsPage() {
         priority: priorityFilter === "all" ? undefined : priorityFilter,
         category_id: categoryFilter === "all" ? undefined : categoryFilter,
         search: search || undefined,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         offset,
       }),
     enabled: queue !== "legacy",
@@ -169,13 +171,13 @@ export default function TicketsPage() {
 
   const legacyTicketsQuery = useQuery({
     queryKey: ticketsKeys.list({
-      limit: PAGE_SIZE,
+      limit: pageSize,
       offset,
       status: statusFilter === "all" ? undefined : Number(statusFilter),
     }),
     queryFn: () =>
       listSupportTickets({
-        limit: PAGE_SIZE,
+        limit: pageSize,
         offset,
         status: statusFilter === "all" ? undefined : Number(statusFilter),
       }),
@@ -802,6 +804,8 @@ export default function TicketsPage() {
                   limit={b2cTicketsQuery.data.limit}
                   offset={b2cTicketsQuery.data.offset}
                   onPage={setOffset}
+                  pageSizes={pageSizeChoices(PAGE_SIZE)}
+                  onPageSize={(size) => { setPageSize(size); setOffset(0); }}
                 />
               ) : null
             }
@@ -852,6 +856,8 @@ export default function TicketsPage() {
                   limit={legacyTicketsQuery.data.limit}
                   offset={legacyTicketsQuery.data.offset}
                   onPage={setOffset}
+                  pageSizes={pageSizeChoices(PAGE_SIZE)}
+                  onPageSize={(size) => { setPageSize(size); setOffset(0); }}
                 />
               ) : null
             }

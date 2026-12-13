@@ -19,6 +19,8 @@
 @import "./agents.css" layer(components);
 @import "./executive.css" layer(components);
 @import "./print.css" layer(components);
+/* QA UI/UX pass (BUG-086–097): unified tables and type, loaded last so it wins within the layer. */
+@import "./qa-uiux.css" layer(components);
 
 /* Kit breakpoints: mobile-first 600 · 900 · 1200. */
 @theme {
@@ -57,10 +59,12 @@
   --radius-panel: var(--radius-card);
 }
 
-/* Fonts: system stacks (no next/font here); Variable/IBM Plex Arabic when installed locally. */
+/* Fonts (QA BUG-095): one family everywhere. Only IBM Plex Sans Arabic is loaded (index.html); it carries
+   Latin glyphs too. "Swissra" and "Neue Montreal" never load here, so naming them first made Arabic text fall
+   back glyph by glyph to whatever the system had (Geeza, Arial…), and headings (.t-*) differed from body. */
 :root {
-  --font-arabic: "Swissra", "IBM Plex Sans Arabic", Tahoma, sans-serif;
-  --font-sans: "Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Helvetica Neue", Arial, sans-serif;
 }
 
 body {

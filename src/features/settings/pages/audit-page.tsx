@@ -9,6 +9,7 @@ import {
   type AuditLogsParams,
 } from "@/lib/api";
 import { defaultRange } from "@/lib/dates";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { formatCompact, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Button, Card, DateRange, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
@@ -51,13 +52,14 @@ export default function AuditPage() {
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("settings:audit", PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [actorType, setActorType] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const rangeDays = daysBetween(from, to);
   const filters: AuditLogsParams = {
-    limit: PAGE_SIZE,
+    limit: pageSize,
     offset,
     search: search.trim() || undefined,
     actor_type: actorType === "all" ? undefined : actorType,
@@ -235,7 +237,7 @@ export default function AuditPage() {
             pdf: true,
             fetchAll,
           }}
-          footer={logs.data ? <Pagination total={logs.data.total} limit={logs.data.limit} offset={logs.data.offset} onPage={setOffset} /> : null}
+          footer={logs.data ? <Pagination total={logs.data.total} limit={logs.data.limit} offset={logs.data.offset} onPage={setOffset} pageSizes={pageSizeChoices(PAGE_SIZE)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} /> : null}
         />
       </Card>
 

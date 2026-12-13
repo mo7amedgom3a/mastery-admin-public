@@ -21,6 +21,7 @@ import { buildWindows, percentDelta } from "@/lib/dates";
 import { formatByCurrency, monthlyFromDays, netOf } from "@/lib/sales";
 import { useReportCurrency } from "@/lib/report-currency";
 import { useT } from "@/lib/i18n";
+import { dashboardOrigin, originState } from "@/lib/nav-origin";
 import { orderHref, shortRef } from "@/lib/refs";
 import { useTimeGreeting } from "@/lib/greeting";
 import { orderStatusBadge, PALETTE, initialsOf } from "@/lib/status";
@@ -30,7 +31,8 @@ import { CountUp } from "@/components/motion/count-up";
 import { WavingHand } from "@/components/motion/waving-hand";
 import { ViewAllLink } from "@/components/ui/view-all-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { Avatar, Badge, Bars, Button, Card, Dl, Empty, ErrorAlert, Field, Kpi, Loading } from "@/components/ui/kit";
+import { SearchBox } from "@/components/ui/paged-list";
+import { Avatar, Badge, Bars, Card, Dl, Empty, ErrorAlert, Kpi, Loading } from "@/components/ui/kit";
 import { SelectField } from "@/components/ui/select";
 import { Icon } from "@/components/ui/icon";
 import { CurrencySelect, FxNote } from "@/components/reports/currency";
@@ -148,7 +150,6 @@ export default function DashboardPage() {
             options={RANGES.map((range) => ({ value: String(range.days), label: t(range.ar, range.en) }))}
           />
           <CurrencySelect />
-          <Button label={t("إنشاء دورة", "Create course")} icon="plus" kind="primary" href="/learning/courses/new" />
         </div>
       </header>
 
@@ -160,11 +161,12 @@ export default function DashboardPage() {
           value={money(revenue)}
           delta={percentDelta(revenue, prevRevenue)}
           meta={t(`الإجمالي ${money(totals?.gross ?? 0)} − استرداد ${money(totals?.refunds ?? 0)}`, `gross ${money(totals?.gross ?? 0)} − refunds ${money(totals?.refunds ?? 0)}`)}
-          field="var(--coral)"
+          icon="chart"
         />
-        <Kpi label={t("الطلبات المدفوعة", "Paid orders")} value={<CountUp value={orderCount} />} delta={percentDelta(orderCount, prevOrderCount)} meta={t(`+ ${formatNumber(totals?.free_orders ?? 0)} تسجيل مجاني`, `+ ${formatNumber(totals?.free_orders ?? 0)} free enrolments`)} />
-        <Kpi label={t("متوسط قيمة الطلب", "Average order value")} value={money(aov)} delta={percentDelta(aov, prevAov)} meta={t("مقارنة بالفترة السابقة", "vs previous period")} />
+        <Kpi label={t("الطلبات المدفوعة", "Paid orders")} icon="receipt" value={<CountUp value={orderCount} />} delta={percentDelta(orderCount, prevOrderCount)} meta={t(`+ ${formatNumber(totals?.free_orders ?? 0)} تسجيل مجاني`, `+ ${formatNumber(totals?.free_orders ?? 0)} free enrolments`)} />
+        <Kpi label={t("متوسط قيمة الطلب", "Average order value")} icon="card" value={money(aov)} delta={percentDelta(aov, prevAov)} meta={t("مقارنة بالفترة السابقة", "vs previous period")} />
       </div>
+      <FxNote fx={sales.data?.fx} original={totals?.net_by_currency} />
 
       <div className="ma-section-gap">
         <Card
@@ -185,10 +187,10 @@ export default function DashboardPage() {
             <ErrorAlert error={posthog.data.error ?? t("PostHog غير متاح حاليًا.", "PostHog is unavailable right now.")} />
           ) : posthog.data ? (
             <div className="ma-kpis">
-              <Kpi label={t("الزوّار", "Visitors")} value={<span className="ma-num">{formatNumber(posthog.data.visitors)}</span>} icon="users" field="var(--coral)" />
-              <Kpi label={t("مشاهدات الصفحات", "Pageviews")} value={<span className="ma-num">{formatNumber(posthog.data.pageviews)}</span>} icon="history" field="var(--yellow)" />
-              <Kpi label={t("الجلسات", "Sessions")} value={<span className="ma-num">{formatNumber(posthog.data.sessions)}</span>} icon="clock" field="var(--sky)" />
-              <Kpi label={t("زوّار عائدون", "Returning visitors")} value={<span className="ma-num">{formatPercent(posthog.data.returning_rate)}</span>} icon="refresh" field="var(--teal)" />
+              <Kpi label={t("الزوّار", "Visitors")} value={<span className="ma-num">{formatNumber(posthog.data.visitors)}</span>} icon="users" />
+              <Kpi label={t("مشاهدات الصفحات", "Pageviews")} value={<span className="ma-num">{formatNumber(posthog.data.pageviews)}</span>} icon="history" />
+              <Kpi label={t("الجلسات", "Sessions")} value={<span className="ma-num">{formatNumber(posthog.data.sessions)}</span>} icon="clock" />
+              <Kpi label={t("زوّار عائدون", "Returning visitors")} value={<span className="ma-num">{formatPercent(posthog.data.returning_rate)}</span>} icon="refresh" />
             </div>
           ) : posthog.isLoading ? (
             <Loading />
@@ -197,7 +199,6 @@ export default function DashboardPage() {
           )}
         </Card>
       </div>
-      <FxNote fx={sales.data?.fx} original={totals?.net_by_currency} />
 
       <div className="ma-cols ma-cols--main-side ma-section-gap">
         <Card
@@ -307,29 +308,35 @@ export default function DashboardPage() {
           title={t("أحدث الطلبات", "Latest orders")}
           actions={<ViewAllLink to="/sales/orders" label={t("كل الطلبات", "All orders")} />}
         >
-          <div className="ma-filter-bar">
-            <Field
-              id="dash-order-search"
-              label={t("بحث", "Search")}
-              placeholder={t("بحث برقم الطلب أو البريد…", "Search order # or email…")}
-              value={orderSearch}
-              onChange={setOrderSearch}
-            />
-            <SelectField
-              label={t("الحالة", "Status")}
-              value={orderStatus}
-              onChange={setOrderStatus}
-              options={[
-                { value: "all", label: t("كل الحالات", "All statuses") },
-                { value: "paid", label: t("مدفوع", "Paid") },
-                { value: "pending", label: t("معلق", "Pending") },
-                { value: "failed", label: t("فشل", "Failed") },
-                { value: "refunded", label: t("مسترد", "Refunded") },
-                { value: "cancelled", label: t("ملغي", "Cancelled") },
-              ]}
-            />
-          </div>
-          <DataTable columns={orderColumns} rows={filteredOrders} loading={orders.isLoading} empty={t("لا طلبات بعد.", "No orders yet.")} />
+          <DataTable
+            columns={orderColumns}
+            rows={filteredOrders}
+            loading={orders.isLoading}
+            empty={t("لا طلبات بعد.", "No orders yet.")}
+            toolbar={
+              <>
+                <SearchBox
+                  label={t("بحث في الطلبات", "Search orders")}
+                  placeholder={t("بحث برقم الطلب أو البريد…", "Search order # or email…")}
+                  value={orderSearch}
+                  onChange={setOrderSearch}
+                />
+                <SelectField
+                  label={t("الحالة", "Status")}
+                  value={orderStatus}
+                  onChange={setOrderStatus}
+                  options={[
+                    { value: "all", label: t("كل الحالات", "All statuses") },
+                    { value: "paid", label: t("مدفوع", "Paid") },
+                    { value: "pending", label: t("معلق", "Pending") },
+                    { value: "failed", label: t("فشل", "Failed") },
+                    { value: "refunded", label: t("مسترد", "Refunded") },
+                    { value: "cancelled", label: t("ملغي", "Cancelled") },
+                  ]}
+                />
+              </>
+            }
+          />
         </Card>
       </div>
 
@@ -358,7 +365,7 @@ function InboxList() {
         <li key={item.href}>
           <Icon name={item.icon} />
           <div className="ma-list__main">
-            <Link className="ma-list__title" to={item.href}>
+            <Link className="ma-list__title" to={item.href} state={originState(dashboardOrigin)}>
               {item.label}
             </Link>
           </div>

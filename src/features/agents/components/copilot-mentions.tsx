@@ -211,7 +211,7 @@ export const MentionMenu = forwardRef<
       <ul id={listId} role="listbox" aria-label={header} hidden={Boolean(open)} className="m-0 max-h-72 list-none overflow-y-auto p-1">
         {groups.map((group) => (
           <li key={group.kind} role="presentation">
-            <div className="px-2.5 pt-2 pb-1 text-[11px] font-medium text-fg-muted">{label(group.kind)}</div>
+            <div className="px-2.5 pt-2 pb-1 text-xs font-medium text-fg-muted">{label(group.kind)}</div>
             <ul role="presentation" className="m-0 list-none p-0">
               {group.hits.map((hit, row) => {
                 const at = group.offset + row;
@@ -242,7 +242,7 @@ export const MentionMenu = forwardRef<
                         <span dir="auto" className="block truncate text-[11.5px] leading-4 text-fg-muted">{hit.subtitle}</span>
                       ) : null}
                     </span>
-                    {hit.status ? <span className="shrink-0 text-[11px] text-fg-muted">{hit.status}</span> : null}
+                    {hit.status ? <span className="shrink-0 text-xs text-fg-muted">{hit.status}</span> : null}
                     {PART_KINDS.has(hit.kind) ? (
                       <button
                         type="button"

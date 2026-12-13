@@ -10,6 +10,8 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { AppLink } from "@/components/ui/app-link";
 import { Button, Card, Dl, Empty, ErrorAlert, Kpi, PageHead } from "@/components/ui/kit";
 import { Pagination } from "@/components/ui/primitives";
+import { fetchAllPages } from "@/lib/export/fetch-all";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 
 import { KanbanBoard, ViewToggle } from "@/components/ui/kanban-board";
@@ -114,6 +116,7 @@ export function RequestInboxPage({ kind }: { kind: Kind }) {
   const { id: selectedId = null } = useParams();
   const navigate = useNavigate();
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize(`requests:${kind}`, 25);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [formState, setFormState] = useState("");
@@ -128,8 +131,8 @@ export function RequestInboxPage({ kind }: { kind: Kind }) {
     to_date: toDate || undefined, assigned_admin_id: assignee || undefined, category_id: category || undefined,
     skill_id: skill || undefined, form_state: company ? formState || undefined : undefined,
     step: company ? formStep || undefined : undefined };
-  const list = useQuery({ queryKey: ["public-requests", kind, "list", filters, offset],
-    queryFn: (): Promise<RequestPage> => apiGet(`admin/requests/${kind}`, { query: { ...filters, limit: 25, offset } }),
+  const list = useQuery({ queryKey: ["public-requests", kind, "list", filters, offset, pageSize],
+    queryFn: (): Promise<RequestPage> => apiGet(`admin/requests/${kind}`, { query: { ...filters, limit: pageSize, offset } }),
     refetchInterval: 30_000, enabled: !selectedId && (!company || view === "table") });
   const stats = useQuery({ queryKey: ["public-requests", kind, "stats", filters],
     queryFn: (): Promise<Stats> => apiGet(`admin/requests/stats/${kind}`, { query: filters }),
@@ -275,7 +278,21 @@ export function RequestInboxPage({ kind }: { kind: Kind }) {
       </>}
     /> : <Card title={t("الطلبات", "Requests")} flush>
       <DataTable columns={columns} rows={list.data?.items ?? []} loading={list.isLoading} error={list.error}
-        empty={t("لا توجد طلبات مطابقة.", "No matching requests.")} footer={<Pagination total={list.data?.total ?? 0} limit={25} offset={offset} onPage={setOffset} />} />
+        empty={t("لا توجد طلبات مطابقة.", "No matching requests.")}
+        exportConfig={{
+          filename: `requests-${kind}`,
+          title: t("الطلبات", "Requests"),
+          // Every request matching the active filters, not just this page.
+          fetchAll: async (max, onProgress) => {
+            const all = await fetchAllPages(
+              (from, limit) => apiGet<RequestPage>(`admin/requests/${kind}`, { query: { ...filters, limit, offset: from } }),
+              { pageSize: 200, max, onProgress },
+            );
+            return { items: all.items, truncated: all.truncated };
+          },
+        }}
+        footer={<Pagination total={list.data?.total ?? 0} limit={pageSize} offset={offset} onPage={setOffset}
+          pageSizes={pageSizeChoices(25)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} />} />
     </Card>}
     </> : null}
     {selectedId ? <div>

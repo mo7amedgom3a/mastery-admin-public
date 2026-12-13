@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Button, ErrorAlert } from "@/components/ui/kit";
+import { SelectField } from "@/components/ui/select";
 
 export function Badge({ tone, children, className }: { tone?: string; children: React.ReactNode; className?: string }) {
   return <span className={cn("ma-badge", tone ? `ma-badge--${tone}` : undefined, className)}>{children}</span>;
@@ -54,11 +55,17 @@ export function Pagination({
   limit,
   offset,
   onPage,
+  pageSizes,
+  onPageSize,
 }: {
   total: number;
   limit: number;
   offset: number;
   onPage: (offset: number) => void;
+  /** With `onPageSize`: the "rows per page" choices (BUG-031). */
+  pageSizes?: number[];
+  /** Called with the new size; the caller goes back to the first page. */
+  onPageSize?: (size: number) => void;
 }) {
   const t = useT();
   const from = total === 0 ? 0 : offset + 1;
@@ -72,6 +79,17 @@ export function Pagination({
           `${formatNumber(from)}–${formatNumber(to)} of ${formatNumber(total)}`,
         )}
       </span>
+      {pageSizes && pageSizes.length > 1 && onPageSize ? (
+        <div className="ma-pager__size">
+          <span>{t("عدد السجلات في الصفحة", "Rows per page")}</span>
+          <SelectField
+            label={t("عدد السجلات في الصفحة", "Rows per page")}
+            value={String(limit)}
+            onChange={(value) => onPageSize(Number(value))}
+            options={pageSizes.map((size) => ({ value: String(size), label: formatNumber(size) }))}
+          />
+        </div>
+      ) : null}
       <span className="ma-pager__btns">
         <Button sm icon="chevronStart" iconDir label={t("السابق", "Previous")} disabled={offset === 0} onClick={() => onPage(Math.max(0, offset - limit))} />
         <Button sm icon="chevronEnd" iconDir iconEnd label={t("التالي", "Next")} disabled={to >= total} onClick={() => onPage(offset + limit)} />

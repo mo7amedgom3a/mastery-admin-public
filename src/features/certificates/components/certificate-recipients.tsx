@@ -6,9 +6,11 @@ import {
   certificateQueries,
   issueCertificates,
   type CertificateRecipient,
+  type CertificateRequirement,
   type IssueCertificatesResult,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { useCan } from "@/lib/permissions";
 import { toast } from "@/components/ui/toast";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,9 +40,10 @@ export function CertificateRecipients({
   const canIssue = useCan("certificates.issue");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("certificates:recipients", PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmAll, setConfirmAll] = useState(false);
-  const params = { q: q.trim() || undefined, limit: PAGE, offset };
+  const params = { q: q.trim() || undefined, limit: pageSize, offset };
   const recipients = useQuery(certificateQueries.recipients(productRef, params));
   const rows = recipients.data?.items ?? [];
   const selectable = rows.filter((row) => !row.certificate_id);
@@ -163,6 +166,17 @@ export function CertificateRecipients({
                 <span className="ma-member__meta">{t("غير محدد", "Not set")}</span>
               ),
           },
+          {
+            key: "progress",
+            header: t("التقدّم", "Progress"),
+            cell: (row) =>
+              row.progress_percent != null ? <bdi className="ma-num">{Math.round(row.progress_percent)}%</bdi> : "—",
+          },
+          {
+            key: "requirements",
+            header: t("الشروط", "Requirements"),
+            cell: (row) => <RequirementChips row={row} />,
+          },
           ...(isLiveDiploma
             ? [
                 {
@@ -219,7 +233,7 @@ export function CertificateRecipients({
               ) : (
                 <span />
               )}
-              <Pagination total={recipients.data.total} limit={PAGE} offset={offset} onPage={setOffset} />
+              <Pagination total={recipients.data.total} limit={pageSize} offset={offset} onPage={setOffset} pageSizes={pageSizeChoices(PAGE)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} />
             </div>
           ) : null
         }
@@ -230,13 +244,55 @@ export function CertificateRecipients({
         tone="warning"
         title={t("إصدار للجميع المؤهلين", "Issue to all eligible")}
         message={t(
-          "ستصدر شهادة لكل عميل لديه وصول نشط ولم تصدر له شهادة بعد، وسيصله بريد بالشهادة.",
-          "Every customer with active access and no certificate yet gets one, and an email with the PDF.",
+          "ستصدر شهادة لكل عميل يستوفي شروط إصدار الشهادة ولم تصدر له شهادة بعد (ولا يملك شهادة من LMS)، وسيصله بريد بالشهادة.",
+          "Every customer who meets the certificate requirements and has no certificate yet (nor one from the LMS) gets one, and an email with the PDF.",
         )}
         confirmLabel={t("إصدار", "Issue")}
         loading={issue.isPending}
         onConfirm={() => issue.mutate(null)}
       />
     </Card>
+  );
+}
+
+const REQUIREMENT_LABELS: Record<CertificateRequirement["code"], { ar: string; en: string }> = {
+  progress: { ar: "التقدّم", en: "Progress" },
+  all_quizzes: { ar: "كل الاختبارات", en: "All quizzes" },
+  chosen_quizzes: { ar: "الاختبارات المحددة", en: "Chosen quizzes" },
+  access: { ar: "وصول نشط", en: "Active access" },
+};
+
+/** One chip per requirement (✓ met / ✗ not yet), the backend's detail as tooltip; plus the LMS certificate. */
+function RequirementChips({ row }: { row: CertificateRecipient }) {
+  const t = useT();
+  const checks = row.requirements ?? [];
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+      {checks.map((check) => {
+        const label = REQUIREMENT_LABELS[check.code];
+        const amount =
+          check.current != null && check.target != null
+            ? ` ${Math.round(check.current)}/${Math.round(check.target)}`
+            : "";
+        return (
+          <span
+            key={check.code}
+            className={`ma-badge ma-badge--${check.met ? "success" : "warning"}`}
+            title={check.detail}
+          >
+            {check.met ? "✓ " : "✗ "}
+            {t(label.ar, label.en)}
+            <bdi className="ma-num">{amount}</bdi>
+          </span>
+        );
+      })}
+      {row.lms_certificate_code ? (
+        <span className="ma-badge ma-badge--info" title={t("أصدر LMS شهادة لهذه الدورة", "The LMS issued a certificate for this course")}>
+          {t("لديه شهادة LMS: ", "Has LMS certificate: ")}
+          <bdi className="ma-num">{row.lms_certificate_code}</bdi>
+        </span>
+      ) : null}
+      {!checks.length && !row.lms_certificate_code ? "—" : null}
+    </div>
   );
 }

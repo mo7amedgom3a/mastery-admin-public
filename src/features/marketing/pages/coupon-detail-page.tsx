@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   archiveCoupon,
@@ -18,6 +18,7 @@ import { can } from "@/lib/permissions";
 import { AppLink } from "@/components/ui/app-link";
 import { Badge, Button, Card, Dl, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { toast } from "@/components/ui/toast";
 import { type Column } from "@/components/ui/data-table";
 import { PagedList } from "@/components/ui/paged-list";
 import { PageState } from "@/components/ui/primitives";
@@ -108,9 +109,14 @@ function RedemptionsTab({ coupon }: { coupon: Coupon }) {
 function SettingsTab({ coupon }: { coupon: Coupon }) {
   const t = useT();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const save = useMutation({
     mutationFn: (body: Parameters<typeof updateCoupon>[1]) => updateCoupon(coupon.promotion_id, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: couponsKeys.all }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: couponsKeys.all });
+      toast.success(t("تم حفظ التغييرات", "Changes saved"), t(`الكوبون ${coupon.code}`, `Coupon ${coupon.code}`));
+      navigate("/sales/coupons");
+    },
   });
   return (
     <Card title={t("تعديل الكوبون", "Edit coupon")}>
@@ -168,7 +174,9 @@ export default function CouponDetailPage() {
           c && canWrite ? (
             <>
               <Button label={c.is_active ? t("إيقاف", "Deactivate") : t("تفعيل", "Activate")} disabled={toggle.isPending} onClick={() => toggle.mutate()} />
-              <Button kind="ghost" icon="folder" label={t("أرشفة", "Archive")} onClick={() => setConfirmArchive(true)} />
+              {can("coupons.delete") ? (
+                <Button kind="ghost" icon="folder" label={t("أرشفة", "Archive")} onClick={() => setConfirmArchive(true)} />
+              ) : null}
             </>
           ) : null
         }

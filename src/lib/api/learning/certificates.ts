@@ -20,6 +20,15 @@ type GetOp = "get_certificate_api_v1_admin_certificates__certificate_id__get";
 type RevokeOp = "revoke_certificate_api_v1_admin_certificates__certificate_id__revoke_post";
 type ReissueOp = "reissue_certificate_api_v1_admin_certificates__certificate_id__reissue_post";
 type RenameOp = "set_certificate_recipient_name_api_v1_admin_certificates__certificate_id__recipient_name_patch";
+type QuizzesOp =
+  "list_certificate_quizzes_api_v1_admin_catalog_products__product_ref__certificate_quizzes_get";
+type AttemptsOp = "customer_quiz_attempts_api_v1_admin_customers__customer_ref__quiz_attempts_get";
+type AttemptOp = "customer_quiz_attempt_api_v1_admin_customers__customer_ref__quiz_attempts__lms_attempt_id__get";
+type GetCpdOp = "get_cpd_template_api_v1_admin_certificates_cpd_template_get";
+type PutCpdOp = "put_cpd_template_api_v1_admin_certificates_cpd_template_put";
+type CpdPreviewOp = "preview_cpd_template_html_api_v1_admin_certificates_cpd_template_preview_post";
+type SignaturesOp = "list_signatures_api_v1_admin_certificates_signatures_get";
+type PutSignatureOp = "put_signature_api_v1_admin_certificates_signatures_put";
 
 export type CertificateSettings = SuccessResponse<GetSettingsOp>;
 export type CertificateSettingsInput = RequestBody<PutSettingsOp>;
@@ -33,13 +42,30 @@ export type IssueCertificatesResult = SuccessResponse<IssueOp>;
 export type CertificatesParams = QueryParams<ListOp>;
 export type CertificatePage = SuccessResponse<ListOp>;
 export type IssuedCertificate = SuccessResponse<GetOp>;
+export type CertificateRequirement = NonNullable<CertificateRecipient["requirements"]>[number];
+/** LMS quizzes of a product's course(s), to pick the ones a certificate requires. */
+export type ProductQuiz = SuccessResponse<QuizzesOp>["items"][number];
+export type CustomerQuizAttemptsParams = QueryParams<AttemptsOp>;
+export type CustomerQuizAttempt = SuccessResponse<AttemptsOp>["items"][number];
+export type CustomerQuizAttemptDetail = SuccessResponse<AttemptOp>;
 export type CertificateStatus = NonNullable<CertificatesParams["status"]>;
+/** The official CPD certificate (page 2 of a certificate bought with the CPD add-on). */
+export type CpdTemplate = SuccessResponse<GetCpdOp>;
+export type CpdTemplateInput = RequestBody<PutCpdOp>;
+export type CpdSignatory = CpdTemplateInput["signatories"][number];
+export type CpdPreviewInput = RequestBody<CpdPreviewOp>;
+/** A signatory's handwritten signature, printed above their name on every certificate (matched by name). */
+export type CertificateSignature = SuccessResponse<SignaturesOp>["items"][number];
+export type CertificateSignatureInput = RequestBody<PutSignatureOp>;
 
 export const certificatePaths = {
   settings: "admin/catalog/products/{product_ref}/certificate-settings",
   preview: "admin/catalog/products/{product_ref}/certificate-preview",
   previewPdf: "admin/catalog/products/{product_ref}/certificate-preview.pdf",
   recipients: "admin/catalog/products/{product_ref}/certificate-recipients",
+  quizzes: "admin/catalog/products/{product_ref}/certificate-quizzes",
+  customerAttempts: "admin/customers/{customer_ref}/quiz-attempts",
+  customerAttempt: "admin/customers/{customer_ref}/quiz-attempts/{lms_attempt_id}",
   issue: "admin/certificates/issue",
   list: "admin/certificates",
   detail: "admin/certificates/{certificate_id}",
@@ -47,6 +73,10 @@ export const certificatePaths = {
   revoke: "admin/certificates/{certificate_id}/revoke",
   reissue: "admin/certificates/{certificate_id}/reissue",
   rename: "admin/certificates/{certificate_id}/recipient-name",
+  cpdTemplate: "admin/certificates/cpd-template",
+  cpdPreview: "admin/certificates/cpd-template/preview",
+  cpdPreviewPdf: "admin/certificates/cpd-template/preview.pdf",
+  signatures: "admin/certificates/signatures",
 } as const;
 
 export const certificateKeys = {
@@ -54,8 +84,15 @@ export const certificateKeys = {
   settings: (productRef: string) => [...certificateKeys.all, "settings", productRef] as const,
   recipients: (productRef: string, params?: CertificateRecipientsParams) =>
     [...certificateKeys.all, "recipients", productRef, params ?? {}] as const,
+  quizzes: (productRef: string) => [...certificateKeys.all, "quizzes", productRef] as const,
+  customerAttempts: (customerRef: string, params?: CustomerQuizAttemptsParams) =>
+    [...certificateKeys.all, "customer-attempts", customerRef, params ?? {}] as const,
+  customerAttempt: (customerRef: string, attemptId: number) =>
+    [...certificateKeys.all, "customer-attempt", customerRef, attemptId] as const,
   list: (params?: CertificatesParams) => [...certificateKeys.all, "list", params ?? {}] as const,
   detail: (certificateId: string) => [...certificateKeys.all, "detail", certificateId] as const,
+  cpdTemplate: () => [...certificateKeys.all, "cpd-template"] as const,
+  signatures: () => [...certificateKeys.all, "signatures"] as const,
 };
 
 export function getCertificateSettings(product_ref: string): Promise<CertificateSettings> {
@@ -92,6 +129,24 @@ export function listCertificateRecipients(
   return apiGet(certificatePaths.recipients, { path: { product_ref }, query: params });
 }
 
+export async function listProductQuizzes(product_ref: string): Promise<ProductQuiz[]> {
+  const page: SuccessResponse<QuizzesOp> = await apiGet(certificatePaths.quizzes, { path: { product_ref } });
+  return page.items;
+}
+
+/** Finished LMS quiz attempts of a customer (synced from the LMS), newest first. */
+export function listCustomerQuizAttempts(
+  customer_ref: string,
+  params: CustomerQuizAttemptsParams = {},
+): Promise<SuccessResponse<AttemptsOp>> {
+  return apiGet(certificatePaths.customerAttempts, { path: { customer_ref }, query: params });
+}
+
+/** One attempt with every answer, including the right option(s). */
+export function getCustomerQuizAttempt(customer_ref: string, lms_attempt_id: number): Promise<CustomerQuizAttemptDetail> {
+  return apiGet(certificatePaths.customerAttempt, { path: { customer_ref, lms_attempt_id } });
+}
+
 /** `POST /admin/certificates/issue` — by customer ids, or every eligible customer (`all_eligible`). Audited. */
 export function issueCertificates(body: IssueCertificatesInput): Promise<IssueCertificatesResult> {
   return apiPost(certificatePaths.issue, { body });
@@ -123,7 +178,38 @@ export function renameCertificateRecipient(certificate_id: string, name: string)
   return apiPatch(certificatePaths.rename, { path: { certificate_id }, body: { name } });
 }
 
+export function getCpdTemplate(): Promise<CpdTemplate> {
+  return apiGet(certificatePaths.cpdTemplate);
+}
+
+/** `PUT /admin/certificates/cpd-template`. Applies to certificates rendered afterwards. Audited. */
+export function saveCpdTemplate(body: CpdTemplateInput): Promise<CpdTemplate> {
+  return apiPut(certificatePaths.cpdTemplate, { body });
+}
+
+/** Self-contained HTML of the draft CPD certificate for an `srcdoc` iframe. */
+export async function renderCpdPreview(body: CpdPreviewInput, signal?: AbortSignal): Promise<string> {
+  const response = await apiRaw("POST", certificatePaths.cpdPreview, { body, signal });
+  return response.text();
+}
+
+export async function renderCpdPreviewPdf(body: CpdPreviewInput): Promise<Blob> {
+  const response = await apiRaw("POST", certificatePaths.cpdPreviewPdf, { body });
+  return response.blob();
+}
+
+export function getCertificateSignatures(): Promise<CertificateSignature[]> {
+  return apiGet<SuccessResponse<SignaturesOp>>(certificatePaths.signatures).then((page) => page.items);
+}
+
+/** `PUT /admin/certificates/signatures`: upload (`image` data URI) or remove (`null`) a signature. Audited. */
+export function saveCertificateSignature(body: CertificateSignatureInput): Promise<CertificateSignature[]> {
+  return apiPut<SuccessResponse<PutSignatureOp>>(certificatePaths.signatures, { body }).then((page) => page.items);
+}
+
 export const certificateQueries = {
+  cpdTemplate: () => queryOptions({ queryKey: certificateKeys.cpdTemplate(), queryFn: getCpdTemplate }),
+  signatures: () => queryOptions({ queryKey: certificateKeys.signatures(), queryFn: getCertificateSignatures }),
   settings: (productRef: string) =>
     queryOptions({
       queryKey: certificateKeys.settings(productRef),
@@ -133,6 +219,18 @@ export const certificateQueries = {
     queryOptions({
       queryKey: certificateKeys.recipients(productRef, params),
       queryFn: () => listCertificateRecipients(productRef, params),
+    }),
+  quizzes: (productRef: string) =>
+    queryOptions({ queryKey: certificateKeys.quizzes(productRef), queryFn: () => listProductQuizzes(productRef) }),
+  customerAttempts: (customerRef: string, params: CustomerQuizAttemptsParams = {}) =>
+    queryOptions({
+      queryKey: certificateKeys.customerAttempts(customerRef, params),
+      queryFn: () => listCustomerQuizAttempts(customerRef, params),
+    }),
+  customerAttempt: (customerRef: string, attemptId: number) =>
+    queryOptions({
+      queryKey: certificateKeys.customerAttempt(customerRef, attemptId),
+      queryFn: () => getCustomerQuizAttempt(customerRef, attemptId),
     }),
   list: (params: CertificatesParams = {}) =>
     queryOptions({ queryKey: certificateKeys.list(params), queryFn: () => listCertificates(params) }),

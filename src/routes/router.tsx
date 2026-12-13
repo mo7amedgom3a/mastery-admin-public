@@ -4,6 +4,7 @@ import { Shell } from "@/components/layout/shell";
 import { LandingRedirect, RequireAdmin, RequireScope } from "@/routes/guard";
 import AccessPage from "@/features/iam/pages/access-page";
 import ResourcePoliciesPage from "@/features/iam/pages/resource-policies-page";
+import ActionsPage from "@/features/iam/pages/actions-page";
 import SecurityPage from "@/features/iam/pages/security-page";
 import MySecurityPage from "@/features/iam/pages/my-security-page";
 import UserDetailPage from "@/features/iam/pages/user-detail-page";
@@ -137,12 +138,16 @@ import {
 import LegacyCatalogRedirect from "@/pages/legacy-catalog-redirect";
 import PlaceholderPage from "@/pages/placeholder";
 import LoginPage from "@/pages/login";
+import SetPasswordPage from "@/pages/set-password";
+import ForgotPasswordPage from "@/pages/forgot-password";
 import NotFoundPage, { RouteErrorPage } from "@/pages/not-found";
 
 const ph = (ar: string, en: string) => <PlaceholderPage titleAr={ar} titleEn={en} />;
 
 export const ROUTER = createBrowserRouter([
   { path: "/login", element: <LoginPage />, errorElement: <RouteErrorPage /> },
+  { path: "/set-password", element: <SetPasswordPage />, errorElement: <RouteErrorPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage />, errorElement: <RouteErrorPage /> },
   // AI apps (claude.ai, ChatGPT…) asking to connect over OAuth; signed in, but outside the shell.
   { path: "/oauth/consent", element: <RequireAdmin><OAuthConsentPage /></RequireAdmin>, errorElement: <RouteErrorPage /> },
   {
@@ -330,6 +335,7 @@ export const ROUTER = createBrowserRouter([
       { path: "access/audit", element: <RequireScope permission="iam.read"><AccessPage /></RequireScope> },
       { path: "access/simulator", element: <RequireScope permission="iam.read"><AccessPage /></RequireScope> },
       { path: "access/resources", element: <RequireScope permission="iam.read"><ResourcePoliciesPage /></RequireScope> },
+      { path: "access/actions", element: <RequireScope permission="iam.read"><ActionsPage /></RequireScope> },
       { path: "account/security", element: <MySecurityPage /> },
       { path: "access/security", element: <RequireScope permission="security.read"><SecurityPage /></RequireScope> },
 

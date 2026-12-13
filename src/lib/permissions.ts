@@ -22,13 +22,13 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   packages: "admin:catalog:read",
   categories: "admin:catalog:read",
   // Course Studio: editing and publishing product pages.
-  studio: "admin:catalog:write",
+  studio: ["admin:catalog:write", "admin:catalog:update"],
   consultations: "admin:consultations:read",
   // Add/edit availability and reschedule bookings.
-  consultationsWrite: "admin:consultations:write",
+  consultationsWrite: ["admin:consultations:write", "admin:consultations:create", "admin:consultations:update"],
   instructors: "admin:catalog:read",
   // Manual expert creation and profile writes; the API enforces `admin:catalog:write`.
-  instructorsWrite: "admin:catalog:write",
+  instructorsWrite: ["admin:catalog:write", "admin:catalog:create", "admin:catalog:update"],
   // Expert portal: reviewing expert drafts and sending expert sign-ins.
   experts: ["admin:experts:review", "admin:experts:credentials"],
   // Practice labs: authoring, releases, attempt review and assignments.
@@ -36,7 +36,7 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   labsAnalytics: ["admin:labs:analytics", "admin:labs:read"],
   // Subscription plans (catalog scopes) and subscribers (entitlement scopes).
   subscriptions: "admin:catalog:read",
-  subscriptionsWrite: "admin:catalog:write",
+  subscriptionsWrite: ["admin:catalog:write", "admin:catalog:create", "admin:catalog:update"],
   subscribers: "admin:entitlements:read",
   subscribersManage: "admin:entitlements:manage",
   certificates: ["admin:certificates:read", "admin:certificates:write", "admin:catalog:read", "admin:operations:read"],
@@ -64,6 +64,17 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   security: ["admin:security:read", "admin:security:manage"],
 };
 
+// Split write scopes: the umbrella `write` implies create / update / delete (and catalog publish).
+// `/admin/me` already lists the fine scopes an umbrella implies; the umbrella stays in each list so
+// an older API keeps working.
+const CATALOG_EDIT = ["admin:catalog:write", "admin:catalog:create", "admin:catalog:update"];
+const CATALOG_CREATE = ["admin:catalog:write", "admin:catalog:create"];
+const CATALOG_DELETE = ["admin:catalog:write", "admin:catalog:delete"];
+const CATALOG_PUBLISH = ["admin:catalog:write", "admin:catalog:publish"];
+const PROMO_EDIT = ["admin:promotions:write", "admin:promotions:create", "admin:promotions:update", "admin:catalog:write"];
+const PROMO_CREATE = ["admin:promotions:write", "admin:promotions:create", "admin:catalog:write", "admin:catalog:create"];
+const PROMO_DELETE = ["admin:promotions:write", "admin:promotions:delete", "admin:catalog:write", "admin:catalog:delete"];
+
 /**
  * Write actions, checked before the area fallback so a read-only policy never unlocks them.
  * Each entry lists the scopes the matching API route accepts (see the backend route guards).
@@ -72,28 +83,52 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "orders.write": ["admin:orders:write"],
   "payments.refund": ["admin:payments:refund"],
   "refunds.write": ["admin:payments:refund"],
-  "coupons.write": ["admin:promotions:write", "admin:catalog:write"],
-  "pricing.write": ["admin:catalog:write"],
-  "catalog.write": ["admin:catalog:write"],
+  "refunds.create": ["admin:payments:refund"],
+  // Coupons, vouchers and pricing (promotions); `coupons.write` = add or edit.
+  "coupons.write": PROMO_EDIT,
+  "coupons.create": PROMO_CREATE,
+  "coupons.delete": PROMO_DELETE,
+  "pricing.write": ["admin:catalog:write", "admin:catalog:update", "admin:promotions:write", "admin:promotions:update"],
+  // Catalog: `*.write` = add or edit; delete and publish are separate actions.
+  "catalog.write": CATALOG_EDIT,
+  "catalog.create": CATALOG_CREATE,
+  "catalog.update": ["admin:catalog:write", "admin:catalog:update"],
+  "catalog.delete": CATALOG_DELETE,
+  "catalog.publish": CATALOG_PUBLISH,
+  "courses.write": CATALOG_EDIT,
+  "courses.create": CATALOG_CREATE,
+  "courses.delete": CATALOG_DELETE,
+  "courses.publish": CATALOG_PUBLISH,
+  "packages.create": CATALOG_CREATE,
+  "categories.write": CATALOG_EDIT,
+  "instructors.write": CATALOG_EDIT,
+  "studio.edit": ["admin:catalog:write", "admin:catalog:update"],
+  "studio.publish": CATALOG_PUBLISH,
   "certificates.write": ["admin:certificates:write", "admin:catalog:write"],
   "certificates.issue": ["admin:certificates:issue"],
   "fulfillment.write": ["admin:fulfillment:write"],
-  "courses.write": ["admin:catalog:write"],
-  "categories.write": ["admin:catalog:write"],
-  "customers.write": ["admin:customers:write"],
-  "tickets.write": ["admin:support:write", "admin:customers:write", "admin:operations:manage"],
+  "customers.write": ["admin:customers:write", "admin:customers:create", "admin:customers:update"],
+  "customers.create": ["admin:customers:write", "admin:customers:create"],
+  "customers.delete": ["admin:customers:write", "admin:customers:delete"],
+  "consultations.create": ["admin:consultations:write", "admin:consultations:create"],
+  "consultations.delete": ["admin:consultations:write", "admin:consultations:delete"],
+  "tickets.write": ["admin:support:write", "admin:customers:write", "admin:customers:create", "admin:operations:manage"],
   "marketing.write": ["admin:marketing:write", "admin:catalog:write"],
   "operations.manage": ["admin:operations:manage"],
   "settings.write": ["admin:operations:manage"],
   "retention.write": ["admin:retention:manage"],
-  "searchIndex.write": ["admin:catalog:write"],
+  "searchIndex.write": ["admin:catalog:write", "admin:catalog:update"],
   "iam.manage": ["admin:iam:manage"],
   "security.manage": ["admin:security:manage"],
   // Approve or send back expert drafts (profile, page, blog); approving applies them.
   "experts.review": ["admin:experts:review"],
   // Build credentials batches; only a super admin approves (the API checks `*`).
   "experts.credentials": ["admin:experts:credentials"],
-  "labs.write": ["admin:labs:write"],
+  // Labs: `labs.write` = add or edit; delete is separate.
+  "labs.write": ["admin:labs:write", "admin:labs:create", "admin:labs:update"],
+  "labs.create": ["admin:labs:write", "admin:labs:create"],
+  "labs.delete": ["admin:labs:write", "admin:labs:delete"],
+  "labs.export": ["admin:labs:write", "admin:labs:export"],
   "labs.publish": ["admin:labs:publish"],
   "labs.analytics": ["admin:labs:analytics"],
   "labs.assign": ["admin:labs:assign"],

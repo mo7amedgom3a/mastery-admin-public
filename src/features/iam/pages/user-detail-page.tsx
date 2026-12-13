@@ -10,6 +10,7 @@ import {
   detachAdminPolicy,
   isInlinePolicyCode,
   revokeMemberAccess,
+  sendAdminInvite,
   setInlinePolicy,
   setMemberStatus,
   setUserBoundary,
@@ -33,6 +34,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { SelectField } from "@/components/ui/select";
 import { SearchSelect } from "@/components/ui/search-select";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { toast } from "@/components/ui/toast";
 import { ScopePicker } from "../components/scope-picker";
 import { AdminSecurityCard } from "../components/security-cards";
 
@@ -132,6 +134,18 @@ export default function UserDetailPage() {
     },
     onError: () => setRevoking(false),
   });
+  // Super admins: email the welcome message with a new generated password (the old one stops working).
+  const [inviting, setInviting] = useState(false);
+  const invite = useMutation({
+    mutationFn: () => sendAdminInvite(adminUserId),
+    onSuccess: (result) => {
+      setInviting(false);
+      toast.success(
+        t(`أُرسلت رسالة الترحيب وكلمة المرور الجديدة إلى ${result.email}`, `Welcome email with a new password sent to ${result.email}`),
+      );
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : t("تعذّر الإرسال", "Couldn't send")),
+  });
   const boundary = useMutation({
     mutationFn: (policy: string | null) => setUserBoundary(adminUserId, policy),
     onSuccess: () => {
@@ -205,6 +219,15 @@ export default function UserDetailPage() {
                 disabled={toggleStatus.isPending}
                 onClick={() => toggleStatus.mutate()}
               />
+              {isSuper && user.status === "active" ? (
+                <Button
+                  kind="secondary"
+                  icon="mail"
+                  label={invite.isPending ? t("جارٍ الإرسال…", "Sending…") : t("إرسال رسالة الترحيب", "Send welcome email")}
+                  disabled={invite.isPending}
+                  onClick={() => setInviting(true)}
+                />
+              ) : null}
               {user.status === "active" ? (
                 <Button
                   kind="danger"
@@ -538,6 +561,19 @@ export default function UserDetailPage() {
       {canSeeSecurity ? <AdminSecurityCard adminUserId={user.admin_user_id} isSuper={isSuper} /> : null}
       <ErrorAlert error={toggleStatus.error ?? revoke.error} />
       <ConfirmModal
+        open={inviting}
+        onOpenChange={setInviting}
+        tone="primary"
+        title={t("إرسال رسالة الترحيب", "Send the welcome email")}
+        message={t(
+          `تُنشأ كلمة مرور جديدة وتُرسل إلى ${user.email} مع رسالة الترحيب. تتوقف كلمة المرور الحالية ويُسجَّل خروجه من كل الأجهزة.`,
+          `A new password is generated and emailed to ${user.email} with the welcome message. The current password stops working and they are signed out everywhere.`,
+        )}
+        confirmLabel={t("إرسال", "Send")}
+        loading={invite.isPending}
+        onConfirm={() => invite.mutate()}
+      />
+      <ConfirmModal
         open={revoking}
         onOpenChange={setRevoking}
         tone="danger"
@@ -634,6 +670,7 @@ function InlinePermissionsCard({
         <div className="ma-stack">
           <ScopePicker
             areas={catalog.data?.areas}
+            catalog={catalog.data}
             value={draft.scopes}
             onChange={(scopes) => setDraft({ ...draft, scopes })}
           />

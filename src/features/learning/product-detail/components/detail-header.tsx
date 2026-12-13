@@ -14,7 +14,8 @@ export interface DetailHeaderProps {
   units: CurriculumUnit[];
   packageCourses?: PackageCourse[];
   sales?: ProductSalesSeries;
-  onTogglePublish: () => void;
+  /** Omitted when the admin may not publish (no `admin:catalog:publish`). */
+  onTogglePublish?: () => void;
   isPublishing?: boolean;
   /** Soft delete (B2C products only); omitted when the product can't be deleted. */
   onDelete?: () => void;
@@ -109,15 +110,17 @@ export function DetailHeader({
             ) : null
           ) : (
             <>
-              <button
-                type="button"
-                className={`ma-btn ${published ? "ma-btn--danger-soft" : "ma-btn--primary"}`}
-                disabled={isPublishing}
-                onClick={onTogglePublish}
-              >
-                <Icon name={published ? "x" : "check"} className="cd-ic--sm" />
-                <span>{published ? t("إلغاء النشر", "Unpublish") : t("نشر", "Publish")}</span>
-              </button>
+              {onTogglePublish ? (
+                <button
+                  type="button"
+                  className={`ma-btn ${published ? "ma-btn--danger-soft" : "ma-btn--primary"}`}
+                  disabled={isPublishing}
+                  onClick={onTogglePublish}
+                >
+                  <Icon name={published ? "x" : "check"} className="cd-ic--sm" />
+                  <span>{published ? t("إلغاء النشر", "Unpublish") : t("نشر", "Publish")}</span>
+                </button>
+              ) : null}
               {onDelete ? (
                 <button type="button" className="ma-btn ma-btn--danger-soft" onClick={onDelete}>
                   <Icon name="trash" className="cd-ic--sm" />

@@ -3,11 +3,12 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { listInstructors, search, searchKeys, searchOptions, type SearchParams, type SearchResult } from "@/lib/api";
+import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 import { formatAmount, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { initialsOf } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
-import { Avatar, Card, Empty, ErrorAlert, Loading, PageHead } from "@/components/ui/kit";
+import { Avatar, Button, Card, Empty, ErrorAlert, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SelectField } from "@/components/ui/select";
 import { Pagination } from "@/components/ui/primitives";
@@ -34,6 +35,7 @@ export default function SearchPage() {
   const [submitted, setSubmitted] = useState(initialQ);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = usePageSize("dashboard:search", PAGE_SIZE);
 
   useEffect(() => {
     const nextQ = searchParams.get("q") ?? "";
@@ -52,7 +54,7 @@ export default function SearchPage() {
     tag: filters.tag ? [filters.tag] : undefined,
     min_rating: filters.min_rating ? Number(filters.min_rating) : undefined,
     sort: filters.sort || undefined,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     offset,
   };
 
@@ -113,67 +115,81 @@ export default function SearchPage() {
   ];
 
   const data = results.data;
+  const filtersActive = Boolean(filters.product_type || filters.category || filters.skill || filters.tag || filters.min_rating || filters.sort !== EMPTY.sort);
 
   return (
     <>
       <PageHead title={t("البحث", "Search")} sub={t("ابحث عن المنتجات والدورات والمدرّبين حسب النوع والتصنيف والمهارة والوسم.", "Search products, courses and instructors by type, category, skill and tag.")} />
 
-      <Card>
-        <div className="ma-toolbar">
-          <SearchBox
-            placeholder={t("ابحث بالعنوان أو الوسم أو المهارة…", "Search title, tag or skill…")}
-            value={query}
-            onChange={setQuery}
-            onSubmit={(value) => {
-              setSubmitted(value);
-              setOffset(0);
-            }}
-          />
-          <SelectField
-            label={t("النوع", "Type")}
-            value={filters.product_type || "all"}
-            onChange={(value) => { setFilters((f) => ({ ...f, product_type: value === "all" ? "" : value })); setOffset(0); }}
-            options={[{ value: "all", label: t("كل الأنواع", "All types") }, ...(options.data?.product_types ?? []).map((item) => ({ value: item.code, label: item.name }))]}
-          />
-          <SelectField
-            label={t("التصنيف", "Category")}
-            value={filters.category || "all"}
-            onChange={(value) => { setFilters((f) => ({ ...f, category: value === "all" ? "" : value })); setOffset(0); }}
-            options={[{ value: "all", label: t("كل التصنيفات", "All categories") }, ...(options.data?.categories ?? []).map((item) => ({ value: item.code, label: item.name }))]}
-          />
-          <SelectField
-            label={t("المهارة", "Skill")}
-            value={filters.skill || "all"}
-            onChange={(value) => { setFilters((f) => ({ ...f, skill: value === "all" ? "" : value })); setOffset(0); }}
-            options={[{ value: "all", label: t("كل المهارات", "All skills") }, ...(options.data?.skills ?? []).map((item) => ({ value: item.code, label: item.name }))]}
-          />
-          <SelectField
-            label={t("الترتيب", "Sort")}
-            value={filters.sort}
-            onChange={(value) => { setFilters((f) => ({ ...f, sort: value })); setOffset(0); }}
-            options={[
-              { value: "relevance", label: t("الأكثر صلة", "Relevance") },
-              { value: "rating", label: t("الأعلى تقييمًا", "Top rated") },
-              { value: "price_asc", label: t("السعر تصاعديًا", "Price ↑") },
-              { value: "price_desc", label: t("السعر تنازليًا", "Price ↓") },
-            ]}
-          />
-        </div>
-      </Card>
-
       <ErrorAlert error={results.error} />
 
-      <Card title={t("المنتجات", "Products")} className="ma-section-gap">
-        {results.isLoading ? (
-          <Loading />
-        ) : (
-          <DataTable
-            rows={data?.items ?? []}
-            columns={columns}
-            empty={t("لا نتائج.", "No results.")}
-            footer={data ? <Pagination total={data.total} limit={data.limit} offset={data.offset} onPage={setOffset} /> : null}
-          />
-        )}
+      {/* One panel: search and filters in the table's toolbar row, results under it (QA BUG-092). */}
+      <Card
+        flush
+        title={t("المنتجات", "Products")}
+        actions={data ? <span className="ma-cell-sub">{t(`${formatNumber(data.total)} نتيجة`, `${formatNumber(data.total)} results`)}</span> : null}
+      >
+        <DataTable
+          rows={data?.items ?? []}
+          columns={columns}
+          loading={results.isLoading}
+          empty={t("لا نتائج.", "No results.")}
+          toolbar={
+            <>
+              <SearchBox
+                placeholder={t("ابحث بالعنوان أو الوسم أو المهارة…", "Search title, tag or skill…")}
+                value={query}
+                onChange={setQuery}
+                onSubmit={(value) => {
+                  setSubmitted(value);
+                  setOffset(0);
+                }}
+              />
+              <SelectField
+                label={t("النوع", "Type")}
+                value={filters.product_type || "all"}
+                onChange={(value) => { setFilters((f) => ({ ...f, product_type: value === "all" ? "" : value })); setOffset(0); }}
+                options={[{ value: "all", label: t("كل الأنواع", "All types") }, ...(options.data?.product_types ?? []).map((item) => ({ value: item.code, label: item.name }))]}
+              />
+              <SelectField
+                label={t("التصنيف", "Category")}
+                value={filters.category || "all"}
+                onChange={(value) => { setFilters((f) => ({ ...f, category: value === "all" ? "" : value })); setOffset(0); }}
+                options={[{ value: "all", label: t("كل التصنيفات", "All categories") }, ...(options.data?.categories ?? []).map((item) => ({ value: item.code, label: item.name }))]}
+              />
+              <SelectField
+                label={t("المهارة", "Skill")}
+                value={filters.skill || "all"}
+                onChange={(value) => { setFilters((f) => ({ ...f, skill: value === "all" ? "" : value })); setOffset(0); }}
+                options={[{ value: "all", label: t("كل المهارات", "All skills") }, ...(options.data?.skills ?? []).map((item) => ({ value: item.code, label: item.name }))]}
+              />
+              <SelectField
+                label={t("الترتيب", "Sort")}
+                value={filters.sort}
+                onChange={(value) => { setFilters((f) => ({ ...f, sort: value })); setOffset(0); }}
+                options={[
+                  { value: "relevance", label: t("الأكثر صلة", "Relevance") },
+                  { value: "rating", label: t("الأعلى تقييمًا", "Top rated") },
+                  { value: "price_asc", label: t("السعر تصاعديًا", "Price ↑") },
+                  { value: "price_desc", label: t("السعر تنازليًا", "Price ↓") },
+                ]}
+              />
+              {filtersActive ? (
+                <Button
+                  sm
+                  kind="ghost"
+                  icon="x"
+                  label={t("مسح الفلاتر", "Clear filters")}
+                  onClick={() => {
+                    setFilters(EMPTY);
+                    setOffset(0);
+                  }}
+                />
+              ) : null}
+            </>
+          }
+          footer={data ? <Pagination total={data.total} limit={data.limit} offset={data.offset} onPage={setOffset} pageSizes={pageSizeChoices(PAGE_SIZE)} onPageSize={(size) => { setPageSize(size); setOffset(0); }} /> : null}
+        />
       </Card>
 
       {submitted.length >= 2 ? (

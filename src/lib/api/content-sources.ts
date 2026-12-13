@@ -23,7 +23,20 @@ export type ImportTarget =
   | { target: "none" };
 
 export const SOURCE_ACCEPT = ".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain";
+/** Spreadsheets the copilot reads (describe / read / query); not offered by the content import. */
+export const SHEET_ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
+export const AGENT_SOURCE_ACCEPT = `${SOURCE_ACCEPT},${SHEET_ACCEPT}`;
+export const SHEET_CONTENT_TYPES = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv"];
 export const SOURCE_MAX_BYTES = 20 * 1024 * 1024;
+
+/** The chip kind for a file picked in the composer (before the API answers). */
+export function fileChipKind(name: string): "pdf" | "md" | "txt" | "sheet" {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (lower.endsWith(".xlsx") || lower.endsWith(".csv")) return "sheet";
+  if (lower.endsWith(".txt")) return "txt";
+  return "md";
+}
 
 export const contentSourceKeys = {
   all: ["content-sources"] as const,
@@ -100,10 +113,11 @@ export function sourceDownloadUrl(id: string): Promise<{ url: string }> {
 }
 
 /** The chip kind for a source (copilot attachments and the library list). */
-export function sourceChipKind(source: Pick<ContentSource, "kind" | "content_type">): "pdf" | "md" | "txt" | "url" | "search" {
+export function sourceChipKind(source: Pick<ContentSource, "kind" | "content_type">): "pdf" | "md" | "txt" | "sheet" | "url" | "search" {
   if (source.kind === "url") return "url";
   if (source.kind === "search") return "search";
   if (source.content_type === "application/pdf") return "pdf";
+  if (source.content_type && SHEET_CONTENT_TYPES.includes(source.content_type)) return "sheet";
   if (source.content_type === "text/markdown") return "md";
   return "txt";
 }

@@ -281,6 +281,7 @@ svg.ma-icon--fill { fill: currentColor; stroke: none; }
 .ma-chip:hover { background: var(--fill-soft-hover); }
 .ma-chip[aria-pressed="true"] { background: var(--text); color: var(--surface); }
 .ma-chip .ma-icon { width: 14px; height: 14px; }
+.ma-scope-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
 .ma-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4); border-block-end: 1px solid var(--line); }
 .ma-toolbar .ma-search { flex: 1 1 220px; max-width: 360px; }
 .ma-toolbar .ma-input, .ma-toolbar .ma-select { min-height: 40px; padding-block: var(--space-2); }
@@ -718,11 +719,12 @@ a.ma-list__title:hover { text-decoration: underline; text-decoration-color: var(
   .ma-field-row { flex-direction: column; align-items: stretch; }
   .ma-field-row > .ma-btn { margin-block-start: 0; width: 100%; }
 }
-.ma-select-content { z-index: 100; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); }
+/* Never taller than the room Radix measures below/above the trigger: long lists scroll instead of running off screen (BUG-030). */
+.ma-select-content { z-index: 100; display: flex; flex-direction: column; max-height: min(var(--radix-select-content-available-height, 60vh), 420px); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); }
 .ma-select-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3); font-size: 14px; cursor: pointer; outline: none; }
 .ma-select-item[data-highlighted] { background: var(--fill-soft); }
 .ma-select-item .ma-menu__indicator { position: absolute; inset-inline-start: var(--space-3); }
-.ma-select-viewport { position: relative; padding: var(--space-1); }
+.ma-select-viewport { position: relative; flex: 1 1 auto; min-height: 0; padding: var(--space-1); overflow-y: auto !important; overscroll-behavior: contain; }
 
 @media (pointer: coarse) { .ma-btn--sm, .ma-chip { min-height: 44px; } }
 

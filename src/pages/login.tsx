@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAdminAuth } from "@/lib/auth/store";
 import { ApiError } from "@/lib/api/client";
@@ -46,6 +46,11 @@ export default function LoginPage() {
             {t("لمشرفي لوحة الإدارة فقط. حسابات العملاء لا تعمل هنا.", "Back-office admins only. Customer accounts don't work here.")}
           </p>
         </header>
+        {params.get("password") === "set" ? (
+          <Alert kind="success" title={t("تم حفظ كلمة المرور 🎉", "Password saved 🎉")}>
+            {t("سجّل الدخول الآن بكلمة المرور الجديدة.", "Sign in now with your new password.")}
+          </Alert>
+        ) : null}
         <form
           className="ma-form"
           onSubmit={async (event) => {
@@ -108,6 +113,9 @@ export default function LoginPage() {
             <button type="button" className="ma-link" onClick={() => { setQaMode(!qaMode); setPassword(""); }}>
               {qaMode ? t("الدخول بكلمة المرور", "Use password") : t("الدخول بحساب QA", "Use QA account")}
             </button>
+          ) : null}
+          {!qaMode ? (
+            <Link className="ma-link" to="/forgot-password">{t("نسيت كلمة المرور؟", "Forgot password?")}</Link>
           ) : null}
           {error ? <Alert kind="danger" title={t("تعذّر تسجيل الدخول", "Couldn't sign in")}>{error}</Alert> : null}
           <Button

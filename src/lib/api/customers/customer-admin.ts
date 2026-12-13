@@ -8,6 +8,7 @@ import type { QueryParams, SuccessResponse } from "@/lib/api/operation-types";
 
 type GrantsOp = "list_grants_api_v1_admin_customers__customer_ref__grants_get";
 type GrantOptionsOp = "grant_options_api_v1_admin_customers__customer_ref__grant_options_get";
+type BatchGrantOp = "create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post";
 type AvatarOp = "get_avatar_api_v1_admin_customers__customer_ref__avatar_get";
 type NotesOp = "list_notes_api_v1_admin_customers__customer_ref__notes_get";
 type HistoryOp = "customer_history_api_v1_admin_customers__customer_ref__history_get";
@@ -15,6 +16,7 @@ type HistoryOp = "customer_history_api_v1_admin_customers__customer_ref__history
 export type CustomerGrant = SuccessResponse<GrantsOp>[number];
 export type CustomerGrantOption = SuccessResponse<GrantOptionsOp>[number];
 export type CustomerGrantOptionsParams = Omit<QueryParams<GrantOptionsOp>, "customer_ref">;
+export type CustomerBatchGrantResult = SuccessResponse<BatchGrantOp>;
 export type CustomerAvatar = SuccessResponse<AvatarOp>;
 export type CustomerNote = SuccessResponse<NotesOp>[number];
 export type CustomerHistoryEntry = SuccessResponse<HistoryOp>[number];
@@ -42,6 +44,11 @@ export function listCustomerGrantOptions(ref: string, params: CustomerGrantOptio
 /** Gives access without payment; returns the customer's grants. */
 export function grantCustomerAccess(ref: string, product_id: string, reason: string): Promise<CustomerGrant[]> {
   return apiPost(`${base}/grants`, { path: { customer_ref: ref }, body: { product_id, reason } });
+}
+
+/** Gives access to several products at once (one admin-grant order each); owned or non-grantable ones come back in `skipped`. */
+export function grantCustomerAccessBatch(ref: string, product_ids: string[], reason: string): Promise<CustomerBatchGrantResult> {
+  return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason } });
 }
 
 export function revokeCustomerGrant(ref: string, order_id: string): Promise<CustomerGrant[]> {

@@ -151,7 +151,7 @@ export function PolicyFormModal({
             <span>{t("حفظ كقالب في المكتبة", "Save as a library template")}</span>
           </label>
         ) : null}
-        <ScopePicker areas={catalog.data?.areas} value={scopes} onChange={setScopes} />
+        <ScopePicker areas={catalog.data?.areas} catalog={catalog.data} value={scopes} onChange={setScopes} />
         <ErrorAlert error={save.error} title={t("تعذّر حفظ السياسة", "Couldn't save the policy")} />
       </form>
     </Modal>

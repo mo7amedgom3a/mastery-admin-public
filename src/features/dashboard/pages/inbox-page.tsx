@@ -7,6 +7,7 @@ import { executivePaths, type OrgReport, type Plan, type Strategy } from "@/lib/
 import { agentQueries } from "@/lib/api/agents/agents";
 import { AiInboxCard } from "@/features/agents/components/ai-inbox";
 import { useCan } from "@/lib/permissions";
+import { inboxOrigin, originState } from "@/lib/nav-origin";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Card, PageHead } from "@/components/ui/kit";
@@ -80,7 +81,7 @@ export default function InboxPage() {
             <li key={item.href}>
               <Icon name={item.icon} />
               <div className="ma-list__main">
-                <Link className="ma-list__title" to={item.href}>
+                <Link className="ma-list__title" to={item.href} state={originState(inboxOrigin)}>
                   {item.label}
                 </Link>
               </div>
