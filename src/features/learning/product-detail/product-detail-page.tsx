@@ -355,7 +355,7 @@ export function ProductDetailPage() {
 
           {activeTab === "orders" && <OrdersTab productRef={productRef} />}
 
-          {activeTab === "access" && item?.product_id ? <EntitlementDirectory productId={item.product_id} /> : null}
+          {activeTab === "access" && item?.product_id ? <EntitlementDirectory productId={item.product_id} productTitle={item.title} /> : null}
 
           {activeTab === "related" && <RelatedTab productRef={productRef} detail={searchDetail} />}
 
