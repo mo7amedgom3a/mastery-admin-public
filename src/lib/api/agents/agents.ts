@@ -27,6 +27,7 @@ type InboxSummaryOp = "admin_agents_inbox_summary";
 type InboxUpdateOp = "admin_agents_inbox_update";
 type MentionPartsOp = "admin_agents_mention_parts";
 type PageMentionOp = "admin_agents_page_mention";
+type FileLinkOp = "admin_agents_file_link";
 
 export type AgentSpecialist = SuccessResponse<SpecialistsOp>[number];
 export type AgentThread = SuccessResponse<ThreadsOp>[number];
@@ -271,7 +272,7 @@ export type AgentFile = {
 };
 
 /** `GET /admin/agents/files/{id}`: a short-lived download link (owner only). */
-export type AgentFileLink = { file_id: string; kind: string; title: string; filename: string; size: number; url: string; expires_in: number };
+export type AgentFileLink = SuccessResponse<FileLinkOp>;
 
 export function agentFileLink(fileId: string): Promise<AgentFileLink> {
   return apiGet<AgentFileLink>("admin/agents/files/{file_id}", { path: { file_id: fileId } });
