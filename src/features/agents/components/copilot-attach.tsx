@@ -7,7 +7,8 @@ import { UserBubble } from "@/components/ai/chat-thread";
 import { UploadZone, type UploadItem } from "@/components/ai/upload-zone";
 import { ApiError } from "@/lib/api/client";
 import {
-  SOURCE_ACCEPT,
+  AGENT_SOURCE_ACCEPT,
+  fileChipKind,
   SOURCE_MAX_BYTES,
   addSourceUrl,
   sourceChipKind,
@@ -22,7 +23,7 @@ import { splitMentionMarkers } from "../mentions";
 import { MentionChips } from "./copilot-mentions";
 
 /*
- * Attachments for the copilot: PDF / markdown / text files and web pages become content sources (the same
+ * Attachments for the copilot: PDF / Excel (.xlsx) / CSV / markdown / text files and web pages become content sources (the same
  * library the Studios import from) and go with the next message as ids; the agent reads them with
  * `sources.read`. The API appends `[📎 source:<id> «title»]` to the stored message, shown here as chips.
  */
@@ -79,7 +80,7 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
     for (const file of files.slice(0, MAX_ATTACHMENTS - attachments.length)) {
       const id = tempId();
       setUploads((list) => [...list, { id, name: file.name, size: file.size, progress: 0.35, status: "uploading" }]);
-      setAttachments((list) => [...list, { id, title: file.name, kind: file.name.toLowerCase().endsWith(".pdf") ? "pdf" : file.name.toLowerCase().endsWith(".txt") ? "txt" : "md", status: "loading" }]);
+      setAttachments((list) => [...list, { id, title: file.name, kind: fileChipKind(file.name), status: "loading" }]);
       // The request uploads and reads in one go: show it as reading once the bytes are sent.
       const reading = window.setTimeout(() => patchUpload(id, { progress: 1, status: "reading" }), 600);
       uploadSource(file)
@@ -87,10 +88,13 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
           patchUpload(id, {
             progress: 1,
             status: "done",
-            detail: [
-              source.page_count ? t(`${source.page_count} صفحة`, `${source.page_count} pages`) : null,
-              t(`${source.word_count.toLocaleString()} كلمة`, `${source.word_count.toLocaleString()} words`),
-            ].filter(Boolean).join(" · "),
+            detail:
+              sourceChipKind(source) === "sheet"
+                ? t(`${source.page_count ?? 1} ورقة`, `${source.page_count ?? 1} ${source.page_count === 1 ? "sheet" : "sheets"}`)
+                : [
+                    source.page_count ? t(`${source.page_count} صفحة`, `${source.page_count} pages`) : null,
+                    t(`${source.word_count.toLocaleString()} كلمة`, `${source.word_count.toLocaleString()} words`),
+                  ].filter(Boolean).join(" · "),
           });
           setAttachments((list) => list.map((item) => (item.id === id ? readyChip(id, source) : item)));
         })
@@ -130,7 +134,7 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
           className="mx-3 mb-1 flex flex-col gap-2 rounded-[18px] bg-surface p-2.5 ring-1 ring-line"
         >
           <UploadZone
-            accept={SOURCE_ACCEPT}
+            accept={AGENT_SOURCE_ACCEPT}
             maxBytes={SOURCE_MAX_BYTES}
             multiple
             disabled={full}
@@ -141,11 +145,11 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
               setAttachments((list) => list.filter((item) => item.id !== id));
             }}
             labels={{
-              title: t("أفلت ملف PDF أو Markdown أو نص", "Drop a PDF, Markdown or text file"),
-              hint: t("حتى 20 م.ب · يقرؤه الوكيل ويستشهد بصفحاته", "Up to 20 MB · the agent reads it and cites its pages"),
+              title: t("أفلت ملف PDF أو Excel أو CSV أو نص", "Drop a PDF, Excel, CSV or text file"),
+              hint: t("حتى 20 م.ب · يقرؤه الوكيل ويستشهد بصفحاته، ويحلّل أوراق Excel", "Up to 20 MB · the agent reads it, cites its pages and analyses Excel sheets"),
               browse: t("اختر ملفاً", "Choose a file"),
               tooLarge: t("الملف أكبر من 20 م.ب", "The file is over 20 MB"),
-              wrongType: t("نوع غير مدعوم (PDF / MD / TXT فقط)", "Unsupported type (PDF / MD / TXT only)"),
+              wrongType: t("نوع غير مدعوم (PDF / XLSX / CSV / MD / TXT فقط)", "Unsupported type (PDF / XLSX / CSV / MD / TXT only)"),
               uploading: t("يرفع…", "Uploading…"),
               reading: t("يقرأ الملف…", "Reading…"),
               done: t("جاهز", "Ready"),

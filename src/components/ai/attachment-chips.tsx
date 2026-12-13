@@ -4,7 +4,7 @@
  * composer while it is being written, and inside the sent message. Icon by kind, a spinner while the
  * item loads, × to take it off. Kit tokens and palette tints, no shadows, RTL-aware, label passed in.
  */
-import { FileCode, FileText, FileType, Link2, Search, X } from "lucide-react";
+import { FileCode, FileSpreadsheet, FileText, FileType, Link2, Search, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useId } from "react";
 
@@ -13,18 +13,19 @@ import { cn } from "@/lib/cn";
 export type AttachmentChip = {
   id: string;
   title: string;
-  kind: "pdf" | "md" | "txt" | "url" | "search";
+  kind: "pdf" | "md" | "txt" | "sheet" | "url" | "search";
   status?: "loading" | "ready" | "error";
 };
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-const ICON = { pdf: FileText, md: FileCode, txt: FileType, url: Link2, search: Search } as const;
+const ICON = { pdf: FileText, md: FileCode, txt: FileType, sheet: FileSpreadsheet, url: Link2, search: Search } as const;
 /** Kit palette tints per kind (the mark only; the title stays ink). */
 const TINT = {
   pdf: "text-[var(--pink)]",
   md: "text-[var(--purple)]",
   txt: "text-[color-mix(in_oklab,var(--sky)_70%,var(--text))]",
+  sheet: "text-[color-mix(in_oklab,var(--teal)_65%,var(--text))]",
   url: "text-[color-mix(in_oklab,var(--teal)_60%,var(--text))]",
   search: "text-[color-mix(in_oklab,var(--agent,var(--purple))_75%,var(--text))]",
 } as const;

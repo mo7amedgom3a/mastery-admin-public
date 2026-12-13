@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 
 import { AgentBot } from "@/components/ai/agent-bot";
+import { ChatVisuals } from "@/components/ai/chat-visual";
 import { ChatThread, ReplyActions, Thinking, type ChatTurn } from "@/components/ai/chat-thread";
 import { Composer } from "@/components/ai/composer";
 import { Sources } from "@/components/ai/sources";
@@ -45,6 +46,7 @@ import {
 } from "../mentions";
 import { MentionMenu, PageMentionChip, PendingMentions, type MentionMenuHandle } from "./copilot-mentions";
 import { EffortFooter, EffortPicker } from "./copilot-effort";
+import { FileCard } from "./file-card";
 import { ProposalCard } from "./proposal-card";
 import { ReplyChanges } from "./reply-changes";
 import { mergeSuggestions, pageStarters, replyRules, type CopilotSuggestion } from "../suggestions";
@@ -805,6 +807,23 @@ export function AgentReply({
         >
           <AgentMarkdown text={item.answer} />
         </motion.div>
+      ) : null}
+      {item.visuals?.length ? (
+        <ChatVisuals
+          visuals={item.visuals}
+          sourceLabel={(source) => {
+            if (source === "admin_message") return t("بيانات من رسالتك", "Numbers from your message");
+            const step = item.steps.find((candidate) => candidate.name.replace(/\./g, "_") === source.replace(/\./g, "_"));
+            return step?.label ? (lang === "ar" ? step.label.ar : step.label.en) : undefined;
+          }}
+        />
+      ) : null}
+      {item.files?.length ? (
+        <div className="grid gap-2">
+          {item.files.map((file) => (
+            <FileCard key={file.id} file={file} />
+          ))}
+        </div>
       ) : null}
       {error && item.status === "error" ? (
         <p className="m-0 flex items-center gap-2 text-[13px] text-[var(--danger)]">
