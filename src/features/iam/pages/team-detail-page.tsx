@@ -34,6 +34,8 @@ import { SelectField } from "@/components/ui/select";
 import { SearchSelect } from "@/components/ui/search-select";
 import { AddUserModal } from "../components/add-user-modal";
 import { PolicyFormModal } from "../components/policy-modal";
+import { AccessTermField } from "../components/access-expiry";
+import { termToExpiry, useExpiryNote, type AccessTerm } from "../components/access-term";
 
 const RESOURCE_SCOPES: { value: ResourceScope; label: string }[] = [
   { value: "all", label: "All records" },
@@ -61,6 +63,8 @@ export default function TeamDetailPage() {
   const [memberId, setMemberId] = useState("");
   const [policyId, setPolicyId] = useState("");
   const [resourceScope, setResourceScope] = useState<ResourceScope>("all");
+  const [term, setTerm] = useState<AccessTerm>("never");
+  const expiryNote = useExpiryNote();
   const [addUserOpen, setAddUserOpen] = useState(false);
   const [newPolicyOpen, setNewPolicyOpen] = useState(false);
   const [editPolicy, setEditPolicy] = useState<AdminPolicy | null>(null);
@@ -85,7 +89,7 @@ export default function TeamDetailPage() {
     onSuccess: refresh,
   });
   const attach = useMutation({
-    mutationFn: () => attachGroupPolicy(groupId, { policy_id: policyId, resource_scope: resourceScope }),
+    mutationFn: () => attachGroupPolicy(groupId, { policy_id: policyId, resource_scope: resourceScope, expires_at: termToExpiry(term) }),
     onSuccess: () => {
       setPolicyId("");
       refresh();
@@ -279,7 +283,7 @@ export default function TeamDetailPage() {
                 <div key={binding.attachment_id} className="ma-row">
                   <span>
                     <span className="ma-cell-main">{binding.policy_name}</span>
-                    <span className="ma-cell-sub">{binding.policy_code} · {binding.resource_scope}</span>
+                    <span className="ma-cell-sub">{binding.policy_code} · {binding.resource_scope}{expiryNote(binding)}</span>
                   </span>
                   <span className="ma-row" style={{ gap: 6, justifyContent: "flex-end" }}>
                     {canManageTeam && policy?.can_manage ? (
@@ -321,6 +325,7 @@ export default function TeamDetailPage() {
                 options={RESOURCE_SCOPES.map((item) => ({ value: item.value, label: item.label }))}
                 showLabel
               />
+              <AccessTermField value={term} onChange={setTerm} />
               <Button sm icon="link" label={t("ربط", "Attach")} disabled={!policyId || attach.isPending} onClick={() => attach.mutate()} />
             </div>
           ) : null}
