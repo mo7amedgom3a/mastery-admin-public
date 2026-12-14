@@ -11,6 +11,8 @@ import { fingerprint } from "./support";
  * LMS → B2C: a row inserted in the LMS tables becomes an admin draft, B2C keeps its content when the LMS edits it, a
  * price edit is only logged, publishing keeps the LMS course active, and removing the row soft-deletes the product.
  * Writes real dev data. Needs LEGACY_SYNC_* on and SA_PASSWORD (docs/db_access.txt). Never run against production.
+ * The B2C → LMS steps wait for the *automatic* push, which is off by default since 2026-12-14 (products are pushed
+ * one at a time from their page): run this spec with LEGACY_SYNC_OUTBOUND_ENABLED=true on the backend and worker.
  */
 
 const shots = process.env.E2E_SHOTS_DIR ?? "test-results/legacy-sync";
