@@ -5,8 +5,10 @@ import {
   adminAiKeys,
   adminAiQueries,
   createAdminAiToken,
+  revokeAdminAiGrant,
   revokeAdminAiToken,
   type AdminAiConnection,
+  type AdminAiGrant,
   type AdminAiScopeGroup,
   type AdminAiToken,
   type AdminAiTokenCreated,
@@ -26,6 +28,9 @@ const STATUS: Record<string, BadgeDef> = {
   expired: { label: { ar: "منتهي", en: "Expired" }, tone: "neutral" },
   revoked: { label: { ar: "مُبطل", en: "Revoked" }, tone: "danger" },
 };
+
+const FULL_ACCESS_BADGE: BadgeDef = { label: { ar: "وصول كامل", en: "Full access" }, tone: "warning" };
+const NEVER_BADGE: BadgeDef = { label: { ar: "بلا انتهاء", en: "Never expires" }, tone: "info" };
 
 const CAPABILITY_LABEL: Record<string, { ar: string; en: string }> = {
   publish: { ar: "النشر والتفعيل (مرئي للعملاء)", en: "Publish & activate (customer-visible)" },
@@ -53,6 +58,7 @@ const GROUP_LABEL: Record<string, { ar: string; en: string }> = {
   subscriptions: { ar: "الاشتراكات", en: "Subscriptions" },
   support: { ar: "الدعم", en: "Support" },
   vouchers: { ar: "القسائم", en: "Vouchers" },
+  webhooks: { ar: "الويبهوك", en: "Webhooks" },
 };
 
 function CopyBlock({ label, value }: { label: string; value: string }) {
@@ -100,6 +106,9 @@ export function AiAccessPage() {
   const adminScopes = useAdminAuth((state) => state.admin?.scopes ?? []);
   const connection = useQuery(adminAiQueries.connection());
   const tokens = useQuery(adminAiQueries.tokens());
+  const grants = useQuery({ ...adminAiQueries.grants(), enabled: !!connection.data?.oauth_enabled });
+  const canFull = !!connection.data?.can_full_access;
+  const canNever = !!connection.data?.can_never_expire;
 
   const held = useMemo(() => new Set(adminScopes), [adminScopes]);
   const offeredScopes = useMemo(
@@ -113,26 +122,40 @@ export function AiAccessPage() {
   const [pickedCapabilities, setPickedCapabilities] = useState<string[]>([]);
   const [pickedGroups, setPickedGroups] = useState<string[]>([]);
   const [days, setDays] = useState("30");
+  const [fullAccess, setFullAccess] = useState(false);
   const [created, setCreated] = useState<AdminAiTokenCreated | null>(null);
   const [revoking, setRevoking] = useState<AdminAiToken | null>(null);
+  const [disconnecting, setDisconnecting] = useState<AdminAiGrant | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminAiKeys.tokens() });
   const create = useMutation({
     mutationFn: () => createAdminAiToken({
       name: name.trim(),
-      scopes: pickedScopes.filter((scope) => offeredScopes.includes(scope)),
-      capabilities: pickedCapabilities as NonNullable<AdminAiTokenInput["capabilities"]>,
-      groups: pickedGroups,
-      days: Number(days),
+      scopes: fullAccess ? [] : pickedScopes.filter((scope) => offeredScopes.includes(scope)),
+      capabilities: (fullAccess ? [] : pickedCapabilities) as NonNullable<AdminAiTokenInput["capabilities"]>,
+      groups: fullAccess ? [] : pickedGroups,
+      days: days === "never" ? null : Number(days),
+      never_expires: days === "never",
+      full_access: fullAccess,
     }),
     onSuccess: (token) => {
       setCreating(false);
       setName("");
+      setFullAccess(false);
+      setDays("30");
       setPickedScopes([]);
       setPickedCapabilities([]);
       setPickedGroups([]);
       setCreated(token);
       void refresh();
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: (grant: AdminAiGrant) => revokeAdminAiGrant(grant.grant_id),
+    onSuccess: () => {
+      setDisconnecting(null);
+      toast.success(t("فُصل التطبيق؛ يتوقف عند الطلب التالي", "App disconnected; it stops on the next request"));
+      void queryClient.invalidateQueries({ queryKey: adminAiKeys.grants() });
     },
   });
   const revoke = useMutation({
@@ -160,13 +183,13 @@ export function AiAccessPage() {
       key: "scopes",
       header: t("الصلاحيات", "Scopes"),
       exportValue: (row) => row.scopes.join(", "),
-      cell: (row) => (
+      cell: (row) => (row.full_access || row.scopes.includes("*") ? <Badge def={FULL_ACCESS_BADGE} /> : (
         <span className="ma-cell-flex" style={{ gap: 4, flexWrap: "wrap" }}>
           {row.scopes.map((scope) => (
             <Badge key={scope} def={{ label: scopeLabel(connection.data?.scope_catalog ?? [], scope), tone: "neutral" }} />
           ))}
         </span>
-      ),
+      )),
     },
     {
       key: "capabilities",
@@ -205,13 +228,70 @@ export function AiAccessPage() {
         </span>
       ) : <span className="ma-help">{t("لم يُستخدم", "Never")}</span>),
     },
-    { key: "expires", header: t("ينتهي", "Expires"), exportKind: "datetime", exportValue: (row) => row.expires_at, cell: (row) => formatDateTime(row.expires_at) },
+    {
+      key: "expires",
+      header: t("ينتهي", "Expires"),
+      exportKind: "datetime",
+      exportValue: (row) => row.expires_at ?? null,
+      cell: (row) => (row.expires_at ? formatDateTime(row.expires_at) : <Badge def={NEVER_BADGE} />),
+    },
     {
       key: "actions",
       header: "",
       exportable: false,
       align: "end",
       cell: (row) => (row.status === "active" ? <Button sm kind="ghost" label={t("إبطال", "Revoke")} onClick={() => setRevoking(row)} /> : null),
+    },
+  ];
+
+  const grantColumns: Column<AdminAiGrant>[] = [
+    {
+      key: "app",
+      header: t("التطبيق", "App"),
+      exportValue: (row) => row.client_name,
+      cell: (row) => (
+        <span>
+          <span className="ma-cell-main">{row.client_name}</span>
+          <span className="ma-cell-sub">{t("مرتبط ", "Connected ")}{formatDateTime(row.created_at)}</span>
+        </span>
+      ),
+    },
+    {
+      key: "access",
+      header: t("الوصول", "Access"),
+      exportValue: (row) => (row.full_access ? "*" : row.scopes.join(", ")),
+      cell: (row) => (row.full_access ? <Badge def={FULL_ACCESS_BADGE} /> : (
+        <span className="ma-cell-flex" style={{ gap: 4, flexWrap: "wrap" }}>
+          {row.scopes.slice(0, 6).map((scope) => (
+            <Badge key={scope} def={{ label: scopeLabel(connection.data?.scope_catalog ?? [], scope), tone: "neutral" }} />
+          ))}
+          {row.scopes.length > 6 ? <span className="ma-help">+{row.scopes.length - 6}</span> : null}
+          {row.capabilities.map((capability) => (
+            <Badge key={capability} def={{ label: CAPABILITY_LABEL[capability] ?? { ar: capability, en: capability }, tone: "warning" }} />
+          ))}
+        </span>
+      )),
+    },
+    {
+      key: "term",
+      header: t("المدة", "Term"),
+      exportable: false,
+      cell: (row) => (row.never_expires ? <Badge def={NEVER_BADGE} /> : <span className="ma-help">{t("يتجدد ٣٠ يومًا", "Renews for 30 days")}</span>),
+    },
+    { key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status, cell: (row) => <Badge def={STATUS[row.status]} /> },
+    {
+      key: "used",
+      header: t("آخر استخدام", "Last used"),
+      exportKind: "datetime",
+      exportValue: (row) => row.last_used_at ?? null,
+      cell: (row) => (row.last_used_at ? formatDateTime(row.last_used_at) : <span className="ma-help">{t("لم يُستخدم", "Never")}</span>),
+    },
+    {
+      key: "actions",
+      header: "",
+      exportable: false,
+      align: "end",
+      cell: (row) => (row.status === "active" ? <Button sm kind="ghost" label={t("فصل", "Disconnect")} onClick={() => setDisconnecting(row)} /> : null),
     },
   ];
 
@@ -269,6 +349,24 @@ export function AiAccessPage() {
         </Card>
       ) : null}
 
+      {connection.data?.oauth_enabled ? (
+        <Card title={t("Claude.ai و ChatGPT (بدون رمز)", "Claude.ai and ChatGPT (no token)")}>
+          <CopyBlock label={t("عنوان الموصّل", "Connector URL")} value={connection.data.connector_url || connection.data.mcp_url} />
+          <ol className="ma-help" style={{ margin: "var(--space-3) 0 0", paddingInlineStart: "1.2em", display: "grid", gap: 6 }}>
+            <li>{t("Claude: الإعدادات ← الموصّلات ← إضافة موصّل مخصص، والصق العنوان.", "Claude: Settings → Connectors → Add custom connector, paste the URL.")}</li>
+            <li>{t("ChatGPT: الإعدادات ← التطبيقات والموصّلات ← إنشاء (وضع المطوّر)، والصق العنوان واختر OAuth.", "ChatGPT: Settings → Apps & Connectors → Create (developer mode), paste the URL, choose OAuth.")}</li>
+            <li>{t("تفتح صفحة موافقة هنا: اختر الصلاحيات، أو «وصول كامل» و«بلا انتهاء» إن كنت تملكهما.", "A consent page opens here: pick the scopes, or “Full access” and “Never expires” if you hold them.")}</li>
+          </ol>
+        </Card>
+      ) : null}
+
+      {grants.data ? (
+        <Card title={t("التطبيقات المرتبطة", "Connected apps")} flush>
+          <DataTable columns={grantColumns} rows={grants.data} empty={t("لا تطبيقات مرتبطة بعد.", "No connected apps yet.")} />
+        </Card>
+      ) : null}
+      {grants.error ? <ErrorAlert error={grants.error} /> : null}
+
       <Card title={t("قواعد الأمان", "Safety rules")}>
         <ul className="ma-help" style={{ margin: 0, paddingInlineStart: "1.2em", display: "grid", gap: 6 }}>
           <li>{t("القدرات (publish / destructive / finance) ليست صلاحيات IAM: تُمنح للرمز فقط وتُفعّل بالسماح في الخادم.", "Capabilities (publish / destructive / finance) are not IAM scopes: they are granted to the token only and enabled by the server allowlist.")}</li>
@@ -297,7 +395,7 @@ export function AiAccessPage() {
             <Button
               kind="primary"
               label={create.isPending ? t("جارٍ الإنشاء…", "Creating…") : t("إنشاء", "Create")}
-              disabled={create.isPending || !name.trim() || !pickedScopes.some((scope) => offeredScopes.includes(scope))}
+              disabled={create.isPending || !name.trim() || (!fullAccess && !pickedScopes.some((scope) => offeredScopes.includes(scope)))}
               onClick={() => create.mutate()}
             />
           </>
@@ -311,7 +409,27 @@ export function AiAccessPage() {
           hint={t("أين سيُستخدم، مثل: Claude Code · حاسوبي", "Where it will be used, e.g. Claude Code · laptop")}
         />
 
-        <fieldset className="ma-field" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
+        {canFull ? (
+          <label className="ma-check" style={{ gap: 6 }}>
+            <input type="checkbox" checked={fullAccess} onChange={(event) => setFullAccess(event.target.checked)} />
+            <span>
+              <strong>{t("وصول كامل", "Full access")}</strong>
+              <span className="ma-cell-sub">
+                {t(
+                  "كل صلاحياتك الحالية وكل القدرات (نشر، حذف ناعم، مالية). تبقى العمليات الحساسة بخطوتي تجربة ثم تأكيد.",
+                  "All your current permissions and every capability (publish, soft-delete, finance). Sensitive actions still need a dry run, then a confirmation.",
+                )}
+              </span>
+            </span>
+          </label>
+        ) : null}
+        {fullAccess ? (
+          <Alert kind="warning" title={t("رمز بصلاحيات كاملة", "A full-access token")}>
+            {t("يعمل بكل ما تستطيع فعله. احفظه كما تحفظ كلمة مرورك، وأبطله فور عدم الحاجة.", "It can do everything you can. Guard it like your password and revoke it when no longer needed.")}
+          </Alert>
+        ) : null}
+
+        <fieldset className="ma-field" style={{ border: 0, padding: 0, margin: 0, gap: 6 }} hidden={fullAccess}>
           <legend className="ma-label">{t("الصلاحيات", "Scopes")}</legend>
           {scopeGroups.map((group) => (
             <div key={group.area} style={{ display: "grid", gap: 4 }}>
@@ -331,7 +449,7 @@ export function AiAccessPage() {
           ))}
         </fieldset>
 
-        {capabilities.length ? (
+        {capabilities.length && !fullAccess ? (
           <fieldset className="ma-field" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
             <legend className="ma-label">{t("القدرات الإضافية", "Extra capabilities")}</legend>
             {capabilities.map((capability) => (
@@ -348,7 +466,7 @@ export function AiAccessPage() {
           </fieldset>
         ) : null}
 
-        {groups.length ? (
+        {groups.length && !fullAccess ? (
           <fieldset className="ma-field" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
             <legend className="ma-label">{t("المجالات (فارغ = كل ما تسمح به الصلاحيات)", "Areas (empty = all your scopes allow)")}</legend>
             <div className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -372,7 +490,13 @@ export function AiAccessPage() {
           label={t("المدة", "Expires after")}
           value={days}
           onChange={setDays}
-          options={[["7", t("7 أيام", "7 days")], ["30", t("30 يومًا", "30 days")], ["60", t("60 يومًا", "60 days")], ["90", t("90 يومًا", "90 days")]]}
+          options={[
+            ["7", t("7 أيام", "7 days")],
+            ["30", t("30 يومًا", "30 days")],
+            ["60", t("60 يومًا", "60 days")],
+            ["90", t("90 يومًا", "90 days")],
+            ...(canNever ? [["never", t("بلا انتهاء", "Never expires")] as [string, string]] : []),
+          ]}
         />
         {create.error ? <ErrorAlert error={create.error} /> : null}
       </Modal>
@@ -398,6 +522,18 @@ export function AiAccessPage() {
         onConfirm={() => revoking && revoke.mutate(revoking)}
       />
       {revoke.error ? <ErrorAlert error={revoke.error} /> : null}
+
+      <ConfirmModal
+        open={!!disconnecting}
+        onOpenChange={(value) => (value ? null : setDisconnecting(null))}
+        title={t("فصل التطبيق", "Disconnect app")}
+        message={t(`سيتوقف «${disconnecting?.client_name ?? ""}» عن العمل فورًا.`, `“${disconnecting?.client_name ?? ""}” stops working immediately.`)}
+        confirmLabel={t("فصل", "Disconnect")}
+        tone="danger"
+        loading={disconnect.isPending}
+        onConfirm={() => disconnecting && disconnect.mutate(disconnecting)}
+      />
+      {disconnect.error ? <ErrorAlert error={disconnect.error} /> : null}
     </>
   );
 }

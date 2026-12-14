@@ -27,8 +27,10 @@ export * from "@/lib/api/sales/refund-cases";
 // Customers
 export * from "@/lib/api/customers/customers";
 export * from "@/lib/api/customers/customer-admin";
+export * from "@/lib/api/customers/access-import";
 export * from "@/lib/api/entitlements/admin";
 export * from "@/lib/api/customers/tickets";
+export * from "@/lib/api/customers/diagnosis";
 
 // Learning
 export * from "@/lib/api/learning/catalog";
@@ -68,6 +70,8 @@ export * from "@/lib/api/marketing/announcements";
 // Analytics & reporting
 export * from "@/lib/api/analytics/reports";
 export * from "@/lib/api/analytics/behavior";
+export * from "@/lib/api/analytics/report-library";
+export * from "@/lib/api/analytics/resource-reports";
 
 // Search
 export * from "@/lib/api/search/search";
@@ -78,6 +82,7 @@ export * from "@/lib/api/settings/integrations";
 export * from "@/lib/api/settings/retention";
 export * from "@/lib/api/settings/search-index";
 export * from "@/lib/api/settings/ai-access";
+export * from "@/lib/api/settings/webhooks";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";

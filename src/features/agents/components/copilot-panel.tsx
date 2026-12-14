@@ -17,13 +17,20 @@ import { toast } from "@/components/ui/toast";
 import {
   agentKeys,
   agentQueries,
+  activeAgentTurns,
+  agentTurn,
   archiveAgentThread,
+  cancelAgentTurn,
+  followAgentTurn,
   streamAgentTurn,
+  type AgentEvent,
   type AgentQuestion,
+  type AgentTurn,
   type AgentSpecialist,
   type MentionPart,
 } from "@/lib/api/agents/agents";
 import { ApiError } from "@/lib/api/client";
+import { runDurableTurn, savedTurn, saveTurn, type TurnFrame } from "@/lib/api/agents/turn-stream";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
@@ -83,6 +90,10 @@ export function CopilotPanel() {
   const [scope, setScope] = useState<"agent" | "all">("agent");
   const [expanded, setExpanded] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  // The running turn's server id (Stop cancels it there) and whether the admin pressed Stop.
+  const runRef = useRef<string | null>(null);
+  const stopRef = useRef(false);
+  const restoredRef = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const menuRef = useRef<MentionMenuHandle | null>(null);
   const mentions = useCopilot((state) => state.mentions);
@@ -146,8 +157,6 @@ export function CopilotPanel() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  if (!open) return null;
-
   const send = async (text: string, extra: CopilotMention[] = []) => {
     const message = text.trim();
     const attached = useCopilot.getState().attachments;
@@ -174,42 +183,84 @@ export function CopilotPanel() {
     setAttachOpen(false);
     useCopilot.getState().setAttachments(() => []);
     const markers = [...mentioned.map(mentionMarker), markersFor(ready)].filter(Boolean).join("\n");
-    const agentId = start(markers ? `${message}\n\n${markers}` : message);
+    const shown = markers ? `${message}\n\n${markers}` : message;
+    const agentId = start(shown);
+    const input = {
+      message,
+      thread_id: useCopilot.getState().threadId,
+      specialist,
+      route: location.pathname,
+      entity_ref: pageRef(location.pathname),
+      locale: lang,
+      attachments: ready.map((item) => item.sourceId as string),
+      mentions: mentioned.map(({ kind, ref, title, path, page }) => ({
+        kind,
+        ref,
+        title,
+        ...(path ? { path } : {}),
+        page: Boolean(page),
+      })),
+      effort: useCopilot.getState().efforts[useCopilot.getState().specialist ?? ""] ?? "auto",
+    };
+    await drive(agentId, {
+      start: (onFrame, signal) => streamAgentTurn(input, onFrame, signal),
+      message: shown,
+    });
+  };
+
+  /**
+   * Run or attach to a durable turn and stream it into `agentId`'s reply. The turn lives on the server: a
+   * dropped connection reconnects, and a closed panel or browser finds it again from its saved run id.
+   */
+  const drive = async (
+    agentId: string,
+    how: {
+      start?: (onFrame: (frame: TurnFrame<AgentEvent>) => void, signal: AbortSignal) => Promise<void>;
+      runId?: string;
+      message: string;
+    },
+  ) => {
     const controller = new AbortController();
+    abortRef.current?.abort();
     abortRef.current = controller;
+    stopRef.current = false;
+    runRef.current = how.runId ?? null;
     let changed = false;
     try {
-      await streamAgentTurn(
-        {
-          message,
-          thread_id: useCopilot.getState().threadId,
-          specialist,
-          route: location.pathname,
-          entity_ref: pageRef(location.pathname),
-          locale: lang,
-          attachments: ready.map((item) => item.sourceId as string),
-          mentions: mentioned.map(({ kind, ref, title, path, page }) => ({
-            kind,
-            ref,
-            title,
-            ...(path ? { path } : {}),
-            page: Boolean(page),
-          })),
-          effort: useCopilot.getState().efforts[useCopilot.getState().specialist ?? ""] ?? "auto",
+      const outcome = await runDurableTurn<AgentEvent>({
+        start: how.start,
+        runId: how.runId,
+        follow: followAgentTurn,
+        signal: controller.signal,
+        onRunId: (runId) => {
+          runRef.current = runId;
+          saveTurn(ACTIVE_TURN_KEY, {
+            runId,
+            threadId: useCopilot.getState().threadId,
+            specialist: useCopilot.getState().specialist,
+            message: how.message,
+            at: Date.now(),
+          });
         },
-        (event) => {
+        onEvent: (event) => {
           if (event.type === "tool_result" && event.changed) changed = true;
+          if (event.type === "run_started" && runRef.current) {
+            const saved = savedTurn(ACTIVE_TURN_KEY);
+            if (saved?.runId === runRef.current) saveTurn(ACTIVE_TURN_KEY, { ...saved, threadId: event.thread_id });
+          }
+          if (event.type === "final" || event.type === "error") saveTurn(ACTIVE_TURN_KEY, null);
           apply(agentId, event);
         },
-        controller.signal,
-      );
-      if (useCopilot.getState().busy) fail(agentId, "interrupted");
+      });
+      if (!outcome.ended && useCopilot.getState().busy && !controller.signal.aborted) fail(agentId, "interrupted");
     } catch (error) {
-      if (controller.signal.aborted) fail(agentId, "stopped");
-      else if (error instanceof ApiError && error.status === 429) fail(agentId, "rate_limited");
+      if (controller.signal.aborted) {
+        if (stopRef.current) fail(agentId, "stopped");
+      } else if (error instanceof ApiError && error.status === 429) fail(agentId, "rate_limited");
       else fail(agentId, "failed");
     } finally {
-      abortRef.current = null;
+      if (abortRef.current === controller) abortRef.current = null;
+      runRef.current = null;
       void queryClient.invalidateQueries({ queryKey: agentKeys.threads() });
       void queryClient.invalidateQueries({ queryKey: agentKeys.actions() });
       if (changed) {
@@ -231,6 +282,30 @@ export function CopilotPanel() {
     }
   };
 
+  /** Show a turn that is still running on the server (its conversation, the message, the reply so far). */
+  const attach = async (turn: AgentTurn) => {
+    if (turn.thread_id) {
+      try {
+        loadThread(await queryClient.fetchQuery(agentQueries.thread(turn.thread_id)));
+      } catch {
+        newThread();
+      }
+    } else {
+      newThread();
+    }
+    setView("chat");
+    const agentId = start(turn.message);
+    await drive(agentId, { runId: turn.run_id, message: turn.message });
+  };
+
+  /** Stop: cancel the turn on the server (it ends with a `stopped` error); before it has an id, drop the request. */
+  const stop = () => {
+    stopRef.current = true;
+    const runId = runRef.current;
+    if (runId) void cancelAgentTurn(runId).catch(() => abortRef.current?.abort());
+    else abortRef.current?.abort();
+  };
+
   // A page prepared a message (the Studio's "write with AI"): fill it in, and send it when asked.
   const onCompose = (text: string, now: boolean) => {
     setView("chat");
@@ -244,8 +319,35 @@ export function CopilotPanel() {
       setView("chat");
     } catch {
       toast.error(t("تعذر فتح المحادثة", "Could not open the conversation"));
+      return;
+    }
+    // A reply still being written in this conversation (sent from another tab, or before a reload): follow it.
+    const [running] = await activeAgentTurns(id).catch(() => [] as AgentTurn[]);
+    if (running && !useCopilot.getState().busy && useCopilot.getState().threadId === id) {
+      const agentId = start(running.message);
+      await drive(agentId, { runId: running.run_id, message: running.message });
     }
   };
+
+  // Opening the panel after a reload, or in a browser that was closed while the agent worked: attach to the
+  // turn this browser sent (it kept running on the server), or show its conversation if it already finished.
+  useEffect(() => {
+    if (!open || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = savedTurn(ACTIVE_TURN_KEY);
+    if (!saved || useCopilot.getState().busy) return;
+    void (async () => {
+      const turn = await agentTurn(saved.runId).catch(() => null);
+      if (turn && (turn.status === "queued" || turn.status === "running")) {
+        await attach(turn);
+        return;
+      }
+      saveTurn(ACTIVE_TURN_KEY, null);
+      if (turn?.thread_id && useCopilot.getState().items.length === 0) await openThread(turn.thread_id);
+    })();
+    // Runs when the panel opens; attach/openThread read the store directly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const archive = async (id: string) => {
     await archiveAgentThread(id).catch(() => undefined);
@@ -309,6 +411,8 @@ export function CopilotPanel() {
     ? current.description
     : t("يختار المتخصص المناسب حسب الصفحة وطلبك.", "Picks the right specialist from the page and your request.");
 
+  if (!open) return null;
+
   return (
     <aside
       className={cn("ma-agent", expanded && "is-expanded")}
@@ -333,7 +437,9 @@ export function CopilotPanel() {
           icon="plus"
           label={t("محادثة جديدة", "New conversation")}
           onClick={() => {
+            // The running turn goes on and lands in its own conversation; this panel just lets go of it.
             abortRef.current?.abort();
+            saveTurn(ACTIVE_TURN_KEY, null);
             newThread();
             setView("chat");
           }}
@@ -393,7 +499,7 @@ export function CopilotPanel() {
         value={draft}
         onChange={setDraft}
         onSend={(text) => void send(text)}
-        onStop={() => abortRef.current?.abort()}
+        onStop={stop}
         responding={busy}
         ghost={ghost}
         onPick={(index) => {
@@ -706,6 +812,9 @@ function History({
   );
 }
 
+/** This browser's running copilot turn (found again after a reload or a closed browser). */
+const ACTIVE_TURN_KEY = "mastery.copilot.active-turn";
+
 const ERRORS: Record<string, [string, string]> = {
   unavailable: ["لا يوجد نموذج متاح الآن. حاول لاحقًا.", "No model is available right now. Try again later."],
   rate_limited: ["طلبات كثيرة. انتظر دقيقة ثم حاول.", "Too many requests. Wait a minute and try again."],
@@ -713,6 +822,7 @@ const ERRORS: Record<string, [string, string]> = {
   interrupted: ["انقطع الاتصال قبل اكتمال الرد.", "The connection dropped before the answer finished."],
   no_answer: ["لم يصل الوكيل إلى إجابة. أعد صياغة الطلب.", "The agent did not reach an answer. Try rephrasing."],
   not_found: ["المحادثة غير موجودة.", "Conversation not found."],
+  forbidden: ["لم تعد لديك صلاحية استخدام الوكلاء.", "You no longer have access to the agents."],
 };
 
 /** One agent reply: who answered (in its colour), the tools it used, its answer and any proposals. */
@@ -738,7 +848,12 @@ export function AgentReply({
   const error = item.error ? ERRORS[item.error] ?? ["تعذر إكمال الطلب.", "The request could not be completed."] : null;
   const path = item.handoffs.length ? [item.handoffs[0].from, ...item.handoffs.map((handoff) => handoff.to)] : [item.specialist];
   return (
-    <div className="group/reply flex flex-col gap-2" style={agentStyle(item.specialist || "concierge")}>
+    <div
+      className="group/reply flex flex-col gap-2"
+      style={agentStyle(item.specialist || "concierge")}
+      data-testid="agent-reply"
+      data-status={item.status}
+    >
       <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-fg-muted">
         <span className="grid size-6 place-items-center rounded-full ma-bot-disc ring-1 ring-[var(--agent)]">
           <AgentBot mood={running ? "thinking" : "idle"} className="size-5" />

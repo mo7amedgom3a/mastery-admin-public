@@ -344,12 +344,12 @@ export function getLegacySync(product_ref: string): Promise<LegacySyncStatus> {
   return apiGet("admin/catalog/products/{product_ref}/legacy-sync", { path: { product_ref } });
 }
 
-/** `POST /admin/catalog/products/{ref}/legacy-sync` — push now, even when unchanged. Audited. */
+/** `POST /admin/catalog/products/{ref}/legacy-sync` — push this one product to the LMS, even when unchanged. Audited. */
 export function pushLegacySync(product_ref: string): Promise<{ outcome: string }> {
   return apiPost("admin/catalog/products/{product_ref}/legacy-sync", { path: { product_ref } });
 }
 
-/** `POST /admin/catalog/legacy-sync/sweep` — run the two-way sync without waiting for its schedule. */
+/** `POST /admin/catalog/legacy-sync/sweep` — pull LMS changes now (drafts, deactivations); pushes nothing to the LMS. */
 export function runLegacySweep(): Promise<{ workflow_id: string }> {
   return apiPost("admin/catalog/legacy-sync/sweep");
 }

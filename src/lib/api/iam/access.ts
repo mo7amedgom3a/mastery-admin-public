@@ -142,6 +142,9 @@ export type AdminAttachment = {
   policy_name?: string | null;
   is_template: boolean;
   created_at?: string | null;
+  /** When this access ends (UTC); null = permanent. */
+  expires_at?: string | null;
+  expired?: boolean;
 };
 
 export type AdminGroupMemberRequest = { admin_user_id: string };
@@ -176,6 +179,8 @@ export type IamUserPage = {
 export type AdminAttachmentCreateRequest = {
   policy_id: string;
   resource_scope?: ResourceScope;
+  /** End the access at this time (ISO, UTC); null/absent = never expires. */
+  expires_at?: string | null;
 };
 
 export type IamAdminUser = {

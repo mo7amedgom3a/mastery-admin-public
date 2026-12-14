@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<LegacySyncStatus["sync_status"], { ar: string; en: st
   not_synced: { ar: "لم يُزامن", en: "Not synced", chip: "cd-chip--off" },
 };
 
-/** Where this course stands against the LMS tables. */
+/** Where this course stands against the LMS tables; B2C changes reach the LMS only from this button. */
 export function LegacySyncCard({ productRef }: { productRef: string }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -24,8 +24,8 @@ export function LegacySyncCard({ productRef }: { productRef: string }) {
     mutationFn: () => pushLegacySync(productRef),
     onSuccess: async ({ outcome }) => {
       await queryClient.invalidateQueries({ queryKey });
-      if (outcome === "failed") toast.error(t("تعذّرت المزامنة مع LMS", "Couldn't sync with the LMS"));
-      else toast.success(t("تمت المزامنة مع LMS", "Synced with the LMS"));
+      if (outcome === "failed") toast.error(t("تعذّر إرسال المنتج إلى LMS", "Couldn't push the product to the LMS"));
+      else toast.success(t("أُرسل المنتج إلى LMS", "Product pushed to the LMS"));
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : t("تعذّرت المزامنة", "Couldn't sync")),
   });
@@ -53,7 +53,19 @@ export function LegacySyncCard({ productRef }: { productRef: string }) {
             {t("لا توجد فيديوهات مرتبطة ببنك ملفات LMS: قد لا تعمل الدروس هناك.", "No lesson is tied to an LMS file bank video: lessons may not play there.")}
           </p>
         ) : null}
-        <Button sm label={t("مزامنة الآن", "Sync now")} disabled={push.isPending} onClick={() => push.mutate()} />
+        <p className="cd-muted" data-testid="legacy-sync-manual-hint">
+          {t(
+            "تعديلات المتجر لا تُرسل إلى LMS تلقائيًا. أرسل هذا المنتج وحده عند الحاجة.",
+            "Storefront edits don't reach the LMS automatically. Push this product on its own when needed.",
+          )}
+        </p>
+        <Button
+          sm
+          label={push.isPending ? t("جارٍ الإرسال…", "Pushing…") : t("إرسال إلى LMS", "Push to LMS")}
+          disabled={push.isPending}
+          onClick={() => push.mutate()}
+          data-testid="legacy-sync-push"
+        />
       </div>
     </div>
   );

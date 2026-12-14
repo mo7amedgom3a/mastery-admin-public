@@ -10,14 +10,19 @@ import { Suggestions } from "@/components/ai/suggestions";
 import { IconButton } from "@/components/ui/kit";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import type { AgentThreadDetail } from "@/lib/api/agents/agents";
+import type { AgentEvent, AgentThreadDetail, AgentTurn } from "@/lib/api/agents/agents";
 import {
+  activeExecutiveTurns,
   archiveExecutiveThread,
+  cancelExecutiveTurn,
   executiveKeys,
   executiveQueries,
+  executiveTurn,
+  followExecutiveTurn,
   streamExecutiveTurn,
   type OrgChart,
 } from "@/lib/api/agents/executive";
+import { runDurableTurn, savedTurn, saveTurn, type TurnFrame } from "@/lib/api/agents/turn-stream";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { useLang, useT } from "@/lib/i18n";
@@ -25,6 +30,9 @@ import { agentStyle } from "@/features/agents/agent-theme";
 import { AgentReply } from "@/features/agents/components/copilot-panel";
 import { toTurns } from "@/features/agents/store";
 import { useExecutiveChat } from "../store";
+
+/** This browser's running CEO turn (found again after a reload or a closed browser). */
+const CEO_TURN_KEY = "mastery.executive.active-turn";
 
 const STARTERS: [string, string][] = [
   ["كيف أداء الشركة هذا الشهر؟", "How is the company doing this month?"],
@@ -78,6 +86,9 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
   const [sidebar, setSidebar] = useState(false);
   const [now] = useState(() => Date.now());
   const abortRef = useRef<AbortController | null>(null);
+  // The running turn's server id (Stop cancels it there) and whether the admin pressed Stop.
+  const runRef = useRef<string | null>(null);
+  const stopRef = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const titles = new Map<string, string>([
@@ -103,7 +114,35 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
       setSidebar(false);
     } catch {
       toast.error(t("تعذر فتح المحادثة.", "Could not open the conversation."));
+      return;
     }
+    // The CEO may still be answering in this conversation (another tab, or before a reload): follow it.
+    const [running] = await activeExecutiveTurns(id).catch(() => [] as AgentTurn[]);
+    if (running && !useExecutiveChat.getState().busy && useExecutiveChat.getState().threadId === id) {
+      await drive(start(running.message), { runId: running.run_id, message: running.message });
+    }
+  }
+
+  /** Show a CEO turn still running on the server: its conversation, the message, the reply so far. */
+  async function attach(turn: AgentTurn) {
+    if (turn.thread_id) {
+      try {
+        load((await queryClient.fetchQuery(executiveQueries.thread(turn.thread_id))) as unknown as AgentThreadDetail);
+      } catch {
+        reset();
+      }
+    } else {
+      reset();
+    }
+    await drive(start(turn.message), { runId: turn.run_id, message: turn.message });
+  }
+
+  /** Stop: cancel the turn on the server; before it has an id, drop the request. */
+  function stop() {
+    stopRef.current = true;
+    const runId = runRef.current;
+    if (runId) void cancelExecutiveTurn(runId).catch(() => abortRef.current?.abort());
+    else abortRef.current?.abort();
   }
 
   async function archive(id: string) {
@@ -121,28 +160,75 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
     if (!message || busy) return;
     setDraft("");
     setGhost(null);
-    const agentId = start(message);
+    await drive(start(message), {
+      start: (onFrame, signal) =>
+        streamExecutiveTurn({ message, thread_id: useExecutiveChat.getState().threadId, locale: lang }, onFrame, signal),
+      message,
+    });
+  }
+
+  /** Run or attach to a durable CEO turn (it lives on the server: reconnects, survives a closed browser). */
+  async function drive(
+    agentId: string,
+    how: {
+      start?: (onFrame: (frame: TurnFrame<AgentEvent>) => void, signal: AbortSignal) => Promise<void>;
+      runId?: string;
+      message: string;
+    },
+  ) {
     const controller = new AbortController();
+    abortRef.current?.abort();
     abortRef.current = controller;
+    stopRef.current = false;
+    runRef.current = how.runId ?? null;
     try {
-      await streamExecutiveTurn(
-        { message, thread_id: useExecutiveChat.getState().threadId, locale: lang },
-        (event) => apply(agentId, event),
-        controller.signal,
-      );
-      if (useExecutiveChat.getState().busy) fail(agentId, "interrupted");
+      const outcome = await runDurableTurn<AgentEvent>({
+        start: how.start,
+        runId: how.runId,
+        follow: followExecutiveTurn,
+        signal: controller.signal,
+        onRunId: (runId) => {
+          runRef.current = runId;
+          saveTurn(CEO_TURN_KEY, { runId, threadId: useExecutiveChat.getState().threadId, message: how.message, at: Date.now() });
+        },
+        onEvent: (event) => {
+          if (event.type === "final" || event.type === "error") saveTurn(CEO_TURN_KEY, null);
+          apply(agentId, event);
+        },
+      });
+      if (!outcome.ended && useExecutiveChat.getState().busy && !controller.signal.aborted) fail(agentId, "interrupted");
     } catch (error) {
-      if (controller.signal.aborted) fail(agentId, "stopped");
-      else if (error instanceof ApiError && error.status === 429) fail(agentId, "rate_limited");
+      if (controller.signal.aborted) {
+        if (stopRef.current) fail(agentId, "stopped");
+      } else if (error instanceof ApiError && error.status === 429) fail(agentId, "rate_limited");
       else fail(agentId, "failed");
     } finally {
-      abortRef.current = null;
+      if (abortRef.current === controller) abortRef.current = null;
+      runRef.current = null;
       // A turn may have drafted a strategy and asked for approval.
       void queryClient.invalidateQueries({ queryKey: executiveKeys.threads() });
       void queryClient.invalidateQueries({ queryKey: executiveKeys.strategies() });
       void queryClient.invalidateQueries({ queryKey: executiveKeys.messages() });
     }
   }
+
+  // Coming back to the room (a reload, a browser closed while the CEO worked): attach to the turn this
+  // browser sent, or open its conversation if it finished meanwhile.
+  useEffect(() => {
+    const saved = savedTurn(CEO_TURN_KEY);
+    if (!saved || useExecutiveChat.getState().busy) return;
+    void (async () => {
+      const turn = await executiveTurn(saved.runId).catch(() => null);
+      if (turn && (turn.status === "queued" || turn.status === "running")) {
+        await attach(turn);
+        return;
+      }
+      saveTurn(CEO_TURN_KEY, null);
+      if (turn?.thread_id && useExecutiveChat.getState().items.length === 0) await openThread(turn.thread_id);
+    })();
+    // Once, when the room opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const starters = STARTERS.map(([ar, en]) => t(ar, en));
   const followUps = FOLLOW_UPS.map(([ar, en]) => t(ar, en));
@@ -299,7 +385,7 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
           value={draft}
           onChange={setDraft}
           onSend={(text) => void send(text)}
-          onStop={() => abortRef.current?.abort()}
+          onStop={stop}
           responding={busy}
           ghost={ghost}
           onPick={(index) => {

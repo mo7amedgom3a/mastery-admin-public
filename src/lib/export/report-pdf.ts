@@ -33,7 +33,7 @@ async function captureFigure(el: HTMLElement): Promise<PrintFigure> {
  * `*-content` wrapper, the table is the same `headers` + `rows` the CSV/Excel export uses. The period is taken
  * from the `YYYY-MM-DD-to-YYYY-MM-DD` suffix of the file name when present.
  */
-export async function exportReportPdf(filename: string, headers: string[], rows: Cell[][]): Promise<void> {
+export async function exportReportPdf(filename: string, headers: string[], rows: Cell[][]): Promise<Blob> {
   const lang = useLangStore.getState().lang;
   const t = (ar: string, en: string) => translate(lang, ar, en);
   const root = document.querySelector<HTMLElement>('main [id$="-content"]');
@@ -53,7 +53,7 @@ export async function exportReportPdf(filename: string, headers: string[], rows:
   });
 
   const generatedAt = `${t("تاريخ التصدير", "Generated")}: ${new Intl.DateTimeFormat(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`;
-  await renderReportToPdf(
+  return renderReportToPdf(
     createElement(PrintReport<Cell[]>, {
       lang,
       title: document.querySelector("main h1")?.textContent?.trim() || filename,

@@ -113,11 +113,11 @@ export default function CatalogPage({ defaultType }: { defaultType?: string } = 
   const sweep = useMutation({
     mutationFn: runLegacySweep,
     onSuccess: () => {
-      toast.success(t("بدأت المزامنة مع LMS", "LMS sync started"));
-      // The sweep runs in the background; new drafts show once it has finished.
+      toast.success(t("بدأ جلب التحديثات من LMS", "Pulling updates from the LMS"));
+      // LMS → B2C only: new LMS items show as drafts once the background sweep finishes.
       window.setTimeout(() => void legacyQueryClient.invalidateQueries({ queryKey: productKeys.all }), 8000);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t("تعذّرت المزامنة", "Couldn't sync")),
+    onError: (error) => toast.error(error instanceof Error ? error.message : t("تعذّر جلب التحديثات من LMS", "Couldn't pull LMS updates")),
   });
 
   const createLabel = (() => {
@@ -145,7 +145,7 @@ export default function CatalogPage({ defaultType }: { defaultType?: string } = 
         actions={
           <>
             <Button
-              label={t("مزامنة مع LMS", "Sync with LMS")}
+              label={t("جلب التحديثات من LMS", "Pull updates from LMS")}
               disabled={sweep.isPending}
               onClick={() => sweep.mutate()}
               data-testid="legacy-sweep"

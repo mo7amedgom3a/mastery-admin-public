@@ -115,6 +115,146 @@
         }
       }
     },
+    "/api/v1/me/access-extensions": {
+      "get": {
+        "tags": [
+          "Access Extensions"
+        ],
+        "summary": "Extendable Entitlements",
+        "description": "The customer's time-limited programs with their extension price, to extend several at once.",
+        "operationId": "extendable_entitlements_api_v1_me_access_extensions_get",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExtendableEntitlementResponse"
+                  },
+                  "title": "Response Extendable Entitlements Api V1 Me Access Extensions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/access-extensions/checkout/bulk": {
+      "post": {
+        "tags": [
+          "Access Extensions"
+        ],
+        "summary": "Bulk Access Extension Checkout",
+        "description": "One payment that extends several programs (each by its own extension offer).",
+        "operationId": "bulk_access_extension_checkout_api_v1_access_extensions_checkout_bulk_post",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAccessExtensionCheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/access-extensions/checkout": {
       "post": {
         "tags": [
@@ -223,6 +363,129 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Request an admin password reset link",
+        "description": "Emails a single-use reset link (valid `ADMIN_PASSWORD_RESET_MINUTES`) to an active admin. Always returns 202 so it never reveals whether an email has an admin account; at most 3 links per hour.",
+        "operationId": "admin_forgot_password_api_v1_admin_auth_password_forgot_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Admin Forgot Password Api V1 Admin Auth Password Forgot Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/password/link": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Check a set-password link",
+        "description": "What the set-password page shows (whose link, invite or reset). 404 when invalid, used or expired.",
+        "operationId": "admin_password_link_api_v1_admin_auth_password_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPasswordLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPasswordLinkInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/password/set": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Choose a password with a set-password link",
+        "description": "Uses an invite or reset link: checks the password policy, sets the password, retires every open link of the admin and ends their sessions. The admin then signs in normally. Audited.",
+        "operationId": "admin_set_password_api_v1_admin_auth_password_set_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1496,6 +1759,63 @@
         }
       }
     },
+    "/api/v1/admin/iam/scopes/usage": {
+      "get": {
+        "tags": [
+          "Admin IAM"
+        ],
+        "summary": "Who holds each action",
+        "description": "For every action in the catalog: the policies that grant it (directly, through an all-edits umbrella scope, or through `*`) and the admins whose effective scopes include it. A team lead sees only the policies and admins visible to them.",
+        "operationId": "scope_usage_api_v1_admin_iam_scopes_usage_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminScopeUsageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/iam/directory": {
       "get": {
         "tags": [
@@ -1800,6 +2120,75 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/iam/users/{admin_user_id}/invite": {
+      "post": {
+        "tags": [
+          "Admin IAM"
+        ],
+        "summary": "Send the welcome email (with a generated password)",
+        "description": "Super admins only. Sets a new generated password and emails it with the staff welcome message: the pages and actions the admin's access opens. The previous password stops working and the admin's sessions end. Refused (409) while email sending is off, so a password is never set without being delivered. Audited as `admin.iam.invite_sent`.",
+        "operationId": "send_admin_invite_api_v1_admin_iam_users__admin_user_id__invite_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Admin user id.",
+              "title": "Admin User Id"
+            },
+            "description": "Admin user id."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminInviteResponse"
                 }
               }
             }
@@ -7533,7 +7922,7 @@
           "Admin AI agents"
         ],
         "summary": "Run Turn",
-        "description": "Send one message to the agents (SSE). Events: run_started, thought, tool_call, tool_result,\nproposal, handoff, step, then final (answer + proposals) or error.",
+        "description": "Send one message to the agents (SSE). Events: accepted (the turn's `run_id`), run_started, thought,\ntool_call, tool_result, proposal, handoff, step, then final (answer + proposals) or error.\n\nThe turn is durable: it runs on the worker and keeps running when this stream closes (a closed\nbrowser, a lost connection). Follow it again with `GET /turns/{run_id}/events`; every frame carries\nan SSE `id` to resume after.",
         "operationId": "admin_agents_turn_stream",
         "security": [
           {
@@ -7576,6 +7965,321 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/agents/turns/active": {
+      "get": {
+        "tags": [
+          "Admin AI agents"
+        ],
+        "summary": "List Active Turns",
+        "description": "Your copilot turns still running (newest first): the panel attaches to them after a reload or when\nthe browser was closed.",
+        "operationId": "admin_agents_turns_active",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the turn running in this conversation",
+              "title": "Thread Id"
+            },
+            "description": "Only the turn running in this conversation"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentTurnOut"
+                  },
+                  "title": "Response Admin Agents Turns Active"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/agents/turns/{run_id}": {
+      "get": {
+        "tags": [
+          "Admin AI agents"
+        ],
+        "summary": "Get Turn",
+        "description": "One turn's status (and its final result once done).",
+        "operationId": "admin_agents_turn",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/agents/turns/{run_id}/events": {
+      "get": {
+        "tags": [
+          "Admin AI agents"
+        ],
+        "summary": "Follow Turn Events",
+        "description": "Follow a turn (SSE, the same events as `POST /turns`), from its start or after an event id.",
+        "operationId": "admin_agents_turn_events",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Resume after this event id (SSE `id`); omit to replay the turn",
+              "title": "After"
+            },
+            "description": "Resume after this event id (SSE `id`); omit to replay the turn"
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/agents/turns/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "Admin AI agents"
+        ],
+        "summary": "Stop Turn",
+        "description": "Stop a running turn (the Stop button). It ends with an `error` event, code `stopped`, within seconds;\nwhat it already did stays (proposals still wait for approval).",
+        "operationId": "admin_agents_turn_cancel",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnOut"
+                }
               }
             }
           },
@@ -11255,7 +11959,7 @@
           "Admin executive room"
         ],
         "summary": "Run Turn",
-        "description": "Send one message to the CEO agent (SSE, same events as the copilot: run_started, thought,\ntool_call, tool_result, step, then final or error).",
+        "description": "Send one message to the CEO agent (SSE, same events as the copilot: accepted, run_started, thought,\ntool_call, tool_result, step, then final or error). Durable like the copilot's turns: it keeps running\nwhen the stream closes; follow it again with `GET /turns/{run_id}/events`.",
         "operationId": "admin_executive_turn_stream",
         "security": [
           {
@@ -11298,6 +12002,316 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/executive/turns/active": {
+      "get": {
+        "tags": [
+          "Admin executive room"
+        ],
+        "summary": "List Active Turns",
+        "description": "Your CEO turns still running (newest first).",
+        "operationId": "admin_executive_turns_active",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentTurnOut"
+                  },
+                  "title": "Response Admin Executive Turns Active"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/executive/turns/{run_id}": {
+      "get": {
+        "tags": [
+          "Admin executive room"
+        ],
+        "summary": "Get Turn",
+        "operationId": "admin_executive_turn",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/executive/turns/{run_id}/events": {
+      "get": {
+        "tags": [
+          "Admin executive room"
+        ],
+        "summary": "Follow Turn Events",
+        "description": "Follow a CEO turn (SSE), from its start or after an event id.",
+        "operationId": "admin_executive_turn_events",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/executive/turns/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "Admin executive room"
+        ],
+        "summary": "Stop Turn",
+        "description": "Stop a running CEO turn.",
+        "operationId": "admin_executive_turn_cancel",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnOut"
+                }
               }
             }
           },
@@ -22594,84 +23608,6 @@
         }
       }
     },
-    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
-      "post": {
-        "tags": [
-          "Admin customers"
-        ],
-        "summary": "Give a customer access to several products",
-        "description": "One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.",
-        "operationId": "create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post",
-        "security": [
-          {
-            "B2C Admin JWT": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "customer_ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
-              "title": "Customer Ref"
-            },
-            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
-          },
-          {
-            "name": "b2c_admin_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
-              "title": "B2C Admin Access Token"
-            },
-            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BatchGrantRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BatchGrantResult"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/customers/{customer_ref}/grant-options": {
       "get": {
         "tags": [
@@ -22785,6 +23721,84 @@
                     "$ref": "#/components/schemas/GrantOption"
                   },
                   "title": "Response Grant Options Api V1 Admin Customers  Customer Ref  Grant Options Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
+      "post": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Give a customer access to several products",
+        "description": "One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.",
+        "operationId": "create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchGrantResult"
                 }
               }
             }
@@ -23502,6 +24516,660 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LmsQuizAttemptDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/access-imports/grants": {
+      "post": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Give one product to a list of customers by email",
+        "description": "Per row: `already_owned` (nothing done), `granted`, `created_granted` (account created, then granted), `invalid` or `failed` with a message. `dry_run` previews the same report without writing. Each grant is an admin-grant order, audited like `POST /admin/customers/{ref}/grants`.",
+        "operationId": "import_grants_by_email_api_v1_admin_access_imports_grants_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/files": {
+      "post": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Save a report to the library",
+        "operationId": "upload_report_file_api_v1_admin_reports_files_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_report_file_api_v1_admin_reports_files_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportFileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Reports library",
+        "operationId": "list_report_files_api_v1_admin_reports_files_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "agent",
+                    "table_export",
+                    "report_editor",
+                    "resource_report"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "xlsx",
+                    "pdf",
+                    "csv"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only the caller's files.",
+              "default": false,
+              "title": "Mine"
+            },
+            "description": "Only the caller's files."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportFilePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/files/{file_id}/link": {
+      "get": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Download link for a saved report",
+        "operationId": "report_file_link_api_v1_admin_reports_files__file_id__link_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportFileLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/files/{file_id}": {
+      "delete": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Delete a saved report",
+        "operationId": "delete_report_file_api_v1_admin_reports_files__file_id__delete",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/resources": {
+      "get": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Learning report per resource (product)",
+        "operationId": "resources_report_api_v1_admin_reports_resources_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "product_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "course",
+                    "diploma",
+                    "package",
+                    "bundle",
+                    "live_diploma"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Type"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcesPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/resources/{product_id}/learners": {
+      "get": {
+        "tags": [
+          "Admin reports"
+        ],
+        "summary": "Learners of one product: contact, access, progress, certificate, payment",
+        "operationId": "resource_learners_report_api_v1_admin_reports_resources__product_id__learners_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "expired",
+                    "suspended",
+                    "revoked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnersPage"
                 }
               }
             }
@@ -27470,7 +29138,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__modules__auth__presentation__schemas__LoginRequest"
+                "$ref": "#/components/schemas/LoginRequest"
               }
             }
           },
@@ -44818,6 +46486,127 @@
         }
       }
     },
+    "/api/v1/admin/certificates/signatures": {
+      "get": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Signatory signatures",
+        "description": "One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.",
+        "operationId": "list_signatures_api_v1_admin_certificates_signatures_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Upload or remove a signature",
+        "operationId": "put_signature_api_v1_admin_certificates_signatures_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/certificates/cpd-template": {
       "get": {
         "tags": [
@@ -47701,19 +49490,61 @@
         }
       }
     },
-    "/api/v1/expert-auth/login": {
+    "/api/v1/expert-auth/login/code": {
       "post": {
         "tags": [
           "Expert portal auth"
         ],
-        "summary": "Sign in with email and password",
-        "description": "401 for a wrong email or password (never says which); 429 while the account is locked.",
-        "operationId": "login_api_v1_expert_auth_login_post",
+        "summary": "Email a sign-in code",
+        "description": "Always 202, whether or not the email has an expert account (nothing is sent when it hasn't).",
+        "operationId": "request_code_api_v1_expert_auth_login_code_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__modules__expert_portal__presentation__auth_router__LoginRequest"
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expert-auth/login/verify": {
+      "post": {
+        "tags": [
+          "Expert portal auth"
+        ],
+        "summary": "Sign in with the emailed code",
+        "description": "401 for a wrong, expired or used code, or an email with no account (never says which).",
+        "operationId": "verify_code_api_v1_expert_auth_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyCodeRequest"
               }
             }
           },
@@ -47824,7 +49655,6 @@
           "Expert portal auth"
         ],
         "summary": "The signed-in expert",
-        "description": "Works while the emailed password is still in use (`must_change_password` tells the UI).",
         "operationId": "me_api_v1_expert_auth_me_get",
         "security": [
           {
@@ -47875,160 +49705,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/expert-auth/change-password": {
-      "post": {
-        "tags": [
-          "Expert portal auth"
-        ],
-        "summary": "Change the password",
-        "description": "Signs out the expert's other sessions. 422 when the new password is too weak.",
-        "operationId": "change_password_api_v1_expert_auth_change_password_post",
-        "security": [
-          {
-            "B2C Expert JWT": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "b2c_expert_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "B2C Expert Access Token"
-            }
-          },
-          {
-            "name": "b2c_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "B2C Access Token"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangePasswordRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/expert-auth/forgot-password": {
-      "post": {
-        "tags": [
-          "Expert portal auth"
-        ],
-        "summary": "Email a reset link",
-        "description": "Always 202, whether or not the email has an account.",
-        "operationId": "forgot_password_api_v1_expert_auth_forgot_password_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ForgotPasswordRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "boolean"
-                  },
-                  "type": "object",
-                  "title": "Response Forgot Password Api V1 Expert Auth Forgot Password Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/expert-auth/reset-password": {
-      "post": {
-        "tags": [
-          "Expert portal auth"
-        ],
-        "summary": "Set a new password from a reset link",
-        "operationId": "reset_password_api_v1_expert_auth_reset_password_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -50666,7 +52342,7 @@
           "Admin expert portal"
         ],
         "summary": "Approve and send (super admin)",
-        "description": "403 unless you are a super admin. The worker then emails each included expert a new password.",
+        "description": "403 unless you are a super admin. The worker then emails each included expert a sign-in invite.",
         "operationId": "approve_batch_api_v1_admin_experts_credentials_batches__batch_id__approve_post",
         "security": [
           {
@@ -50965,8 +52641,8 @@
         "tags": [
           "Admin expert portal"
         ],
-        "summary": "Send a new password (super admin)",
-        "description": "Creates and approves a one-expert batch; the old password stops working once the email is sent.",
+        "summary": "Send the sign-in invite again (super admin)",
+        "description": "Creates and approves a one-expert batch; the expert's open sessions end once the invite is sent.",
         "operationId": "resend_credentials_api_v1_admin_experts_accounts_by_instructor__instructor_id__resend_post",
         "security": [
           {
@@ -55621,6 +57297,69 @@
       }
     },
     "/api/v1/me/planner/plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "Planner"
+        ],
+        "summary": "Get Plan",
+        "description": "A plan's details with all its items, archived (past) plans included.",
+        "operationId": "planner_get_plan",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannerPlanDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "Planner"
@@ -56236,6 +57975,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LearningPathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning-paths/{path_id}/plan-courses": {
+      "post": {
+        "tags": [
+          "Learning paths"
+        ],
+        "summary": "Learning Paths Plan Courses",
+        "description": "After subscribing to the plan the path recommends: pick the path's covered courses into the\nsubscription (a Choose-X plan uses one slot per course, in path order).",
+        "operationId": "learning_paths_plan_courses",
+        "security": [
+          {
+            "B2C JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Path Id"
+            }
+          },
+          {
+            "name": "b2c_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B2C Access Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCoursesOut"
                 }
               }
             }
@@ -67537,6 +69341,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "This email already has a pending or accepted application: `detail = {code: trainer_application_exists, status}`."
           },
           "422": {
             "description": "Validation Error",
@@ -84911,127 +86718,6 @@
           }
         }
       }
-    },
-    "/api/v1/admin/certificates/signatures": {
-      "get": {
-        "tags": [
-          "Admin Certificates"
-        ],
-        "summary": "Signatory signatures",
-        "description": "One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.",
-        "operationId": "list_signatures_api_v1_admin_certificates_signatures_get",
-        "security": [
-          {
-            "B2C Admin JWT": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "b2c_admin_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
-              "title": "B2C Admin Access Token"
-            },
-            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignaturesOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Admin Certificates"
-        ],
-        "summary": "Upload or remove a signature",
-        "operationId": "put_signature_api_v1_admin_certificates_signatures_put",
-        "security": [
-          {
-            "B2C Admin JWT": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "b2c_admin_access_token",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
-              "title": "B2C Admin Access Token"
-            },
-            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SignatureIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignaturesOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -89155,6 +90841,21 @@
         ],
         "title": "AdminExpertService"
       },
+      "AdminForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "AdminForgotPasswordRequest"
+      },
       "AdminGroupCreateRequest": {
         "properties": {
           "code": {
@@ -90069,6 +91770,24 @@
           "body"
         ],
         "title": "AdminInternalNoteRequest"
+      },
+      "AdminInviteResponse": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "email"
+        ],
+        "title": "AdminInviteResponse"
       },
       "AdminLabListOut": {
         "properties": {
@@ -91731,6 +93450,56 @@
         ],
         "title": "AdminOverview"
       },
+      "AdminPasswordLinkInfo": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "title": "Purpose",
+            "description": "`invite` (welcome email) or `reset` (forgot password)."
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "min_length": {
+            "type": "integer",
+            "title": "Min Length"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose",
+          "email",
+          "first_name",
+          "expires_at",
+          "min_length"
+        ],
+        "title": "AdminPasswordLinkInfo"
+      },
+      "AdminPasswordLinkRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "AdminPasswordLinkRequest"
+      },
       "AdminPayment": {
         "properties": {
           "ref": {
@@ -92999,6 +94768,33 @@
           "super_scope": {
             "type": "string",
             "title": "Super Scope"
+          },
+          "verbs": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Verbs"
+          },
+          "resources": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Resources"
+          },
+          "pages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AdminScopePage"
+            },
+            "type": "object",
+            "title": "Pages"
           }
         },
         "type": "object",
@@ -93008,6 +94804,70 @@
           "super_scope"
         ],
         "title": "AdminScopeCatalogResponse"
+      },
+      "AdminScopeHolderAdmin": {
+        "properties": {
+          "admin_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Admin User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin_user_id",
+          "email",
+          "status"
+        ],
+        "title": "AdminScopeHolderAdmin"
+      },
+      "AdminScopeHolderPolicy": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Policy Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "via": {
+            "type": "string",
+            "title": "Via"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "code",
+          "name",
+          "via"
+        ],
+        "title": "AdminScopeHolderPolicy"
       },
       "AdminScopeOption": {
         "properties": {
@@ -93019,6 +94879,54 @@
             "type": "string",
             "title": "Action"
           },
+          "verb": {
+            "type": "string",
+            "title": "Verb",
+            "default": "view"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "resources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "implies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Implies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "action",
+          "label"
+        ],
+        "title": "AdminScopeOption"
+      },
+      "AdminScopePage": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
           "label": {
             "additionalProperties": {
               "type": "string"
@@ -93029,11 +94937,64 @@
         },
         "type": "object",
         "required": [
-          "scope",
-          "action",
+          "path",
           "label"
         ],
-        "title": "AdminScopeOption"
+        "title": "AdminScopePage"
+      },
+      "AdminScopeUsage": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/AdminScopeHolderPolicy"
+            },
+            "type": "array",
+            "title": "Policies"
+          },
+          "admins": {
+            "items": {
+              "$ref": "#/components/schemas/AdminScopeHolderAdmin"
+            },
+            "type": "array",
+            "title": "Admins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope"
+        ],
+        "title": "AdminScopeUsage"
+      },
+      "AdminScopeUsageResponse": {
+        "properties": {
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/AdminScopeUsage"
+            },
+            "type": "array",
+            "title": "Usage"
+          },
+          "admins_total": {
+            "type": "integer",
+            "title": "Admins Total"
+          },
+          "policies_total": {
+            "type": "integer",
+            "title": "Policies Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usage",
+          "admins_total",
+          "policies_total"
+        ],
+        "title": "AdminScopeUsageResponse",
+        "description": "Who holds each catalog action: the policies that grant it and the admins it reaches."
       },
       "AdminSearchHit": {
         "properties": {
@@ -93226,6 +95187,28 @@
           "status"
         ],
         "title": "AdminSessionSummary"
+      },
+      "AdminSetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "AdminSetPasswordRequest"
       },
       "AdminSlot": {
         "properties": {
@@ -95425,6 +97408,146 @@
         ],
         "title": "AgentThreadOut"
       },
+      "AgentTurnOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "copilot",
+              "executive"
+            ],
+            "title": "Surface"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled",
+              "interrupted"
+            ],
+            "title": "Status",
+            "description": "interrupted: the runner stopped beating (its process died) and no retry picked it up"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "runner": {
+            "type": "string",
+            "enum": [
+              "temporal",
+              "inline"
+            ],
+            "title": "Runner"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The admin's message (to show it again while the turn runs)"
+          },
+          "specialist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialist"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "final": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final",
+            "description": "The final event of a done turn"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "surface",
+          "status",
+          "runner",
+          "attempts",
+          "message",
+          "cancel_requested",
+          "created_at"
+        ],
+        "title": "AgentTurnOut"
+      },
       "AgentTurnRequest": {
         "properties": {
           "message": {
@@ -95463,6 +97586,18 @@
             ],
             "title": "Locale",
             "default": "ar"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "build_now"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
           }
         },
         "type": "object",
@@ -100794,6 +102929,51 @@
         "type": "object",
         "title": "Body_reset_api_v1_admin_crm_sim_reset_post"
       },
+      "Body_upload_report_file_api_v1_admin_reports_files_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "The exported .xlsx, .pdf or .csv"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "table_export",
+              "report_editor",
+              "resource_report"
+            ],
+            "title": "Source",
+            "default": "table_export"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta",
+            "description": "JSON: page, rows, columns, filters…"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "title"
+        ],
+        "title": "Body_upload_report_file_api_v1_admin_reports_files_post"
+      },
       "BookingCheckoutRequest": {
         "properties": {
           "product_id": {
@@ -101387,6 +103567,53 @@
           "graph"
         ],
         "title": "BuiltinOut"
+      },
+      "BulkAccessExtensionCheckoutRequest": {
+        "properties": {
+          "entitlement_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Entitlement Ids"
+          },
+          "success_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Url"
+          },
+          "cancel_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entitlement_ids"
+        ],
+        "title": "BulkAccessExtensionCheckoutRequest"
       },
       "BulkApplyRequest": {
         "properties": {
@@ -104602,6 +106829,7 @@
           "show_qr": {
             "type": "boolean",
             "title": "Show Qr",
+            "description": "No effect: the certificate no longer prints a QR code.",
             "default": true
           }
         },
@@ -105364,28 +107592,6 @@
         "type": "object",
         "title": "ChangeDecisionIn"
       },
-      "ChangePasswordRequest": {
-        "properties": {
-          "current_password": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Current Password"
-          },
-          "new_password": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "New Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "current_password",
-          "new_password"
-        ],
-        "title": "ChangePasswordRequest"
-      },
       "ChangeRequestListOut": {
         "properties": {
           "items": {
@@ -106012,6 +108218,25 @@
                 "type": "null"
               }
             ]
+          },
+          "addons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "cpd_certificate",
+                    "physical_certificate"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addons"
           }
         },
         "additionalProperties": false,
@@ -106270,6 +108495,39 @@
         ],
         "title": "ClientResultIn",
         "description": "Scorecard computed by a not-yet-ported engine on the client (stored with `verified=false`)."
+      },
+      "CodeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "CodeRequest"
+      },
+      "CodeSentResponse": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "default": true
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expires_in"
+        ],
+        "title": "CodeSentResponse"
       },
       "CohortEnrollmentView": {
         "properties": {
@@ -109783,6 +112041,18 @@
             },
             "type": "array",
             "title": "Messages"
+          },
+          "brief": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief"
           }
         },
         "type": "object",
@@ -120213,7 +122483,8 @@
           },
           "must_change_password": {
             "type": "boolean",
-            "title": "Must Change Password"
+            "title": "Must Change Password",
+            "default": false
           },
           "via": {
             "type": "string",
@@ -120234,7 +122505,6 @@
           "expert_account_id",
           "email",
           "display_name",
-          "must_change_password",
           "via"
         ],
         "title": "ExpertMeResponse"
@@ -121108,6 +123378,97 @@
         ],
         "title": "ExtendSubscriptionRequest"
       },
+      "ExtendableEntitlementResponse": {
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entitlement Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "extended_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extended Days"
+          },
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entitlement_id",
+          "product_id",
+          "product_type",
+          "title",
+          "status",
+          "currency_code",
+          "eligible"
+        ],
+        "title": "ExtendableEntitlementResponse",
+        "description": "One program for the bulk extension list; `eligible` false comes with a `reason`."
+      },
       "ExtensionPackage": {
         "properties": {
           "legacy_extension_id": {
@@ -121578,21 +123939,6 @@
         ],
         "title": "ForgetOut"
       },
-      "ForgotPasswordRequest": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 320,
-            "minLength": 3,
-            "title": "Email"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email"
-        ],
-        "title": "ForgotPasswordRequest"
-      },
       "FormStepPoint": {
         "properties": {
           "label": {
@@ -121901,6 +124247,44 @@
           "items"
         ],
         "title": "GlobalAddonOffersIO"
+      },
+      "GrantImportRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "description": "Why the access is given (kept on each order)."
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Rows"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Only classify the rows; nothing is created or granted.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reason",
+          "rows"
+        ],
+        "title": "GrantImportRequest"
       },
       "GrantOption": {
         "properties": {
@@ -122779,6 +125163,179 @@
         },
         "type": "object",
         "title": "ImageReportOut"
+      },
+      "ImportResult": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportSummary"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "dry_run",
+          "summary",
+          "results"
+        ],
+        "title": "ImportResult"
+      },
+      "ImportRow": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "ImportRow"
+      },
+      "ImportRowResult": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row",
+            "description": "1-based position in the request."
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "already_owned",
+              "granted",
+              "created_granted",
+              "invalid",
+              "failed"
+            ],
+            "title": "Outcome"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "email",
+          "outcome"
+        ],
+        "title": "ImportRowResult"
+      },
+      "ImportSummary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "already_owned": {
+            "type": "integer",
+            "title": "Already Owned",
+            "default": 0
+          },
+          "granted": {
+            "type": "integer",
+            "title": "Granted",
+            "default": 0
+          },
+          "created_granted": {
+            "type": "integer",
+            "title": "Created Granted",
+            "default": 0
+          },
+          "invalid": {
+            "type": "integer",
+            "title": "Invalid",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "ImportSummary"
       },
       "InboxItemOut": {
         "properties": {
@@ -125781,6 +128338,283 @@
         "title": "Learner",
         "description": "A buyer of a product (paid or free legacy order)."
       },
+      "LearnerRow": {
+        "properties": {
+          "entitlement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entitlement Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_ref": {
+            "type": "string",
+            "title": "Customer Ref"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "access_kind": {
+            "type": "string",
+            "title": "Access Kind",
+            "description": "purchase, admin_grant, free, subscription or lms_import."
+          },
+          "enrolled_at": {
+            "title": "Enrolled At"
+          },
+          "expires_at": {
+            "title": "Expires At"
+          },
+          "progress_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress Pct"
+          },
+          "last_activity_at": {
+            "title": "Last Activity At"
+          },
+          "certificate_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Code"
+          },
+          "certificate_issued_at": {
+            "title": "Certificate Issued At"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Status"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Amount"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "payment_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Method"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entitlement_id",
+          "customer_id",
+          "customer_ref",
+          "state",
+          "source_type",
+          "access_kind"
+        ],
+        "title": "LearnerRow"
+      },
+      "LearnerSummary": {
+        "properties": {
+          "learners": {
+            "type": "integer",
+            "title": "Learners",
+            "default": 0
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active",
+            "default": 0
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "default": 0
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended",
+            "default": 0
+          },
+          "revoked": {
+            "type": "integer",
+            "title": "Revoked",
+            "default": 0
+          },
+          "avg_progress_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Progress Pct"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "certificates": {
+            "type": "integer",
+            "title": "Certificates",
+            "default": 0
+          },
+          "revenue": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Revenue",
+            "description": "Paid on this product, per currency."
+          }
+        },
+        "type": "object",
+        "title": "LearnerSummary"
+      },
+      "LearnersPage": {
+        "properties": {
+          "product": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Product"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LearnerSummary"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LearnerRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "summary",
+          "items",
+          "total"
+        ],
+        "title": "LearnersPage"
+      },
       "LearningPathHandoffResponse": {
         "properties": {
           "status": {
@@ -126159,6 +128993,16 @@
             "type": "array",
             "title": "Insights",
             "description": "What the path answers: pain points, weaknesses, strengths, goal"
+          },
+          "subscription_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -128638,6 +131482,21 @@
         ],
         "title": "LoginChallengeResponse"
       },
+      "LoginRequest": {
+        "properties": {
+          "loginName": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 3,
+            "title": "Loginname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loginName"
+        ],
+        "title": "LoginRequest"
+      },
       "MarketerBalanceOut": {
         "properties": {
           "pending_minor": {
@@ -131090,7 +133949,7 @@
               "$ref": "#/components/schemas/ProductMatch"
             },
             "type": "array",
-            "maxItems": 6,
+            "maxItems": 30,
             "title": "Product Matches"
           },
           "success_measures": {
@@ -131957,6 +134816,35 @@
         ],
         "title": "OnboardingAnswersRequest"
       },
+      "OnboardingCategoryResponse": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "slug",
+          "name",
+          "product_count"
+        ],
+        "title": "OnboardingCategoryResponse"
+      },
       "OnboardingContactOut": {
         "properties": {
           "first_name": {
@@ -132055,6 +134943,13 @@
       },
       "OnboardingOptionsResponse": {
         "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/OnboardingCategoryResponse"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
           "skills": {
             "items": {
               "$ref": "#/components/schemas/SkillSummaryResponse"
@@ -132064,14 +134959,14 @@
           },
           "tags": {
             "items": {
-              "$ref": "#/components/schemas/TagSummaryResponse"
+              "$ref": "#/components/schemas/OnboardingTagResponse"
             },
             "type": "array",
             "title": "Tags"
           },
           "product_types": {
             "items": {
-              "$ref": "#/components/schemas/ProductTypeResponse"
+              "$ref": "#/components/schemas/OnboardingProductTypeResponse"
             },
             "type": "array",
             "title": "Product Types"
@@ -132079,6 +134974,38 @@
         },
         "type": "object",
         "title": "OnboardingOptionsResponse"
+      },
+      "OnboardingProductTypeResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "category_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Category Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "count"
+        ],
+        "title": "OnboardingProductTypeResponse",
+        "description": "A product type in onboarding, with the categories that offer it."
       },
       "OnboardingQuestionResponse": {
         "properties": {
@@ -132129,6 +135056,33 @@
           "is_active"
         ],
         "title": "OnboardingQuestionResponse"
+      },
+      "OnboardingTagResponse": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "category_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Category Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "count"
+        ],
+        "title": "OnboardingTagResponse",
+        "description": "A tag in onboarding, with the categories it is typical of."
       },
       "OrderDetailResponse": {
         "properties": {
@@ -134736,6 +137690,12 @@
             "title": "Repeatable",
             "description": "Booked anew every time (a consultation): never owned, always a new session",
             "default": false
+          },
+          "via_plan": {
+            "type": "boolean",
+            "title": "Via Plan",
+            "description": "Granted by the path's subscription plan (picked into it after subscribing), not bought",
+            "default": false
           }
         },
         "type": "object",
@@ -136224,6 +139184,59 @@
         "type": "object",
         "title": "PlanApproveIn"
       },
+      "PlanCoursesOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCoursesSkippedOut"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "path": {
+            "$ref": "#/components/schemas/LearningPathOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "skipped",
+          "plan_type",
+          "path"
+        ],
+        "title": "PlanCoursesOut"
+      },
+      "PlanCoursesSkippedOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reason"
+        ],
+        "title": "PlanCoursesSkippedOut"
+      },
       "PlanDetailOut": {
         "properties": {
           "plan": {
@@ -137571,6 +140584,131 @@
           "ends_on"
         ],
         "title": "PlannerPlanCreate"
+      },
+      "PlannerPlanDetailResponse": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannerProductResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "todo_total": {
+            "type": "integer",
+            "title": "Todo Total"
+          },
+          "todo_done": {
+            "type": "integer",
+            "title": "Todo Done"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlannerItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "title",
+          "goal",
+          "product",
+          "starts_on",
+          "ends_on",
+          "status",
+          "source",
+          "color",
+          "todo_total",
+          "todo_done",
+          "created_at",
+          "updated_at",
+          "items"
+        ],
+        "title": "PlannerPlanDetailResponse"
       },
       "PlannerPlanResponse": {
         "properties": {
@@ -139952,7 +143090,7 @@
           },
           "sequence": {
             "type": "integer",
-            "maximum": 6.0,
+            "maximum": 30.0,
             "minimum": 1.0,
             "title": "Sequence",
             "default": 1
@@ -145808,6 +148946,141 @@
         ],
         "title": "ReplaceLabRequest"
       },
+      "ReportFileLink": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "filename",
+          "url",
+          "expires_in"
+        ],
+        "title": "ReportFileLink"
+      },
+      "ReportFileOut": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "default": false
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "title",
+          "filename",
+          "kind",
+          "source",
+          "size_bytes"
+        ],
+        "title": "ReportFileOut"
+      },
+      "ReportFilePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFileOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ReportFilePage"
+      },
       "ReportOut": {
         "properties": {
           "report_id": {
@@ -146307,28 +149580,6 @@
         ],
         "title": "ResetOut"
       },
-      "ResetPasswordRequest": {
-        "properties": {
-          "token": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 10,
-            "title": "Token"
-          },
-          "new_password": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "New Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "token",
-          "new_password"
-        ],
-        "title": "ResetPasswordRequest"
-      },
       "ResolutionResponse": {
         "properties": {
           "resolution_id": {
@@ -146758,6 +150009,119 @@
           "last_synced_at"
         ],
         "title": "ResourceResponse"
+      },
+      "ResourceRow": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "learners": {
+            "type": "integer",
+            "title": "Learners",
+            "default": 0
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active",
+            "default": 0
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "default": 0
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended",
+            "default": 0
+          },
+          "revoked": {
+            "type": "integer",
+            "title": "Revoked",
+            "default": 0
+          },
+          "avg_progress_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Progress Pct",
+            "description": "Average over active and expired access."
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "description": "Learners at 100% progress.",
+            "default": 0
+          },
+          "certificates": {
+            "type": "integer",
+            "title": "Certificates",
+            "description": "Certificates issued (ours and the LMS's).",
+            "default": 0
+          },
+          "last_enrolled_at": {
+            "title": "Last Enrolled At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "product_type",
+          "status"
+        ],
+        "title": "ResourceRow"
+      },
+      "ResourcesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ResourcesPage"
       },
       "RestoreIn": {
         "properties": {
@@ -151272,6 +154636,11 @@
             },
             "type": "array",
             "title": "Category Ids"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -155099,6 +158468,87 @@
         ],
         "title": "SubscriptionPlanBenefitOut"
       },
+      "SubscriptionPlanOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "billing_interval": {
+            "type": "string",
+            "title": "Billing Interval"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Per billing interval, in the path's currency"
+          },
+          "monthly_price": {
+            "type": "number",
+            "title": "Monthly Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "selection_allowance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Allowance"
+          },
+          "covered_count": {
+            "type": "integer",
+            "title": "Covered Count",
+            "description": "Path courses the plan grants"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count",
+            "description": "Covered courses the student does not have yet"
+          },
+          "subscribed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribed",
+            "description": "Whether the student has an active subscription to it (null: not checked)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "plan_type",
+          "billing_interval",
+          "price",
+          "monthly_price",
+          "currency_code",
+          "selection_allowance",
+          "covered_count",
+          "pending_count"
+        ],
+        "title": "SubscriptionPlanOut",
+        "description": "The subscription plan that funds part of the path: its courses are picked into it after subscribing."
+      },
       "SubscriptionPlanProductIn": {
         "properties": {
           "product_id": {
@@ -156378,24 +159828,6 @@
           "minutes"
         ],
         "title": "SurfaceMinutesResponse"
-      },
-      "TagSummaryResponse": {
-        "properties": {
-          "tag": {
-            "type": "string",
-            "title": "Tag"
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count"
-          }
-        },
-        "type": "object",
-        "required": [
-          "tag",
-          "count"
-        ],
-        "title": "TagSummaryResponse"
       },
       "TamaraCountryResponse": {
         "properties": {
@@ -160080,6 +163512,28 @@
         ],
         "title": "ValidationOut"
       },
+      "VerifyCodeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "VerifyCodeRequest"
+      },
       "VersionListOut": {
         "properties": {
           "items": {
@@ -161646,6 +165100,11 @@
             "type": "number",
             "title": "Score",
             "default": 0.0
+          },
+          "related": {
+            "type": "boolean",
+            "title": "Related",
+            "default": false
           }
         },
         "type": "object",
@@ -161686,21 +165145,6 @@
           "top"
         ],
         "title": "AnalyticsOut"
-      },
-      "app__modules__auth__presentation__schemas__LoginRequest": {
-        "properties": {
-          "loginName": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 3,
-            "title": "Loginname"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loginName"
-        ],
-        "title": "LoginRequest"
       },
       "app__modules__auth__presentation__schemas__LogoutRequest": {
         "properties": {
@@ -162648,28 +166092,6 @@
           "message"
         ],
         "title": "AgentTurnIn"
-      },
-      "app__modules__expert_portal__presentation__auth_router__LoginRequest": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 320,
-            "minLength": 3,
-            "title": "Email"
-          },
-          "password": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
-        "title": "LoginRequest"
       },
       "app__modules__expert_portal__presentation__auth_router__LogoutRequest": {
         "properties": {

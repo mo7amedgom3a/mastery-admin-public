@@ -33,6 +33,8 @@ import {
 import { InfoHint } from "@/components/ui/info-hint";
 import { SelectField } from "@/components/ui/select";
 import { SearchSelect } from "@/components/ui/search-select";
+import { AccessTermField } from "../components/access-expiry";
+import { termToExpiry, useExpiryNote, type AccessTerm } from "../components/access-term";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "@/components/ui/toast";
 import { ScopePicker } from "../components/scope-picker";
@@ -85,6 +87,9 @@ export default function UserDetailPage() {
 
   const [policyId, setPolicyId] = useState("");
   const [resourceScope, setResourceScope] = useState<ResourceScope>("all");
+  const [term, setTerm] = useState<AccessTerm>("never");
+  const [grantingAll, setGrantingAll] = useState(false);
+  const expiryNote = useExpiryNote();
   const [teamId, setTeamId] = useState("");
   const [showAllPolicies, setShowAllPolicies] = useState(false);
   const [boundaryId, setBoundaryId] = useState("");
@@ -100,9 +105,19 @@ export default function UserDetailPage() {
 
   const attach = useMutation({
     mutationFn: () =>
-      attachAdminPolicy(adminUserId, { policy_id: policyId, resource_scope: resourceScope }),
+      attachAdminPolicy(adminUserId, { policy_id: policyId, resource_scope: resourceScope, expires_at: termToExpiry(term) }),
     onSuccess: () => {
       setPolicyId("");
+      refresh();
+    },
+  });
+  // Super admins: one click to grant every permission (the policy holding "*"), for a term or for good.
+  const fullPolicy = (policies.data?.items ?? []).find((policy) => policy.scopes.includes("*"));
+  const grantAll = useMutation({
+    mutationFn: () =>
+      attachAdminPolicy(adminUserId, { policy_id: fullPolicy!.policy_id, resource_scope: "all", expires_at: termToExpiry(term) }),
+    onSuccess: () => {
+      setGrantingAll(false);
       refresh();
     },
   });
@@ -439,7 +454,7 @@ export default function UserDetailPage() {
             <div key={binding.attachment_id} className="ma-row">
               <span>
                 <span className="ma-cell-main">{binding.policy_name}</span>
-                <span className="ma-cell-sub">{binding.policy_code} · {binding.resource_scope}</span>
+                <span className="ma-cell-sub">{binding.policy_code} · {binding.resource_scope}{expiryNote(binding)}</span>
               </span>
               {canWrite ? (
                 <IconButton icon="x" label={t("فك الربط", "Detach")} onClick={() => detach.mutate(binding.attachment_id)} />
@@ -518,10 +533,40 @@ export default function UserDetailPage() {
               options={RESOURCE_SCOPES.map((item) => ({ value: item.value, label: item.label }))}
               showLabel
             />
+            <AccessTermField value={term} onChange={setTerm} />
             <Button sm icon="link" label={t("ربط", "Attach")} disabled={!policyId || attach.isPending} onClick={() => attach.mutate()} />
           </div>
         ) : null}
-        <ErrorAlert error={attach.error ?? detach.error} />
+        {isSuper && canWrite && fullPolicy && !directIds.has(fullPolicy.policy_id) ? (
+          <div className="ma-inline-form">
+            <Button
+              sm
+              kind="danger"
+              icon="shield"
+              label={t("منح وصول كامل (*)", "Grant full access (*)")}
+              onClick={() => setGrantingAll(true)}
+            />
+            <span className="ma-muted">
+              {t("يمنح كل الصلاحيات عبر سياسة ", "Grants every permission through the policy ")}
+              <code>{fullPolicy.code}</code>
+              {term === "never" ? t(" بلا انتهاء.", ", with no end date.") : t(` لمدة ${term} يوم.`, ` for ${term} days.`)}
+            </span>
+          </div>
+        ) : null}
+        <ConfirmModal
+          open={grantingAll}
+          onOpenChange={setGrantingAll}
+          title={t("منح وصول كامل", "Grant full access")}
+          message={t(
+            `سيحصل ${user.email} على كل صلاحيات الإدارة${term === "never" ? " بلا تاريخ انتهاء" : ` لمدة ${term} يوم`}. يمكنك فك الربط في أي وقت.`,
+            `${user.email} gets every admin permission${term === "never" ? " with no end date" : ` for ${term} days`}. You can detach it any time.`,
+          )}
+          confirmLabel={t("منح الوصول الكامل", "Grant full access")}
+          tone="warning"
+          loading={grantAll.isPending}
+          onConfirm={() => grantAll.mutate()}
+        />
+        <ErrorAlert error={attach.error ?? detach.error ?? grantAll.error} />
       </Card>
 
       <Card

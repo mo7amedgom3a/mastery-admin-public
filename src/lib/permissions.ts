@@ -62,6 +62,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   access: ["admin:iam:read", "admin:iam:manage"],
   // Security analytics: events, findings, customer risk, employee activity.
   security: ["admin:security:read", "admin:security:manage"],
+  // Webhooks hub: outbound subscriptions (webhooks) and inbound receivers / event queue (integrations).
+  webhooks: ["admin:webhooks:read", "admin:webhooks:manage", "admin:integrations:read", "admin:integrations:manage"],
 };
 
 // Split write scopes: the umbrella `write` implies create / update / delete (and catalog publish).
@@ -120,6 +122,10 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "searchIndex.write": ["admin:catalog:write", "admin:catalog:update"],
   "iam.manage": ["admin:iam:manage"],
   "security.manage": ["admin:security:manage"],
+  // Webhooks: outbound subscriptions and deliveries; replay/retry needs integrations (or webhooks) manage.
+  "webhooks.outbound": ["admin:webhooks:read", "admin:webhooks:manage"],
+  "webhooks.manage": ["admin:webhooks:manage"],
+  "integrations.manage": ["admin:integrations:manage", "admin:webhooks:manage"],
   // Approve or send back expert drafts (profile, page, blog); approving applies them.
   "experts.review": ["admin:experts:review"],
   // Build credentials batches; only a super admin approves (the API checks `*`).

@@ -40,6 +40,7 @@ import RetentionPage from "@/features/settings/pages/retention-page";
 import SearchIndexPage from "@/features/settings/pages/search-index-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
 import AdminAiAccessPage from "@/features/settings/pages/ai-access-page";
+import WebhooksPage from "@/features/settings/pages/webhooks-page";
 import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
 import AgentRunsPage from "@/features/agents/pages/agent-runs-page";
 import PartnersPage from "@/features/marketing/pages/partners-page";
@@ -105,7 +106,7 @@ import LabAssignmentsPage from "@/features/learning/labs/pages/lab-assignments-p
 import ChangeRequestsPage from "@/features/learning/labs/pages/change-requests-page";
 import ChangeRequestPage from "@/features/learning/labs/pages/change-request-page";
 import AiAccessPage from "@/features/learning/labs/pages/ai-access-page";
-import OAuthConsentPage from "@/features/learning/labs/pages/oauth-consent-page";
+import OAuthConsentPage from "@/features/settings/pages/oauth-consent-page";
 import AnalyticsSalesPage, {
   CouponsReportPage,
   CustomersReportPage,
@@ -120,6 +121,8 @@ import BehaviorOverviewPage from "@/features/analytics/pages/behavior-page";
 import FunnelsPage from "@/features/analytics/pages/funnels-page";
 import PostHogAnalyticsPage from "@/features/analytics/pages/posthog-page";
 import BehaviorMapPage from "@/features/analytics/pages/behavior-map-page";
+import ReportLibraryPage from "@/features/analytics/pages/report-library-page";
+import ResourcesReportPage from "@/features/analytics/pages/resources-report-page";
 import SearchPage from "@/features/dashboard/pages/search-page";
 import { CertificatesPage as IssuedCertificatesPage } from "@/features/certificates/pages/certificates-page";
 import {
@@ -320,6 +323,8 @@ export const ROUTER = createBrowserRouter([
       { path: "analytics/affiliates/legacy", element: <AffiliatesReportPage /> },
       { path: "analytics/ratings", element: <RatingsPage /> },
       { path: "analytics/certificates", element: <CertificatesPage /> },
+      { path: "analytics/resources", element: <ResourcesReportPage /> },
+      { path: "analytics/library", element: <ReportLibraryPage /> },
       { path: "analytics/behavior", element: <BehaviorOverviewPage /> },
       { path: "analytics/funnels", element: <FunnelsPage /> },
       { path: "analytics/posthog", element: <PostHogAnalyticsPage /> },
@@ -350,6 +355,7 @@ export const ROUTER = createBrowserRouter([
       { path: "settings/audit", element: <AuditPage /> },
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
+      { path: "settings/webhooks", element: <RequireScope permission="webhooks.read"><WebhooksPage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },
       { path: "settings/copilot", element: <Navigate to="/ai/agents/actions" replace /> },
       { path: "ai/agents/actions", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },

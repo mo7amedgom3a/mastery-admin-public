@@ -13,6 +13,9 @@ import { DataTable } from "@/components/ui/data-table";
 import { Card, ErrorAlert } from "@/components/ui/kit";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 import { SelectField } from "@/components/ui/select";
+import { useCan } from "@/lib/permissions";
+import { Button } from "@/components/ui/kit";
+import { AccessImportDialog } from "@/features/entitlements/components/access-import-dialog";
 import { useEntitlementColumns } from "@/features/entitlements/components/entitlement-actions";
 
 function useStatusOptions() {
@@ -56,8 +59,10 @@ export function CustomerEntitlementsCard({ customerRef }: { customerRef: string 
 }
 
 /** Every customer's access, optionally for one product (the product's Access tab). */
-export function EntitlementDirectory({ productId }: { productId?: string }) {
+export function EntitlementDirectory({ productId, productTitle }: { productId?: string; productTitle?: string | null }) {
   const t = useT();
+  const canGrant = useCan("customers.write");
+  const [importing, setImporting] = useState(false);
   const statusOptions = useStatusOptions();
   const { columns, dialogs } = useEntitlementColumns({ customer: true, product: !productId });
   const filters: ListFilter[] = [
@@ -100,8 +105,12 @@ export function EntitlementDirectory({ productId }: { productId?: string }) {
         filters={filters}
         searchPlaceholder={t("ابحث بالعميل أو المنتج…", "Search customer or product…")}
         empty={t("لا وصول مطابق.", "No matching access.")}
+        toolbar={productId && canGrant ? (
+          <Button icon="upload" label={t("استيراد من Excel", "Import from Excel")} onClick={() => setImporting(true)} />
+        ) : undefined}
       />
       {dialogs}
+      {importing && productId ? <AccessImportDialog productId={productId} productTitle={productTitle} onClose={() => setImporting(false)} /> : null}
     </>
   );
 }

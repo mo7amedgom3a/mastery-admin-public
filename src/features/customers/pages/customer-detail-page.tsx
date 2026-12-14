@@ -34,6 +34,7 @@ import {
 } from "@/features/customers/components/customer-management";
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
+import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
   { value: "active", ar: "تفعيل", en: "Activate" },
@@ -171,6 +172,8 @@ export default function CustomerDetailPage() {
                 />
               </Card>
             </div>
+
+            {!readOnly && profile.customer_id ? <CustomerDiagnosisPanel customerRef={profile.ref} /> : null}
 
             {!readOnly ? (
               <div className="ma-cols ma-cols--2 ma-section-gap">
