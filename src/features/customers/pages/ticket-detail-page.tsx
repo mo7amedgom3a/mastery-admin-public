@@ -16,6 +16,7 @@ import {
   Minimize2,
   Paperclip,
   Send,
+  Stethoscope,
   User,
   X,
 } from "lucide-react";
@@ -55,6 +56,8 @@ import { SelectField } from "@/components/ui/select";
 import { PageState } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/modal";
 import { AppLink } from "@/components/ui/app-link";
+import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
+import { symptomFromCategory } from "@/features/customers/components/diagnosis-symptom";
 
 export const b2cStatusDef = (status: string) => {
   switch (status?.toLowerCase()) {
@@ -121,6 +124,7 @@ export default function TicketDetailPage() {
   const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
 
   const canWrite = useCan("tickets.write");
+  const canSeeCustomer = useCan("customers");
 
   // Composer State
   const [composerMode, setComposerMode] = useState<"reply" | "note">("reply");
@@ -714,6 +718,18 @@ export default function TicketDetailPage() {
                   <Loading />
                 )}
               </section>
+
+              {/* Diagnosis: what blocks this customer, for the ticket's kind of problem */}
+              {!ticketInfo.is_guest && ticketInfo.customer_id && canSeeCustomer ? (
+                <section className="ma-info__sec">
+                  <h3><Stethoscope className="size-3.5" /><span>{t("تشخيص المشكلة", "Diagnosis")}</span></h3>
+                  <CustomerDiagnosisPanel
+                    compact
+                    customerRef={`b2c:${ticketInfo.customer_id}`}
+                    defaultSymptom={symptomFromCategory(ticketInfo.category_name_en)}
+                  />
+                </section>
+              ) : null}
 
               {/* Ticket info */}
               <section className="ma-info__sec">
