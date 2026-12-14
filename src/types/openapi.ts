@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/access-extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extendable Entitlements
+         * @description The customer's time-limited programs with their extension price, to extend several at once.
+         */
+        get: operations["extendable_entitlements_api_v1_me_access_extensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access-extensions/checkout/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Access Extension Checkout
+         * @description One payment that extends several programs (each by its own extension offer).
+         */
+        post: operations["bulk_access_extension_checkout_api_v1_access_extensions_checkout_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access-extensions/checkout": {
         parameters: {
             query?: never;
@@ -86,6 +126,66 @@ export interface paths {
          * @description Signs in a back-office admin with email and password. Returns the admin profile with its scopes and an access/refresh token pair, and also sets them as the `b2c_admin_access_token` / `b2c_admin_refresh_token` HTTP-only cookies. Admin tokens are separate from customer tokens and never work on customer endpoints.
          */
         post: operations["admin_login_api_v1_admin_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request an admin password reset link
+         * @description Emails a single-use reset link (valid `ADMIN_PASSWORD_RESET_MINUTES`) to an active admin. Always returns 202 so it never reveals whether an email has an admin account; at most 3 links per hour.
+         */
+        post: operations["admin_forgot_password_api_v1_admin_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a set-password link
+         * @description What the set-password page shows (whose link, invite or reset). 404 when invalid, used or expired.
+         */
+        post: operations["admin_password_link_api_v1_admin_auth_password_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a password with a set-password link
+         * @description Uses an invite or reset link: checks the password policy, sets the password, retires every open link of the admin and ends their sessions. The admin then signs in normally. Audited.
+         */
+        post: operations["admin_set_password_api_v1_admin_auth_password_set_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -344,6 +444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/iam/scopes/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who holds each action
+         * @description For every action in the catalog: the policies that grant it (directly, through an all-edits umbrella scope, or through `*`) and the admins whose effective scopes include it. A team lead sees only the policies and admins visible to them.
+         */
+        get: operations["scope_usage_api_v1_admin_iam_scopes_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/iam/directory": {
         parameters: {
             query?: never;
@@ -402,6 +522,26 @@ export interface paths {
         get: operations["get_iam_user_api_v1_admin_iam_users__admin_user_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/iam/users/{admin_user_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the welcome email (with a generated password)
+         * @description Super admins only. Sets a new generated password and emails it with the staff welcome message: the pages and actions the admin's access opens. The previous password stops working and the admin's sessions end. Refused (409) while email sending is off, so a password is never set without being delivered. Audited as `admin.iam.invite_sent`.
+         */
+        post: operations["send_admin_invite_api_v1_admin_iam_users__admin_user_id__invite_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1535,10 +1675,96 @@ export interface paths {
         put?: never;
         /**
          * Run Turn
-         * @description Send one message to the agents (SSE). Events: run_started, thought, tool_call, tool_result,
-         *     proposal, handoff, step, then final (answer + proposals) or error.
+         * @description Send one message to the agents (SSE). Events: accepted (the turn's `run_id`), run_started, thought,
+         *     tool_call, tool_result, proposal, handoff, step, then final (answer + proposals) or error.
+         *
+         *     The turn is durable: it runs on the worker and keeps running when this stream closes (a closed
+         *     browser, a lost connection). Follow it again with `GET /turns/{run_id}/events`; every frame carries
+         *     an SSE `id` to resume after.
          */
         post: operations["admin_agents_turn_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/turns/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Turns
+         * @description Your copilot turns still running (newest first): the panel attaches to them after a reload or when
+         *     the browser was closed.
+         */
+        get: operations["admin_agents_turns_active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/turns/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Turn
+         * @description One turn's status (and its final result once done).
+         */
+        get: operations["admin_agents_turn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/turns/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow Turn Events
+         * @description Follow a turn (SSE, the same events as `POST /turns`), from its start or after an event id.
+         */
+        get: operations["admin_agents_turn_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/turns/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Turn
+         * @description Stop a running turn (the Stop button). It ends with an `error` event, code `stopped`, within seconds;
+         *     what it already did stays (proposals still wait for approval).
+         */
+        post: operations["admin_agents_turn_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2358,10 +2584,88 @@ export interface paths {
         put?: never;
         /**
          * Run Turn
-         * @description Send one message to the CEO agent (SSE, same events as the copilot: run_started, thought,
-         *     tool_call, tool_result, step, then final or error).
+         * @description Send one message to the CEO agent (SSE, same events as the copilot: accepted, run_started, thought,
+         *     tool_call, tool_result, step, then final or error). Durable like the copilot's turns: it keeps running
+         *     when the stream closes; follow it again with `GET /turns/{run_id}/events`.
          */
         post: operations["admin_executive_turn_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/turns/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Active Turns
+         * @description Your CEO turns still running (newest first).
+         */
+        get: operations["admin_executive_turns_active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/turns/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Turn */
+        get: operations["admin_executive_turn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/turns/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow Turn Events
+         * @description Follow a CEO turn (SSE), from its start or after an event id.
+         */
+        get: operations["admin_executive_turn_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/executive/turns/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Turn
+         * @description Stop a running CEO turn.
+         */
+        post: operations["admin_executive_turn_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4607,26 +4911,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Give a customer access to several products
-         * @description One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.
-         */
-        post: operations["create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/customers/{customer_ref}/grant-options": {
         parameters: {
             query?: never;
@@ -4641,6 +4925,26 @@ export interface paths {
         get: operations["grant_options_api_v1_admin_customers__customer_ref__grant_options_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/grants/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a customer access to several products
+         * @description One admin-grant order per product, each as `POST /grants` does. A product the customer already owns, or that can't be granted, is skipped with its reason; the rest are still given. Audited per product.
+         */
+        post: operations["create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4772,6 +5076,112 @@ export interface paths {
          * @description Each question with the learner's option(s), the right option(s) and the marks.
          */
         get: operations["customer_quiz_attempt_api_v1_admin_customers__customer_ref__quiz_attempts__lms_attempt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/access-imports/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give one product to a list of customers by email
+         * @description Per row: `already_owned` (nothing done), `granted`, `created_granted` (account created, then granted), `invalid` or `failed` with a message. `dry_run` previews the same report without writing. Each grant is an admin-grant order, audited like `POST /admin/customers/{ref}/grants`.
+         */
+        post: operations["import_grants_by_email_api_v1_admin_access_imports_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports library */
+        get: operations["list_report_files_api_v1_admin_reports_files_get"];
+        put?: never;
+        /** Save a report to the library */
+        post: operations["upload_report_file_api_v1_admin_reports_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/files/{file_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download link for a saved report */
+        get: operations["report_file_link_api_v1_admin_reports_files__file_id__link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a saved report */
+        delete: operations["delete_report_file_api_v1_admin_reports_files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learning report per resource (product) */
+        get: operations["resources_report_api_v1_admin_reports_resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/resources/{product_id}/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learners of one product: contact, access, progress, certificate, payment */
+        get: operations["resource_learners_report_api_v1_admin_reports_resources__product_id__learners_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9771,6 +10181,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/certificates/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signatory signatures
+         * @description One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.
+         */
+        get: operations["list_signatures_api_v1_admin_certificates_signatures_get"];
+        /** Upload or remove a signature */
+        put: operations["put_signature_api_v1_admin_certificates_signatures_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/certificates/cpd-template": {
         parameters: {
             query?: never;
@@ -10431,7 +10862,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/expert-auth/login": {
+    "/api/v1/expert-auth/login/code": {
         parameters: {
             query?: never;
             header?: never;
@@ -10441,10 +10872,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with email and password
-         * @description 401 for a wrong email or password (never says which); 429 while the account is locked.
+         * Email a sign-in code
+         * @description Always 202, whether or not the email has an expert account (nothing is sent when it hasn't).
          */
-        post: operations["login_api_v1_expert_auth_login_post"];
+        post: operations["request_code_api_v1_expert_auth_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expert-auth/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the emailed code
+         * @description 401 for a wrong, expired or used code, or an email with no account (never says which).
+         */
+        post: operations["verify_code_api_v1_expert_auth_login_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10492,70 +10943,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * The signed-in expert
-         * @description Works while the emailed password is still in use (`must_change_password` tells the UI).
-         */
+        /** The signed-in expert */
         get: operations["me_api_v1_expert_auth_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expert-auth/change-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change the password
-         * @description Signs out the expert's other sessions. 422 when the new password is too weak.
-         */
-        post: operations["change_password_api_v1_expert_auth_change_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expert-auth/forgot-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Email a reset link
-         * @description Always 202, whether or not the email has an account.
-         */
-        post: operations["forgot_password_api_v1_expert_auth_forgot_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/expert-auth/reset-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set a new password from a reset link */
-        post: operations["reset_password_api_v1_expert_auth_reset_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11130,7 +11521,7 @@ export interface paths {
         put?: never;
         /**
          * Approve and send (super admin)
-         * @description 403 unless you are a super admin. The worker then emails each included expert a new password.
+         * @description 403 unless you are a super admin. The worker then emails each included expert a sign-in invite.
          */
         post: operations["approve_batch_api_v1_admin_experts_credentials_batches__batch_id__approve_post"];
         delete?: never;
@@ -11206,8 +11597,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send a new password (super admin)
-         * @description Creates and approves a one-expert batch; the old password stops working once the email is sent.
+         * Send the sign-in invite again (super admin)
+         * @description Creates and approves a one-expert batch; the expert's open sessions end once the invite is sent.
          */
         post: operations["resend_credentials_api_v1_admin_experts_accounts_by_instructor__instructor_id__resend_post"];
         delete?: never;
@@ -12097,7 +12488,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get Plan
+         * @description A plan's details with all its items, archived (past) plans included.
+         */
+        get: operations["planner_get_plan"];
         put?: never;
         post?: never;
         /** Delete Plan */
@@ -12238,6 +12633,27 @@ export interface paths {
         get: operations["learning_paths_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{path_id}/plan-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learning Paths Plan Courses
+         * @description After subscribing to the plan the path recommends: pick the path's covered courses into the
+         *     subscription (a Choose-X plan uses one slot per course, in path order).
+         */
+        post: operations["learning_paths_plan_courses"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18151,27 +18567,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/certificates/signatures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Signatory signatures
-         * @description One handwritten signature per signatory, matched by name, printed above the name on every certificate (completion and CPD). Thabit M. Hejazi and Sahel Mahdi have bundled signatures.
-         */
-        get: operations["list_signatures_api_v1_admin_certificates_signatures_get"];
-        /** Upload or remove a signature */
-        put: operations["put_signature_api_v1_admin_certificates_signatures_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -19511,6 +19906,11 @@ export interface components {
             /** Bookings Count */
             bookings_count: number;
         };
+        /** AdminForgotPasswordRequest */
+        AdminForgotPasswordRequest: {
+            /** Email */
+            email: string;
+        };
         /** AdminGroupCreateRequest */
         AdminGroupCreateRequest: {
             /** Code */
@@ -19840,6 +20240,13 @@ export interface components {
             body: string;
             /** Attachment Ids */
             attachment_ids?: string[];
+        };
+        /** AdminInviteResponse */
+        AdminInviteResponse: {
+            /** Sent */
+            sent: boolean;
+            /** Email */
+            email: string;
         };
         /** AdminLabListOut */
         AdminLabListOut: {
@@ -20335,6 +20742,30 @@ export interface components {
             /** Active Experts */
             active_experts: number;
         };
+        /** AdminPasswordLinkInfo */
+        AdminPasswordLinkInfo: {
+            /**
+             * Purpose
+             * @description `invite` (welcome email) or `reset` (forgot password).
+             */
+            purpose: string;
+            /** Email */
+            email: string;
+            /** First Name */
+            first_name: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Min Length */
+            min_length: number;
+        };
+        /** AdminPasswordLinkRequest */
+        AdminPasswordLinkRequest: {
+            /** Token */
+            token: string;
+        };
         /**
          * AdminPayment
          * @description A B2C payment intent, or a legacy order that reached a gateway (`provider_reference` is its gateway id).
@@ -20727,6 +21158,50 @@ export interface components {
             resource_scopes: string[];
             /** Super Scope */
             super_scope: string;
+            /** Verbs */
+            verbs?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Resources */
+            resources?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Pages */
+            pages?: {
+                [key: string]: components["schemas"]["AdminScopePage"];
+            };
+        };
+        /** AdminScopeHolderAdmin */
+        AdminScopeHolderAdmin: {
+            /**
+             * Admin User Id
+             * Format: uuid
+             */
+            admin_user_id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** AdminScopeHolderPolicy */
+        AdminScopeHolderPolicy: {
+            /**
+             * Policy Id
+             * Format: uuid
+             */
+            policy_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Via */
+            via: string;
         };
         /** AdminScopeOption */
         AdminScopeOption: {
@@ -20734,10 +21209,51 @@ export interface components {
             scope: string;
             /** Action */
             action: string;
+            /**
+             * Verb
+             * @default view
+             */
+            verb: string;
             /** Label */
             label: {
                 [key: string]: string;
             };
+            /** Resources */
+            resources?: string[];
+            /** Pages */
+            pages?: string[];
+            /** Implies */
+            implies?: string[];
+        };
+        /** AdminScopePage */
+        AdminScopePage: {
+            /** Path */
+            path: string;
+            /** Label */
+            label: {
+                [key: string]: string;
+            };
+        };
+        /** AdminScopeUsage */
+        AdminScopeUsage: {
+            /** Scope */
+            scope: string;
+            /** Policies */
+            policies?: components["schemas"]["AdminScopeHolderPolicy"][];
+            /** Admins */
+            admins?: components["schemas"]["AdminScopeHolderAdmin"][];
+        };
+        /**
+         * AdminScopeUsageResponse
+         * @description Who holds each catalog action: the policies that grant it and the admins it reaches.
+         */
+        AdminScopeUsageResponse: {
+            /** Usage */
+            usage: components["schemas"]["AdminScopeUsage"][];
+            /** Admins Total */
+            admins_total: number;
+            /** Policies Total */
+            policies_total: number;
         };
         /** AdminSearchHit */
         AdminSearchHit: {
@@ -20792,6 +21308,13 @@ export interface components {
             revoked_at?: string | null;
             /** Rotated At */
             rotated_at?: string | null;
+        };
+        /** AdminSetPasswordRequest */
+        AdminSetPasswordRequest: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
         };
         /** AdminSlot */
         AdminSlot: {
@@ -21625,6 +22148,63 @@ export interface components {
              */
             updated_at: string;
         };
+        /** AgentTurnOut */
+        AgentTurnOut: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "copilot" | "executive";
+            /**
+             * Status
+             * @description interrupted: the runner stopped beating (its process died) and no retry picked it up
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
+            /** Thread Id */
+            thread_id?: string | null;
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "temporal" | "inline";
+            /** Attempts */
+            attempts: number;
+            /**
+             * Message
+             * @description The admin's message (to show it again while the turn runs)
+             */
+            message: string;
+            /** Specialist */
+            specialist?: string | null;
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Final
+             * @description The final event of a done turn
+             */
+            final?: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** AgentTurnRequest */
         AgentTurnRequest: {
             /** Message */
@@ -21646,6 +22226,8 @@ export interface components {
              * @enum {string}
              */
             locale: "ar" | "en";
+            /** Action */
+            action?: "build_now" | null;
         };
         /** Announcement */
         Announcement: {
@@ -23493,6 +24075,27 @@ export interface components {
              */
             confirm: boolean;
         };
+        /** Body_upload_report_file_api_v1_admin_reports_files_post */
+        Body_upload_report_file_api_v1_admin_reports_files_post: {
+            /**
+             * File
+             * @description The exported .xlsx, .pdf or .csv
+             */
+            file: string;
+            /** Title */
+            title: string;
+            /**
+             * Source
+             * @default table_export
+             * @enum {string}
+             */
+            source: "agent" | "table_export" | "report_editor" | "resource_report";
+            /**
+             * Meta
+             * @description JSON: page, rows, columns, filters…
+             */
+            meta?: string | null;
+        };
         /** BookingCheckoutRequest */
         BookingCheckoutRequest: {
             /**
@@ -23664,6 +24267,15 @@ export interface components {
             graph: {
                 [key: string]: unknown;
             };
+        };
+        /** BulkAccessExtensionCheckoutRequest */
+        BulkAccessExtensionCheckoutRequest: {
+            /** Entitlement Ids */
+            entitlement_ids: string[];
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
         };
         /** BulkApplyRequest */
         BulkApplyRequest: {
@@ -24736,6 +25348,7 @@ export interface components {
             show_cpd: boolean;
             /**
              * Show Qr
+             * @description No effect: the certificate no longer prints a QR code.
              * @default true
              */
             show_qr: boolean;
@@ -24985,13 +25598,6 @@ export interface components {
             /** Note */
             note?: string | null;
         };
-        /** ChangePasswordRequest */
-        ChangePasswordRequest: {
-            /** Current Password */
-            current_password: string;
-            /** New Password */
-            new_password: string;
-        };
         /** ChangeRequestListOut */
         ChangeRequestListOut: {
             /** Items */
@@ -25206,6 +25812,8 @@ export interface components {
             voucher_ids?: string[] | null;
             referral?: components["schemas"]["ReferralIn"] | null;
             shipping_address?: components["schemas"]["ShippingAddressIn"] | null;
+            /** Addons */
+            addons?: ("cpd_certificate" | "physical_certificate")[] | null;
         };
         /** CheckoutSessionResponse */
         CheckoutSessionResponse: {
@@ -25313,6 +25921,21 @@ export interface components {
             signals?: {
                 [key: string]: boolean;
             };
+        };
+        /** CodeRequest */
+        CodeRequest: {
+            /** Email */
+            email: string;
+        };
+        /** CodeSentResponse */
+        CodeSentResponse: {
+            /**
+             * Accepted
+             * @default true
+             */
+            accepted: boolean;
+            /** Expires In */
+            expires_in: number;
         };
         /** CohortEnrollmentView */
         CohortEnrollmentView: {
@@ -26395,6 +27018,10 @@ export interface components {
             session_id: string | null;
             /** Messages */
             messages: components["schemas"]["ConversationMessageOut"][];
+            /** Brief */
+            brief?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ConversationResponse */
         ConversationResponse: {
@@ -29981,7 +30608,10 @@ export interface components {
             avatar_url?: string | null;
             /** Headline */
             headline?: string | null;
-            /** Must Change Password */
+            /**
+             * Must Change Password
+             * @default false
+             */
             must_change_password: boolean;
             /** Via */
             via: string;
@@ -30352,6 +30982,40 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * ExtendableEntitlementResponse
+         * @description One program for the bulk extension list; `eligible` false comes with a `reason`.
+         */
+        ExtendableEntitlementResponse: {
+            /**
+             * Entitlement Id
+             * Format: uuid
+             */
+            entitlement_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Type */
+            product_type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Extended Days */
+            extended_days?: number | null;
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Eligible */
+            eligible: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** ExtensionPackage */
         ExtensionPackage: {
             /** Legacy Extension Id */
@@ -30497,11 +31161,6 @@ export interface components {
             /** Removed */
             removed: number;
         };
-        /** ForgotPasswordRequest */
-        ForgotPasswordRequest: {
-            /** Email */
-            email: string;
-        };
         /** FormStepPoint */
         FormStepPoint: {
             /** Label */
@@ -30609,6 +31268,27 @@ export interface components {
         GlobalAddonOffersIO: {
             /** Items */
             items: components["schemas"]["GlobalAddonOfferIO"][];
+        };
+        /** GrantImportRequest */
+        GrantImportRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Reason
+             * @description Why the access is given (kept on each order).
+             */
+            reason: string;
+            /** Rows */
+            rows: components["schemas"]["ImportRow"][];
+            /**
+             * Dry Run
+             * @description Only classify the rows; nothing is created or granted.
+             * @default true
+             */
+            dry_run: boolean;
         };
         /** GrantOption */
         GrantOption: {
@@ -30964,6 +31644,79 @@ export interface components {
             failed: {
                 [key: string]: string;
             }[];
+        };
+        /** ImportResult */
+        ImportResult: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Dry Run */
+            dry_run: boolean;
+            summary: components["schemas"]["ImportSummary"];
+            /** Results */
+            results: components["schemas"]["ImportRowResult"][];
+        };
+        /** ImportRow */
+        ImportRow: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** ImportRowResult */
+        ImportRowResult: {
+            /**
+             * Row
+             * @description 1-based position in the request.
+             */
+            row: number;
+            /** Email */
+            email: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "already_owned" | "granted" | "created_granted" | "invalid" | "failed";
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Message */
+            message?: string | null;
+        };
+        /** ImportSummary */
+        ImportSummary: {
+            /** Total */
+            total: number;
+            /**
+             * Already Owned
+             * @default 0
+             */
+            already_owned: number;
+            /**
+             * Granted
+             * @default 0
+             */
+            granted: number;
+            /**
+             * Created Granted
+             * @default 0
+             */
+            created_granted: number;
+            /**
+             * Invalid
+             * @default 0
+             */
+            invalid: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
         };
         /** InboxItemOut */
         InboxItemOut: {
@@ -31970,6 +32723,121 @@ export interface components {
             /** Purchased At */
             purchased_at: string | null;
         };
+        /** LearnerRow */
+        LearnerRow: {
+            /**
+             * Entitlement Id
+             * Format: uuid
+             */
+            entitlement_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Ref */
+            customer_ref: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** State */
+            state: string;
+            /** Source Type */
+            source_type: string;
+            /**
+             * Access Kind
+             * @description purchase, admin_grant, free, subscription or lms_import.
+             */
+            access_kind: string;
+            /** Enrolled At */
+            enrolled_at?: unknown;
+            /** Expires At */
+            expires_at?: unknown;
+            /** Progress Pct */
+            progress_pct?: number | null;
+            /** Last Activity At */
+            last_activity_at?: unknown;
+            /** Certificate Code */
+            certificate_code?: string | null;
+            /** Certificate Issued At */
+            certificate_issued_at?: unknown;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Status */
+            order_status?: string | null;
+            /** Paid Amount */
+            paid_amount?: number | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Payment Provider */
+            payment_provider?: string | null;
+            /** Payment Method */
+            payment_method?: string | null;
+        };
+        /** LearnerSummary */
+        LearnerSummary: {
+            /**
+             * Learners
+             * @default 0
+             */
+            learners: number;
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Expired
+             * @default 0
+             */
+            expired: number;
+            /**
+             * Suspended
+             * @default 0
+             */
+            suspended: number;
+            /**
+             * Revoked
+             * @default 0
+             */
+            revoked: number;
+            /** Avg Progress Pct */
+            avg_progress_pct?: number | null;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Certificates
+             * @default 0
+             */
+            certificates: number;
+            /**
+             * Revenue
+             * @description Paid on this product, per currency.
+             */
+            revenue?: {
+                [key: string]: number;
+            };
+        };
+        /** LearnersPage */
+        LearnersPage: {
+            /** Product */
+            product: {
+                [key: string]: unknown;
+            };
+            summary: components["schemas"]["LearnerSummary"];
+            /** Items */
+            items: components["schemas"]["LearnerRow"][];
+            /** Total */
+            total: number;
+        };
         /**
          * LearningPathHandoffResponse
          * @description The learning path the planner built from the advisor chat; the student opens ``url`` to review
@@ -32069,6 +32937,7 @@ export interface components {
              * @description What the path answers: pain points, weaknesses, strengths, goal
              */
             insights?: components["schemas"]["InsightOut"][];
+            subscription_plan?: components["schemas"]["SubscriptionPlanOut"] | null;
         };
         /** LearningProductResponse */
         LearningProductResponse: {
@@ -32813,6 +33682,11 @@ export interface components {
              * @default true
              */
             requires2fa: boolean;
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Loginname */
+            loginName: string;
         };
         /** MarketerBalanceOut */
         MarketerBalanceOut: {
@@ -34035,6 +34909,20 @@ export interface components {
             /** Answers */
             answers: components["schemas"]["OnboardingAnswerRequest"][];
         };
+        /** OnboardingCategoryResponse */
+        OnboardingCategoryResponse: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Product Count */
+            product_count: number;
+        };
         /**
          * OnboardingContactOut
          * @description The Mastery B2B person who contacts a company after it pays, to onboard the team.
@@ -34063,12 +34951,28 @@ export interface components {
         };
         /** OnboardingOptionsResponse */
         OnboardingOptionsResponse: {
+            /** Categories */
+            categories?: components["schemas"]["OnboardingCategoryResponse"][];
             /** Skills */
             skills?: components["schemas"]["SkillSummaryResponse"][];
             /** Tags */
-            tags?: components["schemas"]["TagSummaryResponse"][];
+            tags?: components["schemas"]["OnboardingTagResponse"][];
             /** Product Types */
-            product_types?: components["schemas"]["ProductTypeResponse"][];
+            product_types?: components["schemas"]["OnboardingProductTypeResponse"][];
+        };
+        /**
+         * OnboardingProductTypeResponse
+         * @description A product type in onboarding, with the categories that offer it.
+         */
+        OnboardingProductTypeResponse: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+            /** Category Ids */
+            category_ids?: string[];
         };
         /** OnboardingQuestionResponse */
         OnboardingQuestionResponse: {
@@ -34089,6 +34993,18 @@ export interface components {
             sort_order: number;
             /** Is Active */
             is_active: boolean;
+        };
+        /**
+         * OnboardingTagResponse
+         * @description A tag in onboarding, with the categories it is typical of.
+         */
+        OnboardingTagResponse: {
+            /** Tag */
+            tag: string;
+            /** Count */
+            count: number;
+            /** Category Ids */
+            category_ids?: string[];
         };
         /** OrderDetailResponse */
         OrderDetailResponse: {
@@ -35009,6 +35925,12 @@ export interface components {
              * @default false
              */
             repeatable: boolean;
+            /**
+             * Via Plan
+             * @description Granted by the path's subscription plan (picked into it after subscribing), not bought
+             * @default false
+             */
+            via_plan: boolean;
         };
         /** PathSummaryOut */
         PathSummaryOut: {
@@ -35522,6 +36444,26 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** PlanCoursesOut */
+        PlanCoursesOut: {
+            /** Added */
+            added: string[];
+            /** Skipped */
+            skipped: components["schemas"]["PlanCoursesSkippedOut"][];
+            /** Plan Type */
+            plan_type: string;
+            path: components["schemas"]["LearningPathOut"];
+        };
+        /** PlanCoursesSkippedOut */
+        PlanCoursesSkippedOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
+        };
         /** PlanDetailOut */
         PlanDetailOut: {
             plan: components["schemas"]["PlanOut"];
@@ -35977,6 +36919,48 @@ export interface components {
             ends_on: string;
             /** Color */
             color?: string | null;
+        };
+        /** PlannerPlanDetailResponse */
+        PlannerPlanDetailResponse: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Title */
+            title: string;
+            /** Goal */
+            goal: string | null;
+            product: components["schemas"]["PlannerProductResponse"] | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "completed" | "archived";
+            /** Source */
+            source: string;
+            /** Color */
+            color: string | null;
+            /** Todo Total */
+            todo_total: number;
+            /** Todo Done */
+            todo_done: number;
+            /** Created At */
+            created_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Items */
+            items: components["schemas"]["PlannerItemResponse"][];
         };
         /** PlannerPlanResponse */
         PlannerPlanResponse: {
@@ -38786,6 +39770,63 @@ export interface components {
              */
             new_lab_id: string;
         };
+        /** ReportFileLink */
+        ReportFileLink: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** Filename */
+            filename: string;
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** ReportFileOut */
+        ReportFileOut: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Created At */
+            created_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /**
+             * Meta
+             * @default {}
+             */
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        /** ReportFilePage */
+        ReportFilePage: {
+            /** Items */
+            items: components["schemas"]["ReportFileOut"][];
+            /** Total */
+            total: number;
+        };
         /** ReportOut */
         ReportOut: {
             /**
@@ -38958,13 +39999,6 @@ export interface components {
             /** Voided */
             voided: number;
         };
-        /** ResetPasswordRequest */
-        ResetPasswordRequest: {
-            /** Token */
-            token: string;
-            /** New Password */
-            new_password: string;
-        };
         /** ResolutionResponse */
         ResolutionResponse: {
             /**
@@ -39094,6 +40128,73 @@ export interface components {
             /** Last Synced At */
             last_synced_at: string | null;
             legacy_detail?: components["schemas"]["LearningResourceDetailResponse"] | null;
+        };
+        /** ResourceRow */
+        ResourceRow: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Product Type */
+            product_type: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Learners
+             * @default 0
+             */
+            learners: number;
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Expired
+             * @default 0
+             */
+            expired: number;
+            /**
+             * Suspended
+             * @default 0
+             */
+            suspended: number;
+            /**
+             * Revoked
+             * @default 0
+             */
+            revoked: number;
+            /**
+             * Avg Progress Pct
+             * @description Average over active and expired access.
+             */
+            avg_progress_pct?: number | null;
+            /**
+             * Completed
+             * @description Learners at 100% progress.
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Certificates
+             * @description Certificates issued (ours and the LMS's).
+             * @default 0
+             */
+            certificates: number;
+            /** Last Enrolled At */
+            last_enrolled_at?: unknown;
+        };
+        /** ResourcesPage */
+        ResourcesPage: {
+            /** Items */
+            items: components["schemas"]["ResourceRow"][];
+            /** Total */
+            total: number;
         };
         /** RestoreIn */
         RestoreIn: {
@@ -40739,6 +41840,11 @@ export interface components {
             sort_order: number;
             /** Category Ids */
             category_ids?: string[];
+            /**
+             * Product Count
+             * @default 0
+             */
+            product_count: number;
         };
         /** SkillView */
         SkillView: {
@@ -41986,6 +43092,46 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * SubscriptionPlanOut
+         * @description The subscription plan that funds part of the path: its courses are picked into it after subscribing.
+         */
+        SubscriptionPlanOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Plan Type */
+            plan_type: string;
+            /** Billing Interval */
+            billing_interval: string;
+            /**
+             * Price
+             * @description Per billing interval, in the path's currency
+             */
+            price: number;
+            /** Monthly Price */
+            monthly_price: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Selection Allowance */
+            selection_allowance: number | null;
+            /**
+             * Covered Count
+             * @description Path courses the plan grants
+             */
+            covered_count: number;
+            /**
+             * Pending Count
+             * @description Covered courses the student does not have yet
+             */
+            pending_count: number;
+            /**
+             * Subscribed
+             * @description Whether the student has an active subscription to it (null: not checked)
+             */
+            subscribed?: boolean | null;
+        };
         /** SubscriptionPlanProductIn */
         SubscriptionPlanProductIn: {
             /**
@@ -42438,13 +43584,6 @@ export interface components {
             surface: string;
             /** Minutes */
             minutes: number;
-        };
-        /** TagSummaryResponse */
-        TagSummaryResponse: {
-            /** Tag */
-            tag: string;
-            /** Count */
-            count: number;
         };
         /** TamaraCountryResponse */
         TamaraCountryResponse: {
@@ -43604,6 +44743,13 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["IssueOut"][];
         };
+        /** VerifyCodeRequest */
+        VerifyCodeRequest: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+        };
         /** VersionListOut */
         VersionListOut: {
             /** Items */
@@ -44188,6 +45334,11 @@ export interface components {
              * @default 0
              */
             score: number;
+            /**
+             * Related
+             * @default false
+             */
+            related: boolean;
         };
         /** AnalyticsOut */
         app__modules__affiliates__presentation__schemas__AnalyticsOut: {
@@ -44203,11 +45354,6 @@ export interface components {
             top: {
                 [key: string]: unknown;
             }[];
-        };
-        /** LoginRequest */
-        app__modules__auth__presentation__schemas__LoginRequest: {
-            /** Loginname */
-            loginName: string;
         };
         /** LogoutRequest */
         app__modules__auth__presentation__schemas__LogoutRequest: {
@@ -44538,13 +45684,6 @@ export interface components {
             /** History */
             history?: components["schemas"]["HistoryItem"][];
             context?: components["schemas"]["TurnContext"] | null;
-        };
-        /** LoginRequest */
-        app__modules__expert_portal__presentation__auth_router__LoginRequest: {
-            /** Email */
-            email: string;
-            /** Password */
-            password: string;
         };
         /** LogoutRequest */
         app__modules__expert_portal__presentation__auth_router__LogoutRequest: {
@@ -44991,6 +46130,74 @@ export interface operations {
             };
         };
     };
+    extendable_entitlements_api_v1_me_access_extensions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendableEntitlementResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_access_extension_checkout_api_v1_access_extensions_checkout_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAccessExtensionCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     access_extension_checkout_api_v1_access_extensions_checkout_post: {
         parameters: {
             query?: never;
@@ -45049,6 +46256,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminAuthResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_forgot_password_api_v1_admin_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_password_link_api_v1_admin_auth_password_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPasswordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPasswordLinkInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_password_api_v1_admin_auth_password_set_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -45615,6 +46921,38 @@ export interface operations {
             };
         };
     };
+    scope_usage_api_v1_admin_iam_scopes_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminScopeUsageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_directory_api_v1_admin_iam_directory_get: {
         parameters: {
             query?: {
@@ -45744,6 +47082,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_admin_invite_api_v1_admin_iam_users__admin_user_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Admin user id. */
+                admin_user_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInviteResponse"];
                 };
             };
             /** @description Validation Error */
@@ -48358,6 +49731,148 @@ export interface operations {
             };
         };
     };
+    admin_agents_turns_active: {
+        parameters: {
+            query?: {
+                /** @description Only the turn running in this conversation */
+                thread_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_turn_events: {
+        parameters: {
+            query?: {
+                /** @description Resume after this event id (SSE `id`); omit to replay the turn */
+                after?: string | null;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_agents_turn_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_agents_actions: {
         parameters: {
             query?: {
@@ -49857,6 +51372,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_turns_active: {
+        parameters: {
+            query?: {
+                thread_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_turn_events: {
+        parameters: {
+            query?: {
+                after?: string | null;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_executive_turn_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurnOut"];
                 };
             };
             /** @description Validation Error */
@@ -54873,45 +56528,6 @@ export interface operations {
             };
         };
     };
-    create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
-                customer_ref: string;
-            };
-            cookie?: {
-                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
-                b2c_admin_access_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchGrantRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BatchGrantResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     grant_options_api_v1_admin_customers__customer_ref__grant_options_get: {
         parameters: {
             query?: {
@@ -54939,6 +56555,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrantOption"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_grants_batch_api_v1_admin_customers__customer_ref__grants_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchGrantResult"];
                 };
             };
             /** @description Validation Error */
@@ -55268,6 +56923,260 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsQuizAttemptDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_grants_by_email_api_v1_admin_access_imports_grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_report_files_api_v1_admin_reports_files_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                source?: ("agent" | "table_export" | "report_editor" | "resource_report") | null;
+                kind?: ("xlsx" | "pdf" | "csv") | null;
+                /** @description Only the caller's files. */
+                mine?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportFilePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_report_file_api_v1_admin_reports_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_report_file_api_v1_admin_reports_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_file_link_api_v1_admin_reports_files__file_id__link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportFileLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_file_api_v1_admin_reports_files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resources_report_api_v1_admin_reports_resources_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                product_type?: ("course" | "diploma" | "package" | "bundle" | "live_diploma") | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resource_learners_report_api_v1_admin_reports_resources__product_id__learners_get: {
+        parameters: {
+            query?: {
+                state?: ("active" | "expired" | "suspended" | "revoked") | null;
+                query?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnersPage"];
                 };
             };
             /** @description Validation Error */
@@ -56949,7 +58858,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__modules__auth__presentation__schemas__LoginRequest"];
+                "application/json": components["schemas"]["LoginRequest"];
             };
         };
         responses: {
@@ -65240,6 +67149,74 @@ export interface operations {
             };
         };
     };
+    list_signatures_api_v1_admin_certificates_signatures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_signature_api_v1_admin_certificates_signatures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_cpd_template_api_v1_admin_certificates_cpd_template_get: {
         parameters: {
             query?: never;
@@ -66655,7 +68632,7 @@ export interface operations {
             };
         };
     };
-    login_api_v1_expert_auth_login_post: {
+    request_code_api_v1_expert_auth_login_code_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -66664,7 +68641,40 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__modules__expert_portal__presentation__auth_router__LoginRequest"];
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_code_api_v1_expert_auth_login_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyCodeRequest"];
             };
         };
         responses: {
@@ -66772,106 +68782,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ExpertMeResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    change_password_api_v1_expert_auth_change_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                b2c_expert_access_token?: string | null;
-                b2c_access_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    forgot_password_api_v1_expert_auth_forgot_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForgotPasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: boolean;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reset_password_api_v1_expert_auth_reset_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetPasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -70280,6 +72190,39 @@ export interface operations {
             };
         };
     };
+    planner_get_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerPlanDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     planner_delete_plan: {
         parameters: {
             query?: never;
@@ -70624,6 +72567,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearningPathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_paths_plan_courses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanCoursesOut"];
                 };
             };
             /** @description Validation Error */
@@ -75887,6 +77863,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RequestReceipt"];
                 };
+            };
+            /** @description This email already has a pending or accepted application: `detail = {code: trainer_application_exists, status}`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -83932,74 +85915,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
-                };
-            };
-        };
-    };
-    list_signatures_api_v1_admin_certificates_signatures_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
-                b2c_admin_access_token?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignaturesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_signature_api_v1_admin_certificates_signatures_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
-                b2c_admin_access_token?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignatureIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignaturesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
