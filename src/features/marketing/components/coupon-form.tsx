@@ -30,8 +30,9 @@ type FormState = {
   subscriptionMonths: string;
 };
 
-/** Product types that together mean "every product except subscriptions". */
-const ONE_OFF_TYPES = ["course", "diploma", "live_diploma", "package", "bundle", "consultation"] as const;
+/** Product types that together mean "every product except subscriptions". Live diplomas are left
+ * out: no coupon ever applies to them (the backend enforces it). */
+const ONE_OFF_TYPES = ["course", "diploma", "package", "bundle", "consultation"] as const;
 
 const toMajor = (minor: number | null | undefined) => (minor == null ? "" : String(minor / 100));
 const toMinor = (major: string) => (major.trim() === "" ? null : Math.round(Number(major) * 100));
@@ -106,7 +107,7 @@ export function CouponForm({
     staleTime: 5 * 60_000,
   });
   const productOptions = (products.data?.items ?? [])
-    .filter((p) => p.product_id)
+    .filter((p) => p.product_id && p.product_type !== "live_diploma")
     .map((p) => ({ value: String(p.product_id), label: p.title ?? p.slug ?? String(p.product_id) }));
   const categoryOptions = (categories.data?.items ?? [])
     .filter((c) => c.category_id)
@@ -226,14 +227,17 @@ export function CouponForm({
           <MultiSelect label={t("كل الفئات", "All categories")} options={categoryOptions} selected={form.categoryIds} onChange={set("categoryIds")} searchPlaceholder={t("ابحث عن فئة…", "Search categories…")} />
         </div>
         <span className="ma-help">
-          {t("بدون اختيار يسري الكوبون على الطلب كله.", "With nothing selected the coupon applies to the whole order.")}
+          {t(
+            "بدون اختيار يسري الكوبون على الطلب كله. لا تسري الكوبونات أبداً على الدبلومات المباشرة.",
+            "With nothing selected the coupon applies to the whole order. Coupons never apply to live diplomas.",
+          )}
         </span>
       </div>
 
       <Check
         id="coupon-one-off"
         label={t("يسري على كل المنتجات (بدون الاشتراكات)", "Valid on every product (not subscriptions)")}
-        hint={t("الدورات والدبلومات والدبلومات المباشرة والباقات والاستشارات", "courses, diplomas, live diplomas, packages, bundles, consultations")}
+        hint={t("الدورات والدبلومات والباقات والاستشارات (عدا الدبلومات المباشرة)", "courses, diplomas, packages, bundles, consultations (not live diplomas)")}
         checked={form.oneOffProducts}
         onChange={set("oneOffProducts")}
       />
