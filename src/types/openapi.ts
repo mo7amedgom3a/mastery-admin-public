@@ -27217,7 +27217,7 @@ export interface components {
              * Product Types
              * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out.
              */
-            product_types?: ("subscription" | "course" | "diploma" | "live_diploma" | "package" | "bundle" | "consultation")[];
+            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.
@@ -27298,7 +27298,7 @@ export interface components {
              * Product Types
              * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out.
              */
-            product_types?: ("subscription" | "course" | "diploma" | "live_diploma" | "package" | "bundle" | "consultation")[];
+            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.
