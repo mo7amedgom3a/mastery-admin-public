@@ -209,8 +209,8 @@ export function ExpertCredentialBatchPage() {
         onOpenChange={setApproving}
         title={t("اعتماد وإرسال", "Approve & send")}
         message={t(
-          `سيصل ${batch.included_items} خبيرًا بريد بكلمة مرور جديدة لا يمكن استرجاعها. لا يمكن التراجع عن الرسائل التي أُرسلت.`,
-          `${batch.included_items} expert(s) will each get an email with a new password. Emails already sent cannot be recalled.`,
+          `سيصل ${batch.included_items} خبيرًا بريد دعوة للدخول ببريدهم ورمز يصلهم عليه (بلا كلمة مرور). لا يمكن التراجع عن الرسائل التي أُرسلت.`,
+          `${batch.included_items} expert(s) will each get an invite to sign in with their email and an emailed code (no password). Emails already sent cannot be recalled.`,
         )}
         confirmLabel={t("اعتماد وإرسال", "Approve & send")}
         tone="primary"

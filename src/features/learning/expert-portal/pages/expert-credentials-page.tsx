@@ -58,8 +58,8 @@ function BatchesTab() {
     <>
       <Alert kind="info" title={t("لا يُرسل أي بريد قبل اعتماد مدير عام", "No email goes out before a super admin approves")}>
         {t(
-          "أنشئ قائمة بكل الخبراء الذين ليس لهم دخول بعد، وراجع البريد المقترح لكل واحد (من ملف الاستشارات، ثم حساب الطالب، ثم النظام القديم). بعد الاعتماد تُولَّد كلمة مرور عشوائية لكل خبير لحظة الإرسال ولا تُحفظ إلا مشفّرة، ويُطلب منه تغييرها عند أول دخول.",
-          "Build a list of every expert without a sign-in and review the suggested email for each (consultant profile, then student account, then the legacy LMS). After approval a random password is generated per expert at send time, stored only hashed, and must be changed at first sign-in.",
+          "أنشئ قائمة بكل الخبراء الذين ليس لهم دخول بعد، وراجع البريد المقترح لكل واحد (من ملف الاستشارات، ثم حساب الطالب، ثم النظام القديم). بعد الاعتماد يصل كل خبير بريد دعوة. لا توجد كلمة مرور: يدخل الخبير ببريده ويصله رمز دخول من ستة أرقام في كل مرة، مثل الطلاب.",
+          "Build a list of every expert without a sign-in and review the suggested email for each (consultant profile, then student account, then the legacy LMS). After approval each expert gets an invite email. There is no password: experts sign in with their email and a six-digit code emailed each time, like students.",
         )}
       </Alert>
       {create.error ? <ErrorAlert error={create.error} /> : null}
@@ -97,7 +97,7 @@ function AccountsTab({ superAdmin }: { superAdmin: boolean }) {
     mutationFn: (row: ExpertAccount) => resendExpertCredentials(row.instructor_id),
     onSuccess: () => {
       setResendFor(null);
-      toast.success(t("سيصل الخبير بريد بكلمة مرور جديدة خلال دقيقة", "The expert will get a new password within a minute"));
+      toast.success(t("سيصل الخبير بريد الدعوة خلال دقيقة", "The expert will get the invite within a minute"));
       refresh();
     },
   });
@@ -116,7 +116,6 @@ function AccountsTab({ superAdmin }: { superAdmin: boolean }) {
       ),
     },
     { key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status, cell: (row) => <Badge def={ACCOUNT_STATUS[row.status]} /> },
-    { key: "password", header: t("كلمة المرور", "Password"), exportValue: (row) => (row.must_change_password ? "temporary" : "own"), cell: (row) => (row.must_change_password ? t("مؤقتة", "Temporary") : t("اختارها الخبير", "Chosen by expert")) },
     { key: "sent", header: t("أُرسلت", "Sent"), exportKind: "datetime", exportValue: (row) => row.credentials_sent_at, cell: (row) => (row.credentials_sent_at ? formatDateTime(row.credentials_sent_at) : "—") },
     { key: "login", header: t("آخر دخول", "Last sign-in"), exportKind: "datetime", sortable: true, sortValue: (row) => row.last_login_at ?? "", exportValue: (row) => row.last_login_at, cell: (row) => (row.last_login_at ? formatDateTime(row.last_login_at) : "—") },
     {
@@ -126,7 +125,7 @@ function AccountsTab({ superAdmin }: { superAdmin: boolean }) {
       cell: (row) => (
         <span className="ma-cell-flex" style={{ gap: 6 }}>
           <Button sm kind="ghost" label={row.status === "disabled" ? t("تفعيل", "Enable") : t("إيقاف", "Disable")} disabled={status.isPending} onClick={() => status.mutate(row)} />
-          {superAdmin ? <Button sm kind="ghost" label={t("كلمة مرور جديدة", "New password")} onClick={() => setResendFor(row)} /> : null}
+          {superAdmin ? <Button sm kind="ghost" label={t("إعادة إرسال الدعوة", "Resend invite")} onClick={() => setResendFor(row)} /> : null}
         </span>
       ),
     },
@@ -147,10 +146,10 @@ function AccountsTab({ superAdmin }: { superAdmin: boolean }) {
       <ConfirmModal
         open={!!resendFor}
         onOpenChange={(open) => !open && setResendFor(null)}
-        title={t("إرسال كلمة مرور جديدة", "Send a new password")}
+        title={t("إعادة إرسال الدعوة", "Resend the invite")}
         message={t(
-          `يصل ${resendFor?.display_name ?? ""} بريد بكلمة مرور جديدة على ${resendFor?.email ?? ""}، وتتوقف كلمة المرور الحالية وكل جلساته فور الإرسال.`,
-          `${resendFor?.display_name ?? ""} gets a new password at ${resendFor?.email ?? ""}; the current password and all sessions stop working once it is sent.`,
+          `يصل ${resendFor?.display_name ?? ""} بريد الدعوة على ${resendFor?.email ?? ""}، وتنتهي جلساته المفتوحة فور الإرسال. يدخل بعدها ببريده ورمز يصله عليه.`,
+          `${resendFor?.display_name ?? ""} gets the invite at ${resendFor?.email ?? ""}; their open sessions end once it is sent. They then sign in with that email and a code sent to it.`,
         )}
         confirmLabel={t("إرسال", "Send")}
         tone="primary"
@@ -176,7 +175,7 @@ export function ExpertCredentialsPage() {
         title={t("دخول الخبراء", "Expert sign-ins")}
         sub={
           <>
-            {t("كلمات مرور لوحة الخبير: قوائم الإرسال وحسابات الخبراء. الخبير يدخل من ", "Expert dashboard passwords: send batches and expert accounts. Experts sign in at ")}
+            {t("دعوات لوحة الخبير: قوائم الإرسال وحسابات الخبراء. الخبير يدخل ببريده ورمز يصله عليه من ", "Expert dashboard invites: send batches and expert accounts. Experts sign in with their email and an emailed code at ")}
             <bdi dir="ltr">/expert/login</bdi>
           </>
         }

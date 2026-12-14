@@ -55,7 +55,7 @@ export function updateCredentialItem(batch_id: string, item_id: string, body: Up
   return apiPatch(expertCredentialsPaths.item, { path: { batch_id, item_id }, body });
 }
 
-/** Super admin only: the worker then emails each included expert a new password. */
+/** Super admin only: the worker then emails each included expert a sign-in invite (no password). */
 export function approveCredentialBatch(batch_id: string): Promise<CredentialBatchDetail> {
   return apiPost(expertCredentialsPaths.approve, { path: { batch_id } });
 }
@@ -73,7 +73,7 @@ export function setExpertAccountStatus(expert_account_id: string, status: "activ
   return apiPatch(expertCredentialsPaths.account, { path: { expert_account_id }, body: { status } });
 }
 
-/** Super admin only: a one-expert batch, approved at once. The old password stops working when it is sent. */
+/** Super admin only: a one-expert batch, approved at once. The expert's open sessions end when it is sent. */
 export function resendExpertCredentials(instructor_id: string, email?: string | null): Promise<CredentialBatchDetail> {
   return apiPost(expertCredentialsPaths.resend, { path: { instructor_id }, body: email ? { email } : {} });
 }
