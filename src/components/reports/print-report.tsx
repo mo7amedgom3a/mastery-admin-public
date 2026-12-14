@@ -1,6 +1,6 @@
 import { dirOf, translate, type Lang } from "@/lib/i18n";
 import { formatExportCell } from "@/lib/export/columns";
-import type { ExportColumn, ExportMeta } from "@/lib/export/types";
+import type { ExportColumn, ExportMeta, PdfOrientation } from "@/lib/export/types";
 import logoSvg from "@/assets/brand/ma-logo-coral-ink.svg?raw";
 
 /** A pre-rendered chart image placed between the summary tiles and the table. */
@@ -14,31 +14,89 @@ export type PrintReportProps<T> = {
   rows: T[];
   meta?: ExportMeta;
   figures?: PrintFigure[];
+  /** Line under the title (report editor). */
+  subtitle?: string;
+  /** Paragraphs shown before the table. */
+  intro?: string;
+  /** Notes / conclusion after the table. */
+  notes?: string;
+  /** "Prepared by" line in the meta block. */
+  preparedBy?: string;
+  /** A4 orientation; landscape renders the report wider so `renderReportToPdf` can fit it. */
+  orientation?: PdfOrientation;
+  /** Summary tiles (default shown). */
+  showSummary?: boolean;
+  /** Filter lines in the meta block (default shown). */
+  showFilters?: boolean;
+  /** Render in the page flow (editor preview) instead of off-screen for the PDF capture. */
+  preview?: boolean;
 };
 
+function Paragraphs({ text, className }: { text: string; className: string }) {
+  const parts = text.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+  return (
+    <div className={className} data-pdf-block>
+      {parts.map((part, index) => (
+        <p key={index}>{part}</p>
+      ))}
+    </div>
+  );
+}
+
 const isNumeric = (column: ExportColumn<never>) => column.align === "end" || column.kind === "money" || column.kind === "number";
-const cellClass = (column: ExportColumn<never>) =>
-  [isNumeric(column) ? "is-num" : "", column.kind && column.kind !== "text" ? "is-nowrap" : ""].filter(Boolean).join(" ") || undefined;
+/** Long unbroken values (emails, ids, links) may break anywhere; words and dates stay whole. */
+const LONG_TOKEN = /\S{22,}/;
+const cellClass = (column: ExportColumn<never>, text: string) =>
+  [
+    isNumeric(column) ? "is-num" : "",
+    column.kind && column.kind !== "text" ? "is-nowrap" : "",
+    LONG_TOKEN.test(text) ? "is-break" : "",
+  ]
+    .filter(Boolean)
+    .join(" ") || undefined;
 
 /**
  * The branded A4 report that `lib/export/pdf.ts` rasterises: kit logo, title with the coral rule,
  * meta lines, summary tiles and the table. Styled by `styles/print.css` (always the light palette).
  * `data-pdf-*` attributes mark the page-break candidates the paginator measures.
  */
-export function PrintReport<T>({ lang, title, generatedAt, columns, rows, meta, figures }: PrintReportProps<T>) {
+export function PrintReport<T>({
+  lang,
+  title,
+  generatedAt,
+  columns,
+  rows,
+  meta,
+  figures,
+  subtitle,
+  intro,
+  notes,
+  preparedBy,
+  orientation = "portrait",
+  showSummary = true,
+  showFilters = true,
+  preview = false,
+}: PrintReportProps<T>) {
   const t = (ar: string, en: string) => translate(lang, ar, en);
+  const className = ["pdf-report", orientation === "landscape" ? "pdf-report--landscape" : "", preview ? "pdf-report--preview" : ""].filter(Boolean).join(" ");
   return (
-    <div className="pdf-report" dir={dirOf(lang)} lang={lang}>
+    <div className={className} dir={dirOf(lang)} lang={lang}>
       <div data-pdf-block>
         <div className="pdf-report__brand">
           <span role="img" aria-label="Mastery Academy" dangerouslySetInnerHTML={{ __html: logoSvg }} />
           <span className="pdf-report__brand-note">{t("لوحة الإدارة", "Admin dashboard")}</span>
         </div>
         <h1 className="pdf-report__title">{title}</h1>
+        {subtitle ? <div className="pdf-report__subtitle">{subtitle}</div> : null}
         <div className="pdf-report__rule" />
         <div className="pdf-report__meta">
           <span>{generatedAt}</span>
-          {(meta?.filters ?? []).map((line) => (
+          {preparedBy ? (
+            <span>
+              {t("أعدّه", "Prepared by")}: {preparedBy}
+            </span>
+          ) : null}
+          {(showFilters ? (meta?.filters ?? []) : []).map((line) => (
             <span key={line}>{line}</span>
           ))}
           <span>
@@ -47,7 +105,9 @@ export function PrintReport<T>({ lang, title, generatedAt, columns, rows, meta, 
         </div>
       </div>
 
-      {meta?.summary?.length ? (
+      {intro?.trim() ? <Paragraphs text={intro} className="pdf-report__text" /> : null}
+
+      {showSummary && meta?.summary?.length ? (
         <div className="pdf-report__summary" data-pdf-block>
           {meta.summary.map((tile) => (
             <div className="pdf-report__tile" key={tile.label}>
@@ -69,7 +129,7 @@ export function PrintReport<T>({ lang, title, generatedAt, columns, rows, meta, 
           {t("لا توجد بيانات.", "No data.")}
         </div>
       ) : (
-        <table className="pdf-report__table">
+        <table className={columns.length > 8 ? "pdf-report__table pdf-report__table--dense" : "pdf-report__table"}>
           <thead>
             <tr>
               {columns.map((column) => (
@@ -82,16 +142,21 @@ export function PrintReport<T>({ lang, title, generatedAt, columns, rows, meta, 
           <tbody>
             {rows.map((row, index) => (
               <tr key={index}>
-                {columns.map((column) => (
-                  <td key={column.key} className={cellClass(column)}>
-                    <bdi>{formatExportCell(column, row)}</bdi>
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  const text = formatExportCell(column, row);
+                  return (
+                    <td key={column.key} className={cellClass(column, text)}>
+                      <bdi>{text}</bdi>
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       )}
+
+      {notes?.trim() ? <Paragraphs text={notes} className="pdf-report__text pdf-report__text--notes" /> : null}
 
       {meta?.truncated ? (
         <div className="pdf-report__note" data-pdf-block>

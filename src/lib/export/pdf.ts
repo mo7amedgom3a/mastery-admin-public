@@ -1,8 +1,10 @@
 import { createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 
-const A4_W_MM = 210;
-const A4_H_MM = 297;
+import type { PdfOrientation } from "./types";
+
+const A4_SHORT_MM = 210;
+const A4_LONG_MM = 297;
 const MARGIN_MM = 10;
 const FOOTER_MM = 8;
 const SCALE = 2;
@@ -37,7 +39,9 @@ function pinClone(cloned: HTMLElement) {
  * Paginates a `.pdf-report` element into A4 pages. Pages break only on row / block boundaries, the table
  * header repeats on each page, and each page is rasterised separately (keeps canvases under browser size limits).
  */
-async function paginateToPdf(el: HTMLElement, filename: string): Promise<void> {
+async function paginateToPdf(el: HTMLElement, orientation: PdfOrientation): Promise<Blob> {
+  const A4_W_MM = orientation === "landscape" ? A4_LONG_MM : A4_SHORT_MM;
+  const A4_H_MM = orientation === "landscape" ? A4_SHORT_MM : A4_LONG_MM;
   const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import("jspdf"), import("html2canvas")]);
 
   const box = el.getBoundingClientRect();
@@ -94,7 +98,7 @@ async function paginateToPdf(el: HTMLElement, filename: string): Promise<void> {
 
   const headCanvas = head && pages.length > 1 ? await capture(head.top, headH) : undefined;
 
-  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pdf = new jsPDF({ orientation, unit: "mm", format: "a4" });
   const contentW = A4_W_MM - 2 * MARGIN_MM;
 
   for (let i = 0; i < pages.length; i++) {
@@ -125,11 +129,21 @@ async function paginateToPdf(el: HTMLElement, filename: string): Promise<void> {
     pdf.text("Mastery Academy", MARGIN_MM, A4_H_MM - MARGIN_MM + 2);
   }
 
-  pdf.save(filename.endsWith(".pdf") ? filename : `${filename}.pdf`);
+  return pdf.output("blob");
 }
 
-/** Mounts a `PrintReport` off-screen, waits for fonts/layout, paginates it to a PDF download, then unmounts. */
-export async function renderReportToPdf(report: ReactElement, filename: string): Promise<void> {
+export type RenderPdfOptions = {
+  /** Page orientation; the report element must be rendered at the matching width (`PrintReport orientation`). */
+  orientation?: PdfOrientation;
+  /** Download the file (default). `false` only builds the blob. */
+  download?: boolean;
+};
+
+/**
+ * Mounts a `PrintReport` off-screen, waits for fonts/layout, paginates it to a PDF, downloads it and returns
+ * the blob (so callers can keep a copy in the reports library), then unmounts.
+ */
+export async function renderReportToPdf(report: ReactElement, filename: string, { orientation = "portrait", download = true }: RenderPdfOptions = {}): Promise<Blob> {
   const host = document.createElement("div");
   document.body.appendChild(host);
   const root = createRoot(host);
@@ -143,7 +157,12 @@ export async function renderReportToPdf(report: ReactElement, filename: string):
     await document.fonts?.ready;
     await frame();
     if (!el) throw new Error("PDF report failed to render");
-    await withProbeFix(() => paginateToPdf(el, filename));
+    const blob = await withProbeFix(() => paginateToPdf(el, orientation));
+    if (download) {
+      const { saveAs } = await import("file-saver");
+      saveAs(blob, filename.endsWith(".pdf") ? filename : `${filename}.pdf`);
+    }
+    return blob;
   } finally {
     root.unmount();
     host.remove();

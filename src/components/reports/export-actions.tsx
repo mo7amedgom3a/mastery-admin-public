@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useT } from "@/lib/i18n";
@@ -13,6 +14,8 @@ export type ExportActionsProps = {
   onExportCsv?: () => void | Promise<void>;
   onExportExcel?: () => void | Promise<void>;
   onExportPdf?: () => void | Promise<void>;
+  /** Opens the advanced export (range, columns, criteria, format, report editor). */
+  onAdvanced?: () => void;
   isExportingPdf?: boolean;
   isExportingExcel?: boolean;
   disabled?: boolean;
@@ -23,6 +26,7 @@ export function ExportActions({
   onExportCsv,
   onExportExcel,
   onExportPdf,
+  onAdvanced,
   isExportingPdf = false,
   isExportingExcel = false,
   disabled = false,
@@ -87,6 +91,9 @@ export function ExportActions({
             disabled={disabled || busy}
           />
         )}
+        {onAdvanced && (
+          <Button kind="soft" icon="filter" label={t("تصدير متقدّم", "Advanced export")} onClick={onAdvanced} disabled={disabled || busy} />
+        )}
       </div>
     );
   }
@@ -123,6 +130,15 @@ export function ExportActions({
             <Icon name="file" />
             <span>{t("تصدير كملف PDF", "Export as PDF")}</span>
           </DropdownMenuItem>
+        )}
+        {onAdvanced && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onAdvanced} disabled={busy}>
+              <Icon name="filter" />
+              <span>{t("تصدير متقدّم…", "Advanced export…")}</span>
+            </DropdownMenuItem>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

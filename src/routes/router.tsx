@@ -120,6 +120,8 @@ import BehaviorOverviewPage from "@/features/analytics/pages/behavior-page";
 import FunnelsPage from "@/features/analytics/pages/funnels-page";
 import PostHogAnalyticsPage from "@/features/analytics/pages/posthog-page";
 import BehaviorMapPage from "@/features/analytics/pages/behavior-map-page";
+import ReportLibraryPage from "@/features/analytics/pages/report-library-page";
+import ResourcesReportPage from "@/features/analytics/pages/resources-report-page";
 import SearchPage from "@/features/dashboard/pages/search-page";
 import { CertificatesPage as IssuedCertificatesPage } from "@/features/certificates/pages/certificates-page";
 import {
@@ -320,6 +322,8 @@ export const ROUTER = createBrowserRouter([
       { path: "analytics/affiliates/legacy", element: <AffiliatesReportPage /> },
       { path: "analytics/ratings", element: <RatingsPage /> },
       { path: "analytics/certificates", element: <CertificatesPage /> },
+      { path: "analytics/resources", element: <ResourcesReportPage /> },
+      { path: "analytics/library", element: <ReportLibraryPage /> },
       { path: "analytics/behavior", element: <BehaviorOverviewPage /> },
       { path: "analytics/funnels", element: <FunnelsPage /> },
       { path: "analytics/posthog", element: <PostHogAnalyticsPage /> },

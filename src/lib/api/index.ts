@@ -69,6 +69,8 @@ export * from "@/lib/api/marketing/announcements";
 // Analytics & reporting
 export * from "@/lib/api/analytics/reports";
 export * from "@/lib/api/analytics/behavior";
+export * from "@/lib/api/analytics/report-library";
+export * from "@/lib/api/analytics/resource-reports";
 
 // Search
 export * from "@/lib/api/search/search";

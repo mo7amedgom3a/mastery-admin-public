@@ -21,3 +21,6 @@ export type ExportMeta = {
   /** True when the row cap cut the result short. */
   truncated?: boolean;
 };
+
+/** PDF page orientation (A4). */
+export type PdfOrientation = "portrait" | "landscape";

@@ -22,14 +22,19 @@ export type ExcelExportOptions<T> = {
   rtl: boolean;
   generatedAtLabel: string;
   meta?: ExportMeta;
+  /** Download the file (default). `false` only builds the blob, e.g. to save it to the reports library. */
+  download?: boolean;
 };
 
 function cellValue(value: ExportValue): string | number | boolean | Date | null {
   return value === undefined ? null : value;
 }
 
-/** Writes a branded `.xlsx` (title band, filter lines, ink header row, frozen header, autofilter) and downloads it. */
-export async function exportTableToExcel<T>({ filename, sheetName, title, columns, rows, rtl, generatedAtLabel, meta }: ExcelExportOptions<T>): Promise<void> {
+/**
+ * Writes a branded `.xlsx` (title band, filter lines, ink header row, frozen header, autofilter), downloads it
+ * and returns the same blob so callers can keep a copy in the reports library.
+ */
+export async function exportTableToExcel<T>({ filename, sheetName, title, columns, rows, rtl, generatedAtLabel, meta, download = true }: ExcelExportOptions<T>): Promise<Blob> {
   const { Workbook } = await import("exceljs");
   const workbook = new Workbook();
   workbook.creator = "Mastery Academy";
@@ -103,8 +108,7 @@ export async function exportTableToExcel<T>({ filename, sheetName, title, column
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
-  saveAs(
-    new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`,
-  );
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  if (download) saveAs(blob, filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
+  return blob;
 }

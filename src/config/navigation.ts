@@ -360,6 +360,8 @@ export const navigation: NavModule[] = [
           { title: { ar: "المسوقون", en: "Affiliates" }, href: "/analytics/affiliates", permission: "reports.affiliates" },
           { title: { ar: "التقييمات", en: "Ratings" }, href: "/analytics/ratings", permission: "reports.ratings" },
           { title: { ar: "الشهادات", en: "Certificates" }, href: "/analytics/certificates", permission: "reports.certificates" },
+          { title: { ar: "الموارد", en: "Resources" }, href: "/analytics/resources", permission: "reports.products" },
+          { title: { ar: "مكتبة التقارير", en: "Reports library" }, href: "/analytics/library", permission: "reports" },
         ],
       },
       {

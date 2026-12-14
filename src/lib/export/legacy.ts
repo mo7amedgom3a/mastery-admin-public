@@ -1,4 +1,5 @@
 import { withProbeFix } from "./pdf";
+import { saveReportCopy } from "./save-copy";
 import type { ExportColumn } from "./types";
 import { localeOf, translate, useLangStore } from "@/lib/i18n";
 import logoSvg from "@/assets/brand/ma-logo-coral-ink.svg?raw";
@@ -11,7 +12,7 @@ export function exportToCsv(
   filename: string,
   headers: string[],
   rows: (string | number | null | undefined)[][]
-): void {
+): Blob {
   const escapeCell = (val: string | number | null | undefined): string => {
     if (val === null || val === undefined) return '""';
     const str = String(val);
@@ -37,6 +38,7 @@ export function exportToCsv(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return blob;
 }
 
 const isTextEl = (el: Element) => el.tagName === "text" || el.tagName === "tspan";
@@ -201,24 +203,28 @@ export async function exportTabular(
   rows: (string | number | null | undefined)[][],
 ): Promise<void> {
   const base = filename.replace(/\.(csv|xlsx)$/, "");
-  if (format === "csv") return exportToCsv(base, headers, rows);
-  if (format === "pdf") {
+  const title = document.querySelector("main h1")?.textContent?.trim() || base;
+  let blob: Blob;
+  if (format === "csv") blob = exportToCsv(base, headers, rows);
+  else if (format === "pdf") {
     const { exportReportPdf } = await import("./report-pdf");
-    return exportReportPdf(base, headers, rows);
+    blob = await exportReportPdf(base, headers, rows);
+  } else {
+    const { exportTableToExcel } = await import("./excel");
+    const lang = useLangStore.getState().lang;
+    const columns: ExportColumn<(string | number | null | undefined)[]>[] = headers.map((header, index) => {
+      const numeric = rows.length > 0 && rows.every((row) => row[index] == null || typeof row[index] === "number");
+      return { key: `c${index}`, header, kind: numeric ? "number" : "text", value: (row) => row[index] ?? null };
+    });
+    blob = await exportTableToExcel({
+      filename: base,
+      title,
+      columns,
+      rows,
+      rtl: lang === "ar",
+      generatedAtLabel: `${translate(lang, "تاريخ التصدير", "Generated")}: ${new Intl.DateTimeFormat(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`,
+    });
   }
-
-  const { exportTableToExcel } = await import("./excel");
-  const lang = useLangStore.getState().lang;
-  const columns: ExportColumn<(string | number | null | undefined)[]>[] = headers.map((header, index) => {
-    const numeric = rows.length > 0 && rows.every((row) => row[index] == null || typeof row[index] === "number");
-    return { key: `c${index}`, header, kind: numeric ? "number" : "text", value: (row) => row[index] ?? null };
-  });
-  await exportTableToExcel({
-    filename: base,
-    title: document.querySelector("main h1")?.textContent?.trim() || base,
-    columns,
-    rows,
-    rtl: lang === "ar",
-    generatedAtLabel: `${translate(lang, "تاريخ التصدير", "Generated")}: ${new Intl.DateTimeFormat(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`,
-  });
+  // Keep a copy in the reports library (best effort, never blocks the download).
+  void saveReportCopy({ blob, filename: `${base}.${format}`, title, source: "table_export", meta: { rows: rows.length, columns: headers } });
 }

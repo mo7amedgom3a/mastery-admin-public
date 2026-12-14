@@ -41,6 +41,7 @@ import {
 } from "./tabs/consultation-tab";
 import { LiveDiplomaTab } from "./tabs/live-diploma-tab";
 import { PackageTab } from "./tabs/package-tab";
+import { ReportTab } from "./tabs/report-tab";
 import { EntitlementDirectory } from "@/features/entitlements/components/entitlement-lists";
 import { can } from "@/lib/permissions";
 
@@ -182,15 +183,18 @@ export function ProductDetailPage() {
     // B2C courses, diplomas and live diplomas carry a certificate (settings, preview, issuing).
     const certificate: DetailTabDef[] =
       isB2c && can("certificates.read") ? [{ id: "certificate", labelAr: "الشهادة", labelEn: "Certificate" }] : [];
+    // Learning report of this product (learners, progress, certificates, payments) with exports.
+    const report: DetailTabDef[] =
+      isB2c && can("reports.products") ? [{ id: "report", labelAr: "تقرير", labelEn: "Report" }] : [];
     const legacy: DetailTabDef | null = hasLegacy
       ? { id: "legacy", labelAr: "محتوى النظام القديم", labelEn: "Legacy content" }
       : null;
 
     switch (productType) {
       case "package":
-        return [overview, { id: "package", labelAr: "الحزمة", labelEn: "Package" }, orders, ...access, related];
+        return [overview, { id: "package", labelAr: "الحزمة", labelEn: "Package" }, orders, ...access, ...report, related];
       case "bundle":
-        return [overview, { id: "bundle", labelAr: "باقة الدورات", labelEn: "Bundle contents" }, orders, ...access, related];
+        return [overview, { id: "bundle", labelAr: "باقة الدورات", labelEn: "Bundle contents" }, orders, ...access, ...report, related];
       case "consultation":
         return [
           overview,
@@ -203,7 +207,7 @@ export function ProductDetailPage() {
           related,
         ];
       case "live_diploma":
-        return [overview, { id: "live_diploma", labelAr: "الدبلوم المباشر", labelEn: "Live diploma" }, ...certificate, orders, ...access, related];
+        return [overview, { id: "live_diploma", labelAr: "الدبلوم المباشر", labelEn: "Live diploma" }, ...certificate, orders, ...access, ...report, related];
       default: {
         const content: DetailTabDef = {
           id: "content",
@@ -233,6 +237,7 @@ export function ProductDetailPage() {
           ...(productType === "course" || productType === "diploma" ? certificate : []),
           orders,
           ...access,
+          ...report,
           related,
           ...(legacy ? [legacy] : []),
         ];
@@ -356,6 +361,8 @@ export function ProductDetailPage() {
           {activeTab === "orders" && <OrdersTab productRef={productRef} />}
 
           {activeTab === "access" && item?.product_id ? <EntitlementDirectory productId={item.product_id} productTitle={item.title} /> : null}
+
+          {activeTab === "report" && item?.product_id ? <ReportTab productId={item.product_id} productTitle={item.title} /> : null}
 
           {activeTab === "related" && <RelatedTab productRef={productRef} detail={searchDetail} />}
 

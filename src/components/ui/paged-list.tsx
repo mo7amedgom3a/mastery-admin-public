@@ -235,6 +235,15 @@ export function PagedList<T>({
                   );
                   return { items: all.items, truncated: all.truncated };
                 },
+                fetchRange: async (start, count, onProgress) => {
+                  const part = await fetchAllPages(
+                    (from, limit) =>
+                      fetchPage({ query: search || undefined, offset: from, limit, filters: values, multi: multiValues, sort: order }),
+                    { pageSize: exportConfig.fetchSize, max: count, start, onProgress },
+                  );
+                  return { items: part.items, total: part.total };
+                },
+                total: result.data?.total,
               }
             : undefined
         }
