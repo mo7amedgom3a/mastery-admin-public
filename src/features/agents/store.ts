@@ -247,7 +247,10 @@ export function applyAgentEvent(
       return {
         items: patchAgent(items, agentId, (item) => ({
           ...item,
-          steps: [...item.steps, { id: event.id, name: event.name, label: event.label, status: "running", startedAt: Date.now() }],
+          // A reconnected stream can repeat a step it already showed: keep one row per call id.
+          steps: item.steps.some((step) => step.id === event.id)
+            ? item.steps
+            : [...item.steps, { id: event.id, name: event.name, label: event.label, status: "running", startedAt: Date.now() }],
         })),
       };
     case "tool_result":
@@ -326,6 +329,8 @@ export function applyAgentEvent(
           suggestions: event.suggestions ?? item.suggestions,
           costUsd: typeof event.usage?.cost_usd === "number" ? event.usage.cost_usd : undefined,
           proposals: event.proposals.length ? event.proposals : item.proposals,
+          visuals: event.visuals?.length ? event.visuals : item.visuals,
+          files: event.files?.length ? event.files : item.files,
         })),
       };
     case "error":

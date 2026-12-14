@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPatch, apiPost, apiRaw } from "@/lib/api/client";
 import type { QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
+import { followTurnAt, readSse, type TurnFrame } from "@/lib/api/agents/turn-stream";
 
 /**
  * Operations agents (`/admin/agents/*`): the copilot panel's backend.
@@ -28,6 +29,7 @@ type InboxUpdateOp = "admin_agents_inbox_update";
 type MentionPartsOp = "admin_agents_mention_parts";
 type PageMentionOp = "admin_agents_page_mention";
 type FileLinkOp = "admin_agents_file_link";
+type TurnStatusOp = "admin_agents_turn";
 
 export type AgentSpecialist = SuccessResponse<SpecialistsOp>[number];
 export type AgentThread = SuccessResponse<ThreadsOp>[number];
@@ -71,6 +73,9 @@ export const agentPaths = {
   thread: "admin/agents/threads/{thread_id}",
   archive: "admin/agents/threads/{thread_id}/archive",
   turns: "admin/agents/turns",
+  turnsActive: "admin/agents/turns/active",
+  turn: "admin/agents/turns/{run_id}",
+  turnCancel: "admin/agents/turns/{run_id}/cancel",
   actions: "admin/agents/actions",
   approve: "admin/agents/actions/{action_id}/approve",
   reject: "admin/agents/actions/{action_id}/reject",
@@ -212,6 +217,8 @@ export type AgentFinal = {
   duration_ms?: number;
   /** Next steps the agent offered with its answer (already checked by the server). */
   suggestions?: string[];
+  visuals?: AgentVisual[];
+  files?: AgentFile[];
 };
 
 /** A cell of a chart / table row as the agent's tool returned it. */
@@ -284,6 +291,8 @@ export type AgentQuestion = { question: string; options: string[] };
 export type ToolLabel = { ar: string; en: string };
 
 export type AgentEvent =
+  /** The turn exists (first event): its id finds it again after a reload or a closed browser. */
+  | { type: "accepted"; run_id: string; thread_id?: string | null }
   | {
       type: "run_started";
       thread_id: string;
@@ -324,41 +333,36 @@ export type AgentEvent =
   | ({ type: "final" } & AgentFinal)
   | { type: "error"; code: string; message: string };
 
+/** A durable turn as the server keeps it (status, conversation, the message, the final result once done). */
+export type AgentTurn = SuccessResponse<TurnStatusOp>;
+
 /**
- * Send one message and stream the agent's events. Resolves when the stream ends (after `final` or
- * `error`). `apiRaw` refreshes an expired session once and throws `ApiError` on 4xx/5xx (429 = rate limit).
+ * Send one message and stream the agent's events. The turn runs on the server and outlives this stream;
+ * `onFrame` gets each event with its SSE id (resume point). `apiRaw` refreshes an expired session once and
+ * throws `ApiError` on 4xx/5xx (429 = rate limit).
  */
 export async function streamAgentTurn(
   input: AgentTurnInput,
-  onEvent: (event: AgentEvent) => void,
+  onFrame: (frame: TurnFrame<AgentEvent>) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await apiRaw("POST", agentPaths.turns, { body: input, signal, headers: { Accept: "text/event-stream" } });
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let boundary = buffer.indexOf("\n\n");
-    while (boundary !== -1) {
-      const chunk = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary + 2);
-      const data = chunk
-        .split("\n")
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trimStart())
-        .join("\n");
-      if (data) {
-        try {
-          onEvent(JSON.parse(data) as AgentEvent);
-        } catch {
-          // A malformed frame is skipped; the stream keeps going.
-        }
-      }
-      boundary = buffer.indexOf("\n\n");
-    }
-  }
+  await readSse<AgentEvent>(response, onFrame);
+}
+
+/** Follow a copilot turn's events (from the start, or after an event id). */
+export const followAgentTurn = followTurnAt<AgentEvent>("admin/agents");
+
+export function agentTurn(runId: string): Promise<AgentTurn> {
+  return apiGet<AgentTurn>(agentPaths.turn, { path: { run_id: runId } });
+}
+
+/** Your copilot turns still running (one conversation's, with `threadId`). */
+export function activeAgentTurns(threadId?: string | null): Promise<AgentTurn[]> {
+  return apiGet<AgentTurn[]>(agentPaths.turnsActive, { query: threadId ? { thread_id: threadId } : undefined });
+}
+
+/** The Stop button: the turn ends with an `error` event (code `stopped`) within seconds. */
+export function cancelAgentTurn(runId: string): Promise<AgentTurn> {
+  return apiPost<AgentTurn>(agentPaths.turnCancel, { path: { run_id: runId } });
 }

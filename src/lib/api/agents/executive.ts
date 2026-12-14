@@ -2,7 +2,8 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPatch, apiPost, apiRaw } from "@/lib/api/client";
 import type { RequestBody, SuccessResponse } from "@/lib/api/operation-types";
-import type { AgentEvent } from "./agents";
+import type { AgentEvent, AgentTurn } from "./agents";
+import { followTurnAt, readSse, type TurnFrame } from "./turn-stream";
 
 /**
  * The Executive room (`/admin/executive/*`): the CEO agent, company KPIs and strategy decisions.
@@ -138,6 +139,9 @@ export const executivePaths = {
   objective: "admin/executive/objectives/{objective_id}",
   messages: "admin/executive/messages",
   turns: "admin/executive/turns",
+  turnsActive: "admin/executive/turns/active",
+  turn: "admin/executive/turns/{run_id}",
+  turnCancel: "admin/executive/turns/{run_id}/cancel",
   threads: "admin/executive/threads",
   thread: "admin/executive/threads/{thread_id}",
   plans: "admin/executive/plans",
@@ -378,39 +382,27 @@ export function takeKpiSnapshot(): Promise<KpiSnapshotResult> {
   return apiPost<KpiSnapshotResult>(executivePaths.snapshot);
 }
 
-/** One message to the CEO, streamed with the same events as the copilot. */
+/** One message to the CEO, streamed with the same events as the copilot (durable: it outlives the stream). */
 export async function streamExecutiveTurn(
   input: ExecutiveTurnInput,
-  onEvent: (event: AgentEvent) => void,
+  onFrame: (frame: TurnFrame<AgentEvent>) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await apiRaw("POST", executivePaths.turns, { body: input, signal, headers: { Accept: "text/event-stream" } });
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let boundary = buffer.indexOf("\n\n");
-    while (boundary !== -1) {
-      const chunk = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary + 2);
-      // Comment lines (": keep-alive") carry no data and are skipped.
-      const data = chunk
-        .split("\n")
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trimStart())
-        .join("\n");
-      if (data) {
-        try {
-          onEvent(JSON.parse(data) as AgentEvent);
-        } catch {
-          // A malformed event is skipped; the final event still settles the turn.
-        }
-      }
-      boundary = buffer.indexOf("\n\n");
-    }
-  }
+  await readSse<AgentEvent>(response, onFrame);
+}
+
+/** Follow a CEO turn's events (from the start, or after an event id). */
+export const followExecutiveTurn = followTurnAt<AgentEvent>("admin/executive");
+
+export function executiveTurn(runId: string): Promise<AgentTurn> {
+  return apiGet<AgentTurn>(executivePaths.turn, { path: { run_id: runId } });
+}
+
+export function activeExecutiveTurns(threadId?: string | null): Promise<AgentTurn[]> {
+  return apiGet<AgentTurn[]>(executivePaths.turnsActive, { query: threadId ? { thread_id: threadId } : undefined });
+}
+
+export function cancelExecutiveTurn(runId: string): Promise<AgentTurn> {
+  return apiPost<AgentTurn>(executivePaths.turnCancel, { path: { run_id: runId } });
 }
