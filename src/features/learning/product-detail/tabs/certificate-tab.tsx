@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button, Card, ErrorAlert, Field, FormActions, Loading } from "@/components/ui/kit";
 import { CertificatePreviewFrame } from "@/features/certificates/components/certificate-preview-frame";
 import { CertificateRecipients } from "@/features/certificates/components/certificate-recipients";
+import { useCertificateIssuer } from "@/features/certificates/hooks/use-certificate-issuer";
 import { ToggleField } from "@/features/learning/product-form";
 
 type Draft = {
@@ -113,6 +114,10 @@ function toInput(d: Draft, currency: string | null | undefined): CertificateSett
 /**
  * Certificate section of a course, diploma or live diploma: how the certificate looks (live preview of the
  * real template), when it is issued, the paid CPD / printed-copy add-ons, and who has received one.
+ *
+ * While the backend reports issuer `lms` (the default) the LMS issues the certificate in its own design, so the
+ * design parts (printed title, signatories, live preview, CPD template link, auto-issue) are hidden, not removed;
+ * the enabled switch, requirement rules, training hours and a read-only recipients list stay.
  */
 export function CertificateTab({
   productRef,
@@ -125,13 +130,19 @@ export function CertificateTab({
 }) {
   const t = useT();
   const settings = useQuery(certificateQueries.settings(productRef));
+  const lmsMode = useCertificateIssuer() === "lms";
 
   if (settings.isLoading) return <Loading />;
   if (settings.error || !settings.data) return <ErrorAlert error={settings.error} />;
 
   return (
     <>
-      <CertificateSettingsEditor key={settings.data.updated_at ?? "new"} productRef={productRef} settings={settings.data} />
+      <CertificateSettingsEditor
+        key={settings.data.updated_at ?? "new"}
+        productRef={productRef}
+        settings={settings.data}
+        lmsMode={lmsMode}
+      />
       <CertificateRecipients productRef={productRef} productId={productId} isLiveDiploma={productType === "live_diploma"} />
       {!settings.data.configured ? (
         <p className="ma-help" style={{ marginTop: 8 }}>
@@ -145,7 +156,15 @@ export function CertificateTab({
   );
 }
 
-function CertificateSettingsEditor({ productRef, settings }: { productRef: string; settings: CertificateSettings }) {
+function CertificateSettingsEditor({
+  productRef,
+  settings,
+  lmsMode,
+}: {
+  productRef: string;
+  settings: CertificateSettings;
+  lmsMode: boolean;
+}) {
   const t = useT();
   const queryClient = useQueryClient();
   const canWrite = useCan("certificates.write");
@@ -161,7 +180,8 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
     [input, sampleName, showCpd, showQr],
   );
   const dirty = JSON.stringify(input) !== JSON.stringify(toInput(toDraft(settings), settings.currency));
-  const invalid = input.signatories.length === 0;
+  // Signatories are part of the B2C design; while the LMS issues certificates they are hidden and not required.
+  const invalid = !lmsMode && input.signatories.length === 0;
 
   const save = useMutation({
     mutationFn: () => saveCertificateSettings(productRef, input),
@@ -181,7 +201,13 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
   return (
     <div
       className="ma-cert-editor"
-      style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 5fr) minmax(0, 7fr)", alignItems: "start" }}
+      style={{
+        display: "grid",
+        gap: 16,
+        gridTemplateColumns: lmsMode ? "minmax(0, 1fr)" : "minmax(0, 5fr) minmax(0, 7fr)",
+        alignItems: "start",
+        maxWidth: lmsMode ? 760 : undefined,
+      }}
     >
       <form
         className="ma-form"
@@ -190,23 +216,33 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
           if (!invalid && canWrite) save.mutate();
         }}
       >
-        <Card title={t("محتوى الشهادة", "Certificate content")}>
+        <Card title={lmsMode ? t("الشهادة", "Certificate") : t("محتوى الشهادة", "Certificate content")}>
           <div className="ma-form">
+            {lmsMode ? (
+              <p className="ma-help" style={{ margin: 0 }}>
+                {t(
+                  "تُصدر منصة LMS الشهادة بتصميمها. عندما يُنهي المتعلم الدورة (تقدّم 100% في دورة LMS مع الشروط هنا) تصله رسالة بالبريد ليؤكد اسمه بالإنجليزية، ثم تُضاف الشهادة في LMS وتظهر في لوحته.",
+                  "The LMS issues the certificate in its design. When the learner finishes (LMS course at 100% plus the rules here) they get an email, confirm their English name, and the certificate is added to the LMS and appears in their dashboard.",
+                )}
+              </p>
+            ) : null}
             <ToggleField
               id="cert-enabled"
               label={t("إصدار شهادة لهذا المنتج", "Issue a certificate for this product")}
               checked={draft.enabled}
               onChange={(enabled) => patch({ enabled })}
             />
-            <Field
-              id="cert-title"
-              dir="ltr"
-              label={t("العنوان المطبوع (بالإنجليزية)", "Printed title (English)")}
-              hint={t("اتركه فارغًا لاستخدام عنوان المنتج.", "Leave empty to use the product title.")}
-              value={draft.titleOverride}
-              maxLength={300}
-              onChange={(titleOverride) => patch({ titleOverride })}
-            />
+            {!lmsMode ? (
+              <Field
+                id="cert-title"
+                dir="ltr"
+                label={t("العنوان المطبوع (بالإنجليزية)", "Printed title (English)")}
+                hint={t("اتركه فارغًا لاستخدام عنوان المنتج.", "Leave empty to use the product title.")}
+                value={draft.titleOverride}
+                maxLength={300}
+                onChange={(titleOverride) => patch({ titleOverride })}
+              />
+            ) : null}
             <Field
               id="cert-hours"
               type="number"
@@ -216,44 +252,48 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
               value={draft.trainingHours}
               onChange={(trainingHours) => patch({ trainingHours })}
             />
-            {draft.signatories.map((sig, index) => (
-              <div key={index} className="ma-form" style={{ gap: 8 }}>
-                <Field
-                  id={`cert-sig-${index}`}
-                  dir="ltr"
-                  label={t(`الموقّع ${index + 1}`, `Signatory ${index + 1}`)}
-                  value={sig.name}
-                  maxLength={120}
-                  onChange={(name) => setSignatory(index, { name })}
-                />
-                <Field
-                  id={`cert-sig-lines-${index}`}
-                  type="textarea"
-                  rows={2}
-                  dir="ltr"
-                  label={t("المسمّى (سطر لكل مسمّى)", "Titles (one per line)")}
-                  value={sig.lines}
-                  onChange={(lines) => setSignatory(index, { lines })}
-                />
-                {draft.signatories.length > 1 ? (
+            {!lmsMode ? (
+              <>
+                {draft.signatories.map((sig, index) => (
+                  <div key={index} className="ma-form" style={{ gap: 8 }}>
+                    <Field
+                      id={`cert-sig-${index}`}
+                      dir="ltr"
+                      label={t(`الموقّع ${index + 1}`, `Signatory ${index + 1}`)}
+                      value={sig.name}
+                      maxLength={120}
+                      onChange={(name) => setSignatory(index, { name })}
+                    />
+                    <Field
+                      id={`cert-sig-lines-${index}`}
+                      type="textarea"
+                      rows={2}
+                      dir="ltr"
+                      label={t("المسمّى (سطر لكل مسمّى)", "Titles (one per line)")}
+                      value={sig.lines}
+                      onChange={(lines) => setSignatory(index, { lines })}
+                    />
+                    {draft.signatories.length > 1 ? (
+                      <Button
+                        sm
+                        kind="ghost"
+                        icon="trash"
+                        label={t("إزالة الموقّع", "Remove signatory")}
+                        onClick={() => patch({ signatories: draft.signatories.filter((_, i) => i !== index) })}
+                      />
+                    ) : null}
+                  </div>
+                ))}
+                {draft.signatories.length < 2 ? (
                   <Button
                     sm
-                    kind="ghost"
-                    icon="trash"
-                    label={t("إزالة الموقّع", "Remove signatory")}
-                    onClick={() => patch({ signatories: draft.signatories.filter((_, i) => i !== index) })}
+                    kind="soft"
+                    icon="plus"
+                    label={t("إضافة موقّع", "Add signatory")}
+                    onClick={() => patch({ signatories: [...draft.signatories, { name: "", lines: "" }] })}
                   />
                 ) : null}
-              </div>
-            ))}
-            {draft.signatories.length < 2 ? (
-              <Button
-                sm
-                kind="soft"
-                icon="plus"
-                label={t("إضافة موقّع", "Add signatory")}
-                onClick={() => patch({ signatories: [...draft.signatories, { name: "", lines: "" }] })}
-              />
+              </>
             ) : null}
           </div>
         </Card>
@@ -263,6 +303,7 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
           draft={draft}
           patch={patch}
           autoIssueSince={settings.auto_issue_since ?? null}
+          lmsMode={lmsMode}
         />
 
         <Card title={t("الإضافات المدفوعة عند الشراء", "Paid add-ons at checkout")}>
@@ -275,13 +316,15 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
             />
             {draft.cpdEnabled ? (
               <>
-                <p className="ma-help" style={{ margin: 0 }}>
-                  {t(
-                    "من يشتري الإضافة يحصل على شهادة CPD الرسمية صفحةً ثانية في ملف شهادته. ",
-                    "Buyers get the official CPD certificate as the second page of their certificate PDF. ",
-                  )}
-                  <AppLink to="/learning/certificates?tab=cpd">{t("تعديل قالب شهادة CPD", "Edit the CPD certificate template")}</AppLink>
-                </p>
+                {!lmsMode ? (
+                  <p className="ma-help" style={{ margin: 0 }}>
+                    {t(
+                      "من يشتري الإضافة يحصل على شهادة CPD الرسمية صفحةً ثانية في ملف شهادته. ",
+                      "Buyers get the official CPD certificate as the second page of their certificate PDF. ",
+                    )}
+                    <AppLink to="/learning/certificates?tab=cpd">{t("تعديل قالب شهادة CPD", "Edit the CPD certificate template")}</AppLink>
+                  </p>
+                ) : null}
                 <Field
                   id="cert-cpd-hours"
                   type="number"
@@ -349,43 +392,45 @@ function CertificateSettingsEditor({ productRef, settings }: { productRef: strin
         </FormActions>
       </form>
 
-      <div style={{ position: "sticky", top: 72 }}>
-        <Card
-          title={t("معاينة مباشرة", "Live preview")}
-          actions={
-            <Button
-              sm
-              kind="soft"
-              icon="download"
-              label={samplePdf.isPending ? t("جارٍ الإنشاء…", "Rendering…") : t("PDF تجريبي", "Sample PDF")}
-              disabled={samplePdf.isPending}
-              onClick={() => samplePdf.mutate()}
-            />
-          }
-        >
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", marginBottom: 12 }}>
-            <div style={{ flex: "1 1 200px" }}>
-              <Field
-                id="cert-sample-name"
-                dir="ltr"
-                label={t("اسم تجريبي", "Sample name")}
-                placeholder="Student Name"
-                value={sampleName}
-                onChange={setSampleName}
+      {!lmsMode ? (
+        <div style={{ position: "sticky", top: 72 }}>
+          <Card
+            title={t("معاينة مباشرة", "Live preview")}
+            actions={
+              <Button
+                sm
+                kind="soft"
+                icon="download"
+                label={samplePdf.isPending ? t("جارٍ الإنشاء…", "Rendering…") : t("PDF تجريبي", "Sample PDF")}
+                disabled={samplePdf.isPending}
+                onClick={() => samplePdf.mutate()}
               />
+            }
+          >
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", marginBottom: 12 }}>
+              <div style={{ flex: "1 1 200px" }}>
+                <Field
+                  id="cert-sample-name"
+                  dir="ltr"
+                  label={t("اسم تجريبي", "Sample name")}
+                  placeholder="Student Name"
+                  value={sampleName}
+                  onChange={setSampleName}
+                />
+              </div>
+              <ToggleField
+                id="cert-show-cpd"
+                label={t("إظهار CPD (والصفحة الثانية في PDF التجريبي)", "Show CPD (and page 2 in the sample PDF)")}
+                checked={showCpd}
+                onChange={setShowCpd}
+              />
+              <ToggleField id="cert-show-qr" label={t("رمز التحقق QR", "Verification QR")} checked={showQr} onChange={setShowQr} />
             </div>
-            <ToggleField
-              id="cert-show-cpd"
-              label={t("إظهار CPD (والصفحة الثانية في PDF التجريبي)", "Show CPD (and page 2 in the sample PDF)")}
-              checked={showCpd}
-              onChange={setShowCpd}
-            />
-            <ToggleField id="cert-show-qr" label={t("رمز التحقق QR", "Verification QR")} checked={showQr} onChange={setShowQr} />
-          </div>
-          <CertificatePreviewFrame productRef={productRef} input={previewInput} />
-          <ErrorAlert error={samplePdf.error} />
-        </Card>
-      </div>
+            <CertificatePreviewFrame productRef={productRef} input={previewInput} />
+            <ErrorAlert error={samplePdf.error} />
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -400,11 +445,13 @@ function CertificateRequirementsCard({
   draft,
   patch,
   autoIssueSince,
+  lmsMode,
 }: {
   productRef: string;
   draft: Draft;
   patch: (next: Partial<Draft>) => void;
   autoIssueSince: string | null;
+  lmsMode: boolean;
 }) {
   const t = useT();
   const quizzes = useQuery(certificateQueries.quizzes(productRef));
@@ -421,9 +468,12 @@ function CertificateRequirementsCard({
     <Card title={t("شروط إصدار الشهادة", "Certificate requirements")}>
       <div className="ma-form">
         <p className="ma-help" style={{ margin: 0 }}>
-          {t(
-            "يجب أن يستوفي المتعلم كل الشروط المفعّلة أدناه. تُستخدم الشروط نفسها في «إصدار للجميع المؤهلين» وفي الإصدار التلقائي.",
-            "A learner must meet every requirement below. The same rules drive \u201cIssue to all eligible\u201d and automatic issuing.",
+          {lmsMode ? t(
+            "يجب أن يستوفي المتعلم كل الشروط المفعّلة أدناه، إضافة إلى شروط LMS (دورة مرتبطة بشهادة في LMS وتقدّم 100%)، قبل أن تصله رسالة تأكيد الاسم.",
+            "A learner must meet every requirement below, plus the LMS's own rules (course mapped to an LMS certificate and 100% LMS progress), before they are emailed to confirm their name.",
+          ) : t(
+            "يجب أن يستوفي المتعلم كل الشروط المفعّلة أدناه. تُستخدم الشروط نفسها في «إصدار للجميع المؤهلين» وفي الإصدار التلقائي، وعند استيفائها تصل المتعلم رسالة ليؤكد اسمه ويُصدر شهادته بنفسه.",
+            "A learner must meet every requirement below. The same rules drive \u201cIssue to all eligible\u201d and automatic issuing; once met, the learner is emailed to confirm their name and issue the certificate themselves.",
           )}
         </p>
         <Field
@@ -511,26 +561,30 @@ function CertificateRequirementsCard({
           onChange={(requireActiveAccess) => patch({ requireActiveAccess })}
         />
 
-        <ToggleField
-          id="cert-auto"
-          label={t("إصدار تلقائي عند استيفاء الشروط", "Issue automatically when the requirements are met")}
-          hint={t("لا ينطبق على الدبلومات المباشرة", "not for live diplomas")}
-          checked={draft.autoIssue}
-          onChange={(autoIssue) => patch({ autoIssue })}
-        />
-        <p className="ma-help" style={{ margin: 0 }}>
-          {t(
-            "يُصدر تلقائياً بعد كل مزامنة مع LMS للمتعلمين الذين يستوفون الشروط بعد تفعيل الإصدار التلقائي.",
-            "Issued automatically after every LMS sync to learners who meet the requirements after auto-issue was turned on.",
-          )}
-          {draft.autoIssue && autoIssueSince ? (
-            <>
-              {" "}
-              {t("مفعّل منذ ", "On since ")}
-              <bdi className="ma-num">{new Date(autoIssueSince).toLocaleString()}</bdi>
-            </>
-          ) : null}
-        </p>
+        {!lmsMode ? (
+          <>
+            <ToggleField
+              id="cert-auto"
+              label={t("إصدار تلقائي عند استيفاء الشروط", "Issue automatically when the requirements are met")}
+              hint={t("لا ينطبق على الدبلومات المباشرة", "not for live diplomas")}
+              checked={draft.autoIssue}
+              onChange={(autoIssue) => patch({ autoIssue })}
+            />
+            <p className="ma-help" style={{ margin: 0 }}>
+              {t(
+                "يُصدر تلقائياً بعد كل مزامنة مع LMS للمتعلمين الذين يستوفون الشروط بعد تفعيل الإصدار التلقائي.",
+                "Issued automatically after every LMS sync to learners who meet the requirements after auto-issue was turned on.",
+              )}
+              {draft.autoIssue && autoIssueSince ? (
+                <>
+                  {" "}
+                  {t("مفعّل منذ ", "On since ")}
+                  <bdi className="ma-num">{new Date(autoIssueSince).toLocaleString()}</bdi>
+                </>
+              ) : null}
+            </p>
+          </>
+        ) : null}
       </div>
     </Card>
   );

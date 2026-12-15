@@ -5,6 +5,8 @@ docs/contract/
 admin_demo
 .env*
 !.env.example
+claude_session.txt
+*.session.txt
 
 # Playwright
 e2e/.auth/

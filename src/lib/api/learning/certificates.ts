@@ -29,6 +29,10 @@ type PutCpdOp = "put_cpd_template_api_v1_admin_certificates_cpd_template_put";
 type CpdPreviewOp = "preview_cpd_template_html_api_v1_admin_certificates_cpd_template_preview_post";
 type SignaturesOp = "list_signatures_api_v1_admin_certificates_signatures_get";
 type PutSignatureOp = "put_signature_api_v1_admin_certificates_signatures_put";
+type IssuerOp = "get_certificate_issuer_api_v1_admin_certificates_issuer_get";
+type LmsListOp = "list_lms_certificates_api_v1_admin_certificates_lms_get";
+type LmsVisibilityOp =
+  "set_lms_certificate_visibility_api_v1_admin_certificates_lms__public_code__visibility_put";
 
 export type CertificateSettings = SuccessResponse<GetSettingsOp>;
 export type CertificateSettingsInput = RequestBody<PutSettingsOp>;
@@ -57,6 +61,15 @@ export type CpdPreviewInput = RequestBody<CpdPreviewOp>;
 /** A signatory's handwritten signature, printed above their name on every certificate (matched by name). */
 export type CertificateSignature = SuccessResponse<SignaturesOp>["items"][number];
 export type CertificateSignatureInput = RequestBody<PutSignatureOp>;
+/**
+ * Who issues certificates. `lms` (the default): the LMS issues them in its unified design and B2C only
+ * distributes them (visibility, email, name); `b2c`: issued and managed here.
+ */
+export type CertificateIssuer = SuccessResponse<IssuerOp>["issuer"];
+export type LmsCertificatesParams = QueryParams<LmsListOp>;
+export type LmsAdminCertificatePage = SuccessResponse<LmsListOp>;
+export type LmsAdminCertificate = LmsAdminCertificatePage["items"][number];
+export type LmsCertificateVisibilityInput = RequestBody<LmsVisibilityOp>;
 
 export const certificatePaths = {
   settings: "admin/catalog/products/{product_ref}/certificate-settings",
@@ -77,6 +90,9 @@ export const certificatePaths = {
   cpdPreview: "admin/certificates/cpd-template/preview",
   cpdPreviewPdf: "admin/certificates/cpd-template/preview.pdf",
   signatures: "admin/certificates/signatures",
+  issuer: "admin/certificates/issuer",
+  lmsList: "admin/certificates/lms",
+  lmsVisibility: "admin/certificates/lms/{public_code}/visibility",
 } as const;
 
 export const certificateKeys = {
@@ -93,6 +109,8 @@ export const certificateKeys = {
   detail: (certificateId: string) => [...certificateKeys.all, "detail", certificateId] as const,
   cpdTemplate: () => [...certificateKeys.all, "cpd-template"] as const,
   signatures: () => [...certificateKeys.all, "signatures"] as const,
+  issuer: () => [...certificateKeys.all, "issuer"] as const,
+  lmsList: (params?: LmsCertificatesParams) => [...certificateKeys.all, "lms", params ?? {}] as const,
 };
 
 export function getCertificateSettings(product_ref: string): Promise<CertificateSettings> {
@@ -207,7 +225,31 @@ export function saveCertificateSignature(body: CertificateSignatureInput): Promi
   return apiPut<SuccessResponse<PutSignatureOp>>(certificatePaths.signatures, { body }).then((page) => page.items);
 }
 
+export function getCertificateIssuer(): Promise<CertificateIssuer> {
+  return apiGet<SuccessResponse<IssuerOp>>(certificatePaths.issuer).then((out) => out.issuer);
+}
+
+/** Certificates issued by the LMS, with whether learners see them. `q` matches code, email or name. */
+export function listLmsCertificates(params: LmsCertificatesParams = {}): Promise<LmsAdminCertificatePage> {
+  return apiGet(certificatePaths.lmsList, { query: params });
+}
+
+/**
+ * `PUT /admin/certificates/lms/{public_code}/visibility`. Hidden = removed from the learner's certificates
+ * page and download; public verification is unaffected. Audited.
+ */
+export function setLmsCertificateVisibility(
+  public_code: string,
+  body: LmsCertificateVisibilityInput,
+): Promise<LmsAdminCertificate> {
+  return apiPut(certificatePaths.lmsVisibility, { path: { public_code }, body });
+}
+
 export const certificateQueries = {
+  issuer: () =>
+    queryOptions({ queryKey: certificateKeys.issuer(), queryFn: getCertificateIssuer, staleTime: 5 * 60_000 }),
+  lmsList: (params: LmsCertificatesParams = {}) =>
+    queryOptions({ queryKey: certificateKeys.lmsList(params), queryFn: () => listLmsCertificates(params) }),
   cpdTemplate: () => queryOptions({ queryKey: certificateKeys.cpdTemplate(), queryFn: getCpdTemplate }),
   signatures: () => queryOptions({ queryKey: certificateKeys.signatures(), queryFn: getCertificateSignatures }),
   settings: (productRef: string) =>

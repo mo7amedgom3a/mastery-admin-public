@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import { activateMfa, disableMfa, enrollMfa, securityKeys, securityQueries, type MfaEnrollment } from "@/lib/api";
+import {
+  activateMfa,
+  disableMfa,
+  enrollMfa,
+  regenerateRecoveryCodes,
+  securityKeys,
+  securityQueries,
+  type MfaEnrollment,
+} from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
 
@@ -12,14 +21,25 @@ export default function MySecurityPage() {
   const status = useQuery(securityQueries.mfa());
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
   const [code, setCode] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [params] = useSearchParams();
   const refresh = () => queryClient.invalidateQueries({ queryKey: securityKeys.mfa() });
 
   const enroll = useMutation({ mutationFn: enrollMfa, onSuccess: setEnrollment });
   const activate = useMutation({
     mutationFn: () => activateMfa(code.replace(/\s/g, "")),
-    onSuccess: () => {
+    onSuccess: (result) => {
       setEnrollment(null);
       setCode("");
+      setRecoveryCodes(result.recovery_codes ?? null);
+      refresh();
+    },
+  });
+  const regenerate = useMutation({
+    mutationFn: () => regenerateRecoveryCodes(code.replace(/\s/g, "")),
+    onSuccess: (result) => {
+      setCode("");
+      setRecoveryCodes(result.recovery_codes ?? null);
       refresh();
     },
   });
@@ -32,6 +52,7 @@ export default function MySecurityPage() {
   });
 
   const data = status.data;
+  const required = Boolean(data?.required) || params.get("required") === "1";
 
   return (
     <>
@@ -42,6 +63,32 @@ export default function MySecurityPage() {
           "Two-factor sign-in asks for a code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) when you sign in. Some policies require it for sensitive actions.",
         )}
       />
+      {required && data && !data.enabled ? (
+        <Alert kind="warning" title={t("التحقق الثنائي مطلوب لدورك", "Your role requires two-factor sign-in")}>
+          {t(
+            "لديك صلاحيات حساسة (الصلاحيات أو المبالغ أو الإعدادات). فعّل التحقق الثنائي أدناه لتعود إلى بقية صفحات اللوحة.",
+            "You hold sensitive permissions (access, money or settings). Turn on two-factor sign-in below to use the rest of the dashboard.",
+          )}
+        </Alert>
+      ) : null}
+      {recoveryCodes?.length ? (
+        <Card title={t("رموز الاسترداد", "Recovery codes")}>
+          <div className="ma-form">
+            <Alert kind="info" title={t("احفظها الآن، لن تظهر مرة أخرى", "Save them now: they will not be shown again")}>
+              {t(
+                "إذا فقدت جوالك فادخل بأحد هذه الرموز بدل رمز التطبيق. كل رمز يعمل مرة واحدة.",
+                "If you lose your phone, sign in with one of these instead of an app code. Each works once.",
+              )}
+            </Alert>
+            <pre dir="ltr" style={{ fontSize: 15, letterSpacing: 1, userSelect: "all", columns: 2 }}>
+              {recoveryCodes.join("\n")}
+            </pre>
+            <div>
+              <Button label={t("حفظتها", "I saved them")} onClick={() => setRecoveryCodes(null)} />
+            </div>
+          </div>
+        </Card>
+      ) : null}
       <Card
         title={t("التحقق الثنائي", "Two-factor sign-in")}
         actions={
@@ -69,21 +116,26 @@ export default function MySecurityPage() {
             <Dl
               rows={[
                 [t("الجلسة الحالية", "This session"), data.session_verified ? t("تحققت بالرمز", "Verified with a code") : t("بدون رمز", "Without a code")],
+                [t("رموز الاسترداد المتبقية", "Recovery codes left"), String(data.recovery_codes_left ?? 0)],
               ]}
             />
             <Field
-              id="mfa-disable-code"
-              label={t("لإيقافه أدخل رمزًا حاليًا", "To turn it off, enter a current code")}
+              id="mfa-manage-code"
+              label={t("أدخل رمزًا حاليًا من التطبيق", "Enter a current code from the app")}
+              hint={data.required ? t("دورك يتطلب التحقق الثنائي، فلا يمكن إيقافه.", "Your role requires two-factor sign-in, so it cannot be turned off.") : undefined}
               dir="ltr"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
               onChange={setCode}
             />
-            <div>
-              <Button kind="danger" label={t("إيقاف التحقق الثنائي", "Turn off")} disabled={code.length < 6 || disable.isPending} onClick={() => disable.mutate()} />
+            <div className="ma-row" style={{ gap: 8, justifyContent: "flex-start" }}>
+              <Button icon="refresh" label={t("رموز استرداد جديدة", "New recovery codes")} disabled={code.length < 6 || regenerate.isPending} onClick={() => regenerate.mutate()} />
+              {data.required ? null : (
+                <Button kind="danger" label={t("إيقاف التحقق الثنائي", "Turn off")} disabled={code.length < 6 || disable.isPending} onClick={() => disable.mutate()} />
+              )}
             </div>
-            <ErrorAlert error={disable.error} title={t("الرمز غير صحيح", "Wrong code")} />
+            <ErrorAlert error={disable.error ?? regenerate.error} title={t("الرمز غير صحيح", "Wrong code")} />
           </div>
         ) : enrollment ? (
           <div className="ma-form">

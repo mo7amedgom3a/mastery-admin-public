@@ -439,8 +439,19 @@ function BatchHistory() {
       setReverting(null);
     },
   });
+  const describeExtension = (operation: Record<string, unknown>) =>
+    [
+      t("سعر التمديد", "extension price"),
+      operation.percent != null ? `${String(operation.percent)}% ${t("من السعر", "of price")}` : null,
+      operation.amount != null ? String(operation.amount) : null,
+      operation.percent != null || operation.amount != null ? String(operation.rounding ?? "") : null,
+      operation.enable === true ? t("تفعيل", "enable") : operation.enable === false ? t("إيقاف", "disable") : null,
+      operation.duration_days != null ? t(`${String(operation.duration_days)} يوماً`, `${String(operation.duration_days)} days`) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const describe = (operation: Record<string, unknown>) =>
-    `${operation.field === "compare_at_amount" ? t("قبل الخصم", "compare-at") : t("السعر", "price")} · ${String(operation.type)}${operation.value != null ? ` ${String(operation.value)}` : ""}${operation.rounding && operation.rounding !== "none" ? ` · ${String(operation.rounding)}` : ""}`;
+    operation.kind === "access_extension" ? describeExtension(operation) : `${operation.field === "compare_at_amount" ? t("قبل الخصم", "compare-at") : t("السعر", "price")} · ${String(operation.type)}${operation.value != null ? ` ${String(operation.value)}` : ""}${operation.rounding && operation.rounding !== "none" ? ` · ${String(operation.rounding)}` : ""}`;
 
   return (
     <Card title={t("التعديلات الجماعية", "Bulk changes")}>

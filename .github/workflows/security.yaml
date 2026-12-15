@@ -1,0 +1,98 @@
+# Admin security gate: dependency audit, proxy/sanitizer/export tests, CSP build check and secrets.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [prod, main]
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application-security:
+    name: Dependencies, application checks and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Application security tests
+        run: npm run test:security
+
+      - name: Production build
+        run: npm run build
+
+      - name: Built security configuration and source maps
+        run: npm run test:security:dist
+
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gitleaks
+        run: |
+          curl -fsSL \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+
+      - name: Scan working tree
+        run: gitleaks dir . --config .gitleaks.toml --redact --no-banner
+
+  secrets-history:
+    name: Secrets history (report only)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The 2026-12-15 audit found a tracked session transcript in history. Rotate the credentials,
+    # purge the history, then remove this continue-on-error once the report is clean.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -fsSL \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            | tar -xz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+
+      - name: Scan full history
+        run: |
+          mkdir -p security-reports
+          gitleaks git . \
+            --config .gitleaks.toml \
+            --redact \
+            --report-format sarif \
+            --report-path security-reports/gitleaks-history.sarif
+
+      - name: Upload history report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-history
+          path: security-reports/gitleaks-history.sarif
+          if-no-files-found: ignore

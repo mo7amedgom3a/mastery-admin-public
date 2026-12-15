@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPost, apiPut } from "@/lib/api/client";
 import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
+import type { components } from "@/types/openapi";
 
 /** B2C subscription plans, subscribers and their stats (`/admin/subscriptions`). */
 
@@ -117,6 +118,7 @@ export const subscriptionPaths = {
   status: "admin/subscriptions/plans/{plan_id}/status",
   discount: "admin/subscriptions/plans/{plan_id}/discount",
   cardFeatures: "admin/subscriptions/plans/{plan_id}/card-features",
+  comparison: "admin/subscriptions/plans/{plan_id}/comparison",
   duplicate: "admin/subscriptions/plans/{plan_id}/duplicate",
   abandoned: "admin/subscriptions/plans/{plan_id}/abandoned-checkouts",
   overview: "admin/subscriptions/stats/overview",
@@ -219,6 +221,10 @@ export const setSubscriptionPlanCardFeatures = (
   plan_id: PlanId,
   card_features: RequestBody<SetCardFeaturesOp>["card_features"],
 ): Promise<SuccessResponse<SetCardFeaturesOp>> => apiPut(subscriptionPaths.cardFeatures, { path: { plan_id }, body: { card_features } });
+/** How the plan appears in the storefront's compare-plans table (replaces all four settings). */
+export type SubscriptionPlanComparison = components["schemas"]["PlanComparisonIn"];
+export const setSubscriptionPlanComparison = (plan_id: PlanId, body: SubscriptionPlanComparison): Promise<SubscriptionPlan> =>
+  apiPut(subscriptionPaths.comparison, { path: { plan_id }, body });
 export const duplicateSubscriptionPlan = (plan_id: PlanId, slug: string): Promise<SuccessResponse<DuplicateOp>> =>
   apiPost(subscriptionPaths.duplicate, { path: { plan_id }, body: { slug } });
 export const listSubscriptionFeatures = (): Promise<SuccessResponse<FeaturesOp>> => apiGet(subscriptionPaths.features);

@@ -1,3 +1,4 @@
+import { buildLegacyCsv } from "./legacy-csv";
 import { withProbeFix } from "./pdf";
 import { saveReportCopy } from "./save-copy";
 import type { ExportColumn } from "./types";
@@ -13,21 +14,7 @@ export function exportToCsv(
   headers: string[],
   rows: (string | number | null | undefined)[][]
 ): Blob {
-  const escapeCell = (val: string | number | null | undefined): string => {
-    if (val === null || val === undefined) return '""';
-    const str = String(val);
-    if (str.includes('"') || str.includes(",") || str.includes("\n") || str.includes("\r")) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return `"${str}"`;
-  };
-
-  const lines = [
-    headers.map(escapeCell).join(","),
-    ...rows.map((row) => row.map(escapeCell).join(",")),
-  ];
-
-  const csvContent = lines.join("\r\n");
+  const csvContent = buildLegacyCsv(headers, rows);
   // \uFEFF is the UTF-8 Byte Order Mark
   const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

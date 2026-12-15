@@ -19,12 +19,14 @@ import { DataTable } from "@/components/ui/data-table";
 import { Badge, Button, Card, ErrorAlert } from "@/components/ui/kit";
 import { Pagination } from "@/components/ui/primitives";
 import { CertificateActions, CertificateStatusBadge } from "@/features/certificates/components/certificate-actions";
+import { useCertificateIssuer } from "@/features/certificates/hooks/use-certificate-issuer";
 
 const PAGE = 50;
 
 /**
  * Enrolled customers of a product (active entitlement, or a paid seat in a live-diploma cohort) and their
- * certificate. Admins issue to the selected customers or to everyone who doesn't have one yet.
+ * certificate. Admins issue to the selected customers or to everyone who doesn't have one yet. While the LMS
+ * issues certificates (issuer `lms`) the list is read-only: the issue controls are hidden.
  */
 export function CertificateRecipients({
   productRef,
@@ -37,7 +39,8 @@ export function CertificateRecipients({
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const canIssue = useCan("certificates.issue");
+  const issuer = useCertificateIssuer();
+  const canIssue = useCan("certificates.issue") && issuer === "b2c";
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = usePageSize("certificates:recipients", PAGE);

@@ -10181,6 +10181,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/certificates/issuer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who issues certificates
+         * @description `lms` (default): the LMS issues every certificate in its unified design; B2C only distributes them. `b2c`: certificates are issued and managed here.
+         */
+        get: operations["get_certificate_issuer_api_v1_admin_certificates_issuer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/lms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * LMS certificates
+         * @description Certificates issued by the LMS, with their visibility to learners. `q` matches code, email or name.
+         */
+        get: operations["list_lms_certificates_api_v1_admin_certificates_lms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/certificates/lms/{public_code}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide or show an LMS certificate
+         * @description Hidden = removed from the learner's certificates page and download; public verification is unaffected. Audited.
+         */
+        put: operations["set_lms_certificate_visibility_api_v1_admin_certificates_lms__public_code__visibility_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/certificates/signatures": {
         parameters: {
             query?: never;
@@ -20095,8 +20155,13 @@ export interface components {
              */
             skills?: components["schemas"]["ExpertiseSkill"][];
             /**
+             * Tags
+             * @description Curated Arabic keywords shown on the page as a third chip row. No fallback.
+             */
+            tags?: string[];
+            /**
              * Suggested Categories
-             * @description Most common categories across all their non-archived items (drafts included).
+             * @description Most common categories across their own non-archived items (drafts included; never packages or bundles).
              */
             suggested_categories?: components["schemas"]["ExpertiseCategory"][];
             /** Suggested Skills */
@@ -21889,6 +21954,10 @@ export interface components {
             first_approved_by?: string | null;
             /** First Approved At */
             first_approved_at?: string | null;
+            /** First Edits */
+            first_edits?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** AgentApproveIn */
         AgentApproveIn: {
@@ -33304,6 +33373,58 @@ export interface components {
             } | null;
             active: components["schemas"]["ChangeRequestResponse"] | null;
         };
+        /** CertificateIssuerOut */
+        CertificateIssuerOut: {
+            /**
+             * Issuer
+             * @default lms
+             * @enum {string}
+             */
+            issuer: "lms" | "b2c";
+        };
+        /** LmsAdminCertificateOut */
+        LmsAdminCertificateOut: {
+            /** Public Code */
+            public_code: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Email */
+            customer_email: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Title */
+            title: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Slug */
+            product_slug: string | null;
+            /** Issued At */
+            issued_at: string | null;
+            /** Hidden */
+            hidden: boolean;
+            /** Hidden Reason */
+            hidden_reason: string | null;
+            /** Verify Url */
+            verify_url: string;
+        };
+        /** LmsAdminCertificatePage */
+        LmsAdminCertificatePage: {
+            /** Items */
+            items: components["schemas"]["LmsAdminCertificateOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** LmsCertificateVisibilityIn */
+        LmsCertificateVisibilityIn: {
+            /** Hidden */
+            hidden: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /**
          * LmsCertificateOut
          * @description A certificate issued by the LMS (the legacy platform). Verifiable by code; B2C renders its PDF.
@@ -42929,6 +43050,25 @@ export interface components {
             sort_order: number;
         };
         /** SubscriptionPlanAdminResponse */
+        /** PlanComparisonAdminOut */
+        PlanComparisonAdminOut: {
+            /** @default false */
+            hidden: boolean;
+            sort_order?: number | null;
+            label_ar?: string | null;
+            label_en?: string | null;
+        };
+        /**
+         * PlanComparisonIn
+         * @description Replaces the plan's comparison settings (fields left out reset to their default).
+         */
+        PlanComparisonIn: {
+            /** @default false */
+            hidden?: boolean;
+            sort_order?: number | null;
+            label_ar?: string | null;
+            label_en?: string | null;
+        };
         SubscriptionPlanAdminResponse: {
             /**
              * Plan Id
@@ -43057,6 +43197,8 @@ export interface components {
             sections?: components["schemas"]["SubscriptionSectionSchema"][];
             /** Learning Outcomes */
             learning_outcomes?: components["schemas"]["SubscriptionOutcomeSchema"][];
+            /** @description How the plan appears in the public compare-plans table. */
+            comparison_settings?: components["schemas"]["PlanComparisonAdminOut"];
             /** Card Features By Locale */
             card_features_by_locale?: {
                 [key: string]: string[];
@@ -44403,6 +44545,11 @@ export interface components {
              * @description In display order.
              */
             skill_ids?: string[];
+            /**
+             * Tags
+             * @description Curated tags in display order; omit to keep the saved tags.
+             */
+            tags?: string[] | null;
         };
         /** UpdateInstructorReadmeRequest */
         UpdateInstructorReadmeRequest: {
@@ -67168,6 +67315,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignaturesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_certificate_issuer_api_v1_admin_certificates_issuer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateIssuerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lms_certificates_api_v1_admin_certificates_lms_get: {
+        parameters: {
+            query?: {
+                /** @description Code, email or name */
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAdminCertificatePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_lms_certificate_visibility_api_v1_admin_certificates_lms__public_code__visibility_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_code: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsCertificateVisibilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAdminCertificateOut"];
                 };
             };
             /** @description Validation Error */

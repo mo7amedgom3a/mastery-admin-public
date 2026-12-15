@@ -5,23 +5,27 @@ import { catalogQueries, expertProfilesKeys, putExpertExpertise, type ExpertProf
 import { useT } from "@/lib/i18n";
 import { toast } from "@/components/ui/toast";
 import { Button, Card, ErrorAlert, FormActions } from "@/components/ui/kit";
-import { CheckPicker, SelectedChips, type PickerOption } from "@/features/learning/product-form/pickers";
+import { CheckPicker, SelectedChips, TagInput, type PickerOption } from "@/features/learning/product-form/pickers";
 
 /*
- * The fields (categories) and skills the expert page shows under «المجالات والمهارات». While none are saved the
- * storefront falls back to the categories and skills of the expert's published items. Suggestions come from all
- * their items, drafts included (skills not from packages or bundles, which mix other experts' courses).
+ * The fields (categories), skills and tags the expert page shows under «المجالات والمهارات», after the profile text.
+ * While no fields or skills are saved the storefront falls back to those of the expert's own published items.
+ * Suggestions come from all their own items, drafts included, never from packages or bundles (which mix other
+ * experts' courses). Tags are curated only: short Arabic keywords, no fallback.
  */
 
 const MAX_CATEGORIES = 5;
 const MAX_SKILLS = 20;
+const MAX_TAGS = 20;
+const MAX_TAG_LENGTH = 60;
 
-type Selection = { categoryIds: string[]; skillIds: string[] };
+type Selection = { categoryIds: string[]; skillIds: string[]; tags: string[] };
 
 function selectionOf(expert: ExpertProfileDetail): Selection {
   return {
     categoryIds: (expert.categories ?? []).map((item) => item.category_id),
     skillIds: (expert.skills ?? []).map((item) => item.skill_id),
+    tags: expert.tags ?? [],
   };
 }
 
@@ -35,8 +39,13 @@ export function ExpertExpertiseCard({ expert }: { expert: ExpertProfileDetail })
   const onboarding = useQuery(catalogQueries.onboardingOptions());
   const initial = selectionOf(expert);
   const [selection, setSelection] = useState<Selection>(initial);
-  const dirty = !same(initial.categoryIds, selection.categoryIds) || !same(initial.skillIds, selection.skillIds);
-  const tooMany = selection.categoryIds.length > MAX_CATEGORIES || selection.skillIds.length > MAX_SKILLS;
+  const dirty =
+    !same(initial.categoryIds, selection.categoryIds) || !same(initial.skillIds, selection.skillIds) || !same(initial.tags, selection.tags);
+  const tooMany =
+    selection.categoryIds.length > MAX_CATEGORIES ||
+    selection.skillIds.length > MAX_SKILLS ||
+    selection.tags.length > MAX_TAGS ||
+    selection.tags.some((tag) => tag.length > MAX_TAG_LENGTH);
 
   const categoryOptions: PickerOption[] = (categories.data ?? []).map((category) => ({
     value: category.category_id,
@@ -55,14 +64,16 @@ export function ExpertExpertiseCard({ expert }: { expert: ExpertProfileDetail })
   const suggested: Selection = {
     categoryIds: (expert.suggested_categories ?? []).map((item) => item.category_id),
     skillIds: (expert.suggested_skills ?? []).map((item) => item.skill_id).slice(0, 12),
+    tags: selection.tags,
   };
   const hasSuggestions = suggested.categoryIds.length > 0 || suggested.skillIds.length > 0;
   const usingFallback = initial.categoryIds.length === 0 && initial.skillIds.length === 0;
 
   const save = useMutation({
-    mutationFn: () => putExpertExpertise(expert.key, { category_ids: selection.categoryIds, skill_ids: selection.skillIds }),
+    mutationFn: () =>
+      putExpertExpertise(expert.key, { category_ids: selection.categoryIds, skill_ids: selection.skillIds, tags: selection.tags }),
     onSuccess: (next) => {
-      toast.success(t("تم حفظ المجالات والمهارات", "Fields & skills saved"));
+      toast.success(t("تم حفظ المجالات والمهارات والوسوم", "Fields, skills & tags saved"));
       setSelection(selectionOf(next));
       queryClient.setQueryData(expertProfilesKeys.detail(expert.key), next);
       queryClient.invalidateQueries({ queryKey: expertProfilesKeys.all });
@@ -70,7 +81,7 @@ export function ExpertExpertiseCard({ expert }: { expert: ExpertProfileDetail })
   });
 
   return (
-    <Card title={t("المجالات والمهارات", "Fields & skills")}>
+    <Card title={t("المجالات والمهارات والوسوم", "Fields, skills & tags")}>
       <form
         className="ma-form"
         onSubmit={(event) => {
@@ -117,15 +128,27 @@ export function ExpertExpertiseCard({ expert }: { expert: ExpertProfileDetail })
           emptyText={t("لا مهارات متاحة.", "No skills available.")}
         />
 
+        <TagInput
+          id="expert-tags"
+          label={t(`الوسوم (حتى ${MAX_TAGS})`, `Tags (up to ${MAX_TAGS})`)}
+          tags={selection.tags}
+          suggestions={[]}
+          onChange={(tags) => setSelection((current) => ({ ...current, tags }))}
+          hint={t(
+            "كلمات قصيرة بالعربية يبحث بها المتعلم عن هذا الخبير (أدوات، معايير، تخصصات دقيقة). لا تكرر المجالات أو المهارات.",
+            "Short Arabic keywords a learner would search for this expert (tools, standards, specialities). Don't repeat fields or skills.",
+          )}
+        />
+
         {tooMany ? (
           <p className="ma-help" role="alert">
             {t(
-              `اختر حتى ${MAX_CATEGORIES} مجالات و${MAX_SKILLS} مهارة.`,
-              `Pick up to ${MAX_CATEGORIES} fields and ${MAX_SKILLS} skills.`,
+              `اختر حتى ${MAX_CATEGORIES} مجالات و${MAX_SKILLS} مهارة و${MAX_TAGS} وسمًا (كل وسم حتى ${MAX_TAG_LENGTH} حرفًا).`,
+              `Pick up to ${MAX_CATEGORIES} fields, ${MAX_SKILLS} skills and ${MAX_TAGS} tags (each up to ${MAX_TAG_LENGTH} characters).`,
             )}
           </p>
         ) : null}
-        <ErrorAlert error={save.error} title={t("تعذّر حفظ المجالات والمهارات", "Couldn't save fields & skills")} />
+        <ErrorAlert error={save.error} title={t("تعذّر حفظ المجالات والمهارات والوسوم", "Couldn't save fields, skills & tags")} />
         <FormActions>
           <Button
             type="submit"

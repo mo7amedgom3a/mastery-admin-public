@@ -312,7 +312,17 @@ export function getUnusedPermissions(adminUserId: string, days = 90): Promise<Un
 
 // ---- my two-factor sign-in ----------------------------------------------------------------------
 
-export type MfaStatus = { supported: boolean; enabled: boolean; pending: boolean; session_verified: boolean };
+export type MfaStatus = {
+  supported: boolean;
+  enabled: boolean;
+  pending: boolean;
+  session_verified: boolean;
+  /** The admin's role requires two-factor sign-in (other admin APIs answer 403 until it is on). */
+  required?: boolean;
+  recovery_codes_left?: number;
+  /** Only right after turning it on or regenerating: shown once. */
+  recovery_codes?: string[] | null;
+};
 export type MfaEnrollment = { secret: string; otpauth_uri: string };
 
 export function getMyMfa(): Promise<MfaStatus> {
@@ -329,6 +339,10 @@ export function activateMfa(code: string): Promise<MfaStatus> {
 
 export function disableMfa(code: string): Promise<MfaStatus> {
   return apiPost("admin/auth/mfa/disable", { body: { code } });
+}
+
+export function regenerateRecoveryCodes(code: string): Promise<MfaStatus> {
+  return apiPost("admin/auth/mfa/recovery-codes", { body: { code } });
 }
 
 // ---- query keys ---------------------------------------------------------------------------------

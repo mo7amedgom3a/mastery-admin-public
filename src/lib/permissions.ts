@@ -62,6 +62,12 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   access: ["admin:iam:read", "admin:iam:manage"],
   // Security analytics: events, findings, customer risk, employee activity.
   security: ["admin:security:read", "admin:security:manage"],
+  // Observability (event store + Grafana): audit explorer and staff activity…
+  observability: ["admin:observability:read", "admin:audit:read", "admin:security:read"],
+  // …a customer's activity timeline (support and customer staff need it too)…
+  obsCustomer: ["admin:observability:read", "admin:customers:read", "admin:customers:write", "admin:support:read"],
+  // …and requests, traces and logs (closer to raw system data).
+  obsSystem: ["admin:observability:read", "admin:security:read", "admin:support:read"],
   // Webhooks hub: outbound subscriptions (webhooks) and inbound receivers / event queue (integrations).
   webhooks: ["admin:webhooks:read", "admin:webhooks:manage", "admin:integrations:read", "admin:integrations:manage"],
 };

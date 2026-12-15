@@ -46,12 +46,13 @@ function legacyTrainerId(ref: string): number | null {
 /** Plain text of a trainer bio (the legacy fields are HTML). */
 function plainText(value: string | null | undefined): string {
   if (!value) return "";
-  if (typeof document === "undefined") {
+  if (typeof DOMParser === "undefined") {
     return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   }
-  const element = document.createElement("div");
-  element.innerHTML = value;
-  return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+  // DOMParser builds an inert document; parsing legacy HTML into a detached div with innerHTML is
+  // avoidable attack surface even though the element is never attached.
+  const parsed = new DOMParser().parseFromString(value, "text/html");
+  return (parsed.body.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 function yearsLabel(value: unknown): string | null {
