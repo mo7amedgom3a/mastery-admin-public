@@ -36,6 +36,10 @@ import PricingPage from "@/features/pricing/pages/pricing-page";
 import TicketsPage from "@/features/customers/pages/tickets-page";
 import TicketDetailPage from "@/features/customers/pages/ticket-detail-page";
 import AuditPage from "@/features/settings/pages/audit-page";
+import ObservabilityPage from "@/features/observability/pages/observability-page";
+import AuditExplorerPage from "@/features/observability/pages/audit-explorer-page";
+import StaffActivityPage from "@/features/observability/pages/staff-activity-page";
+import RequestPage, { TracePage } from "@/features/observability/pages/request-page";
 import RetentionPage from "@/features/settings/pages/retention-page";
 import SearchIndexPage from "@/features/settings/pages/search-index-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
@@ -344,6 +348,15 @@ export const ROUTER = createBrowserRouter([
       { path: "account/security", element: <MySecurityPage /> },
       { path: "access/security", element: <RequireScope permission="security.read"><SecurityPage /></RequireScope> },
 
+      // Observability (event store + Grafana)
+      { path: "observability", element: <Navigate to="/observability/overview" replace /> },
+      { path: "observability/overview", element: <RequireScope permission="obsSystem.read"><ObservabilityPage /></RequireScope> },
+      { path: "observability/audit", element: <RequireScope permission="observability.read"><AuditExplorerPage /></RequireScope> },
+      { path: "observability/staff", element: <RequireScope permission="observability.read"><StaffActivityPage /></RequireScope> },
+      { path: "observability/requests", element: <Navigate to="/observability/overview" replace /> },
+      { path: "observability/requests/:requestId", element: <RequireScope permission="obsSystem.read"><RequestPage /></RequireScope> },
+      { path: "observability/traces/:traceId", element: <RequireScope permission="obsSystem.read"><TracePage /></RequireScope> },
+
       // Settings
       { path: "settings/general", element: <GeneralSettingsPage /> },
       { path: "settings/team", element: <Navigate to="/access/users" replace /> },
@@ -352,7 +365,9 @@ export const ROUTER = createBrowserRouter([
       // Settings -> General instead of a dead page.
       { path: "settings/integrations", element: <Navigate to="/settings/general" replace /> },
       { path: "settings/notifications", element: <NotificationsPage /> },
-      { path: "settings/audit", element: <AuditPage /> },
+      // The audit log moved to Observability (full history); the SQL page (last 15 days) stays as a fallback.
+      { path: "settings/audit", element: <Navigate to="/observability/audit" replace /> },
+      { path: "settings/audit/legacy", element: <AuditPage /> },
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
       { path: "settings/webhooks", element: <RequireScope permission="webhooks.read"><WebhooksPage /></RequireScope> },

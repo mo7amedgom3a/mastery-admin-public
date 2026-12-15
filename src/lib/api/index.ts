@@ -86,3 +86,4 @@ export * from "@/lib/api/settings/webhooks";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";
+export * from "@/lib/api/observability";

@@ -35,6 +35,7 @@ import {
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
 import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
+import { CustomerActivityCard } from "@/features/observability/components/customer-activity-card";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
   { value: "active", ar: "تفعيل", en: "Activate" },
@@ -82,6 +83,7 @@ export default function CustomerDetailPage() {
   const readOnly = !profile || isLegacy(profile);
   const canWrite = useCan("customers.write");
   const canSeeSecurity = useCan("security.read");
+  const canSeeActivity = useCan("obsCustomer.read");
   const name = profile?.full_name || profile?.email || id;
 
   return (
@@ -199,6 +201,7 @@ export default function CustomerDetailPage() {
               </div>
             ) : null}
             {profile.customer_id && canSeeSecurity ? <CustomerRiskCard customerId={profile.customer_id} /> : null}
+            {profile.customer_id && canSeeActivity ? <CustomerActivityCard customerId={profile.customer_id} /> : null}
             {!readOnly ? (
               <div className="ma-section-gap">
                 <CustomerHistoryCard customerRef={profile.ref} />
