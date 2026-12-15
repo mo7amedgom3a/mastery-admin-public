@@ -4,26 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Stand-in web font until the kit's woff2 files ship (see design_system/README.md). -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
-    />
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem("admin.theme");
-          if (t === "light" || t === "dark") {
-            document.documentElement.setAttribute("data-theme", t);
-          } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-            document.documentElement.setAttribute("data-theme", "dark");
-          } else {
-            document.documentElement.setAttribute("data-theme", "light");
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Same-origin bootstrap (no inline script) so the CSP can keep script-src 'self'. -->
+    <script src="/theme-bootstrap.js"></script>
     <title>ماستري أكاديمي · لوحة الإدارة</title>
   </head>
   <body class="ma-page">

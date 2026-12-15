@@ -1,5 +1,3 @@
-import { saveAs } from "file-saver";
-
 import type { ExportColumn, ExportMeta, ExportValue } from "./types";
 
 // Brand tokens as Excel ARGB (tokens.css: ink, coral, cream, line).
@@ -35,7 +33,13 @@ function cellValue(value: ExportValue): string | number | boolean | Date | null 
  * and returns the same blob so callers can keep a copy in the reports library.
  */
 export async function exportTableToExcel<T>({ filename, sheetName, title, columns, rows, rtl, generatedAtLabel, meta, download = true }: ExcelExportOptions<T>): Promise<Blob> {
-  const { Workbook } = await import("exceljs");
+  const exceljs = await import("exceljs");
+  // ExcelJS is CommonJS; Vite exposes named exports while Node/tsx only exposes the module
+  // namespace. Support both so the export logic (and its security tests) runs outside a browser.
+  const Workbook =
+    (exceljs as unknown as { Workbook?: typeof import("exceljs").Workbook }).Workbook ??
+    (exceljs as unknown as { default?: { Workbook: typeof import("exceljs").Workbook } }).default?.Workbook;
+  if (!Workbook) throw new Error("exceljs Workbook export is unavailable");
   const workbook = new Workbook();
   workbook.creator = "Mastery Academy";
   workbook.created = new Date();
@@ -109,6 +113,9 @@ export async function exportTableToExcel<T>({ filename, sheetName, title, column
 
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  if (download) saveAs(blob, filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
+  if (download) {
+    const { saveAs } = await import("file-saver");
+    saveAs(blob, filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
+  }
   return blob;
 }

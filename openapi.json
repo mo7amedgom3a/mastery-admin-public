@@ -96720,6 +96720,19 @@
               }
             ],
             "title": "First Approved At"
+          },
+          "first_edits": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Edits",
+            "description": "The values the first approver changed. New approvals already fold these into input/preview, but older awaiting_second rows can still carry them only here; keep the card informed."
           }
         },
         "type": "object",
@@ -158408,6 +158421,9 @@
               }
             ],
             "title": "Updated At"
+          },
+          "comparison_settings": {
+            "$ref": "#/components/schemas/PlanComparisonAdminOut"
           }
         },
         "type": "object",
@@ -166983,6 +166999,99 @@
           "created_at"
         ],
         "title": "MessageResponse"
+      },
+      "PlanComparisonAdminOut": {
+        "properties": {
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "label_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ar"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          }
+        },
+        "type": "object",
+        "title": "PlanComparisonAdminOut"
+      },
+      "PlanComparisonIn": {
+        "properties": {
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "label_ar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Ar"
+          },
+          "label_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label En"
+          }
+        },
+        "type": "object",
+        "title": "PlanComparisonIn",
+        "description": "Replaces the plan's comparison settings (fields left out reset to their default)."
       }
     },
     "securitySchemes": {

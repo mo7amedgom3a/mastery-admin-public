@@ -12,7 +12,13 @@
     "test:api": "tsx --tsconfig tsconfig.app.json scripts/test-api-layer.ts",
     "test:api:mutations": "tsx --tsconfig tsconfig.app.json scripts/test-api-layer.ts --include-mutations",
     "test:e2e": "playwright test",
-    "test:e2e:iam": "playwright test e2e/iam-"
+    "test:e2e:iam": "playwright test e2e/iam-",
+    "test:security:proxy": "node --test scripts/test-pages-proxy.mjs",
+    "test:security:rich-html": "tsx scripts/test-rich-html.ts",
+    "test:security:exports": "tsx scripts/test-exports.ts",
+    "test:security:config": "node scripts/check-security-config.mjs",
+    "test:security:dist": "node scripts/check-security-config.mjs --dist",
+    "test:security": "npm run test:security:proxy && npm run test:security:rich-html && npm run test:security:exports && npm run test:security:config"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-rc.0",
@@ -30,6 +36,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@xyflow/react": "^13.0.1",
     "clsx": "^2.1.1",
+    "dompurify": "3.5.1",
     "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
     "html2canvas": "^1.4.1",
@@ -39,11 +46,14 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-photo-editor": "^3.0.0",
-    "react-router-dom": "^7.9.6",
+    "react-router-dom": "^7.18.7",
     "recharts": "^2.15.4",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.5",
     "zustand": "^5.0.15"
+  },
+  "overrides": {
+    "unzipper": "0.12.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
@@ -53,6 +63,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.81.0",
     "postcss": "^8.5.7",

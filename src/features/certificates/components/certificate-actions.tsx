@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Modal } from "@/components/ui/modal";
 import { Badge, Button, ErrorAlert, Field, IconButton } from "@/components/ui/kit";
+import { useCertificateIssuer } from "@/features/certificates/hooks/use-certificate-issuer";
 
 const STATUS: Record<string, { ar: string; en: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
   issued: { ar: "صادرة", en: "Issued", tone: "success" },
@@ -34,7 +35,10 @@ export function CertificateStatusBadge({ status }: { status: string }) {
   return <Badge def={{ label: { ar: def.ar, en: def.en }, tone: def.tone }} />;
 }
 
-/** Row menu for an issued certificate: PDF, public page, fix the name, re-render, revoke. */
+/**
+ * Row menu for an issued certificate: PDF, public page, fix the name, re-render, revoke. While the LMS issues
+ * certificates (issuer `lms`) only the PDF and the public page are offered: the rest is hidden, not removed.
+ */
 export function CertificateActions({
   certificateId,
   status,
@@ -50,7 +54,8 @@ export function CertificateActions({
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const canIssue = useCan("certificates.issue");
+  const issuer = useCertificateIssuer();
+  const canIssue = useCan("certificates.issue") && issuer === "b2c";
   const [renameOpen, setRenameOpen] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [name, setName] = useState(recipientName ?? "");

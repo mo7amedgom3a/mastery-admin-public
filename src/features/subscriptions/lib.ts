@@ -163,6 +163,13 @@ export const PLAN_FIELD_HELP = {
     title: { ar: "عناصر البطاقة", en: "Card items" },
     body: [{ ar: "نقاط قصيرة تظهر بعلامة ✓ على بطاقة الباقة. نص تسويقي فقط؛ الوصول الفعلي تحدده الموارد والمزايا.", en: "Short ✓ points on the plan card. Marketing text only; actual access comes from resources and benefits." }],
   },
+  comparison: {
+    title: { ar: "جدول المقارنة", en: "Comparison table" },
+    body: [
+      { ar: "عمود الباقة في «قارن بين الباقات» على صفحة الاشتراكات. اسم العمود يحلّ محل اسم الباقة في الجدول فقط، مثل «ماستري بلس — سنوي» عندما تتشارك باقتان الاسم نفسه.", en: "The plan's column in “Compare plans” on the subscriptions page. The column name replaces the plan title in the table only, e.g. “Mastery Plus — Yearly” when two plans share a name." },
+      { ar: "الترتيب: الأصغر أولاً؛ دونه تأتي الشهرية قبل السنوية والأرخص أولاً. الإخفاء لا يوقف بيع الباقة.", en: "Order: lower first; without one, monthly comes before yearly and cheaper first. Hiding never stops sales of the plan." },
+    ],
+  },
   accessMode: {
     title: { ar: "طريقة الوصول", en: "Access mode" },
     body: [

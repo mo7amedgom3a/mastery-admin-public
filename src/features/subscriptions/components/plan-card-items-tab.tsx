@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { setSubscriptionPlanCardFeatures, subscriptionKeys, type SubscriptionPlan } from "@/lib/api";
+import { setSubscriptionPlanCardFeatures, setSubscriptionPlanComparison, subscriptionKeys, type SubscriptionPlan } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 import { toast } from "@/components/ui/toast";
-import { Button, Card, ErrorAlert, FormActions, IconButton } from "@/components/ui/kit";
+import { Button, Card, ErrorAlert, Field, FormActions, IconButton } from "@/components/ui/kit";
+import { ToggleField } from "@/features/learning/product-form";
 
 import { LOCALES, cardFeaturesFor } from "../lib";
 import { HelpLabel } from "./help-label";
@@ -68,6 +69,56 @@ function OrderedItems({
   );
 }
 
+/** The plan's column in the storefront's compare-plans table: name per language, position, hidden. */
+function ComparisonCard({ plan }: { plan: SubscriptionPlan }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const writable = can("subscriptionsWrite.write");
+  const saved = plan.comparison_settings;
+  const [labelAr, setLabelAr] = useState(saved?.label_ar ?? "");
+  const [labelEn, setLabelEn] = useState(saved?.label_en ?? "");
+  const [order, setOrder] = useState(saved?.sort_order == null ? "" : String(saved.sort_order));
+  const [hidden, setHidden] = useState(Boolean(saved?.hidden));
+  const orderValue = order.trim() === "" ? null : Number(order);
+  const orderInvalid = orderValue !== null && (!Number.isInteger(orderValue) || orderValue < 0 || orderValue > 1000);
+
+  const save = useMutation({
+    mutationFn: () =>
+      setSubscriptionPlanComparison(plan.plan_id, {
+        hidden,
+        sort_order: orderValue,
+        label_ar: labelAr.trim() || null,
+        label_en: labelEn.trim() || null,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
+      toast.success(t("تم حفظ إعدادات جدول المقارنة", "Comparison settings saved"));
+    },
+  });
+
+  return (
+    <Card title={<HelpLabel text={t("جدول المقارنة", "Comparison table")} help="comparison" />}>
+      <fieldset className="ma-form" disabled={!writable}>
+        <Field id="cmp-label-ar" label={t("اسم العمود بالعربية", "Column name (Arabic)")} value={labelAr} onChange={setLabelAr}
+          dir="rtl" maxLength={80} placeholder={t("فارغ = اسم الباقة، مثل «ماستري بلس — سنوي»", "Empty = plan title")} />
+        <Field id="cmp-label-en" label={t("اسم العمود بالإنجليزية", "Column name (English)")} value={labelEn} onChange={setLabelEn}
+          dir="ltr" maxLength={80} placeholder="Mastery Plus — Yearly" />
+        <Field id="cmp-order" type="number" label={t("الترتيب", "Order")} value={order} onChange={setOrder} dir="ltr" min={0} max={1000}
+          error={orderInvalid ? t("رقم صحيح من 0 إلى 1000", "A whole number from 0 to 1000") : undefined}
+          hint={t("الأصغر أولاً. فارغ = الشهرية قبل السنوية والأرخص أولاً.", "Lower first. Empty = monthly before yearly, cheaper first.")} />
+        <ToggleField id="cmp-hidden" label={t("إخفاء الباقة من جدول المقارنة", "Hide from the comparison table")} checked={hidden} onChange={setHidden} />
+        <ErrorAlert error={save.error} title={t("تعذّر الحفظ", "Couldn't save")} />
+        {writable ? (
+          <FormActions>
+            <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ إعدادات المقارنة", "Save comparison settings")}
+              disabled={save.isPending || orderInvalid} onClick={() => save.mutate()} />
+          </FormActions>
+        ) : null}
+      </fieldset>
+    </Card>
+  );
+}
+
 /** The bullet list shown on the plan card, per language, with a live card preview. */
 export function PlanCardItemsTab({ plan }: { plan: SubscriptionPlan }) {
   const t = useT();
@@ -91,6 +142,7 @@ export function PlanCardItemsTab({ plan }: { plan: SubscriptionPlan }) {
 
   return (
     <div className="ma-cols ma-cols--main-side">
+      <div className="ma-stack">
       <Card title={<HelpLabel text={t("عناصر البطاقة", "Card items")} help="cardItems" />}>
         <div className="ma-form">
           <OrderedItems label={t("بالعربية", "Arabic")} items={ar} onChange={setAr} dir="rtl" placeholder="وصول غير محدود لكل الدورات" disabled={!writable} />
@@ -103,6 +155,8 @@ export function PlanCardItemsTab({ plan }: { plan: SubscriptionPlan }) {
           ) : null}
         </div>
       </Card>
+      <ComparisonCard plan={plan} />
+      </div>
       <Card title={t("معاينة البطاقة", "Card preview")}>
         <PlanCard plan={preview} showStats={false} />
       </Card>

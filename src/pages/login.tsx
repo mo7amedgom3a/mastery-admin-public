@@ -11,7 +11,7 @@ import { Alert, Button, Field } from "@/components/ui/kit";
 function mfaState(err: unknown): "required" | "invalid" | null {
   if (!(err instanceof ApiError) || err.status !== 401) return null;
   const detail = String(err.details.detail ?? err.message ?? "");
-  if (detail.includes("Invalid two-factor code")) return "invalid";
+  if (detail.includes("Invalid two-factor code") || detail.includes("already used")) return "invalid";
   if (detail.includes("Two-factor code required")) return "required";
   return null;
 }
@@ -99,9 +99,11 @@ export default function LoginPage() {
             <Field
               id="mfa-code"
               label={t("رمز التحقق من تطبيق المصادقة", "Code from your authenticator app")}
-              hint={t("أدخل الرمز المكوّن من 6 أرقام.", "Enter the 6-digit code.")}
+              hint={t(
+                "أدخل الرمز المكوّن من 6 أرقام، أو أحد رموز الاسترداد (XXXXX-XXXXX) إن فقدت جوالك. كل رمز يعمل مرة واحدة.",
+                "Enter the 6-digit code, or one of your recovery codes (XXXXX-XXXXX) if you lost your phone. Each code works once.",
+              )}
               autoComplete="one-time-code"
-              inputMode="numeric"
               dir="ltr"
               autoFocus
               required

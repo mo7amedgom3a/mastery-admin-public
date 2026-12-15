@@ -1,0 +1,11 @@
+# Cloudflare Pages headers for the admin dashboard.
+# The Vite build has no inline scripts (the theme bootstrap is external) and all API calls go
+# through this origin's Pages Function, so the policy can stay script-src 'self'.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Permitted-Cross-Domain-Policies: none
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://landing.emasteryacademy.com https://www.emasteryacademy.com https://mastery-front-prod.m-gomaa-55a.workers.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests

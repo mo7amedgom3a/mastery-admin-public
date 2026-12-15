@@ -1,3 +1,4 @@
+import { neutralizeSpreadsheetFormula } from "./csv-cell";
 import type { ExportColumn, ExportValue } from "./types";
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -12,7 +13,7 @@ function plain(value: ExportValue, kind: ExportColumn<never>["kind"]): string {
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   // Spreadsheet apps run cells that start with = + - @ as formulas: keep them as text.
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return neutralizeSpreadsheetFormula(value);
 }
 
 function quote(text: string): string {

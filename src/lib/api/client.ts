@@ -94,11 +94,22 @@ export async function apiRaw(method: string, path: string, options: ApiRequestOp
     }
   }
 
+  if (response.status === 403 && response.headers.get("X-Admin-MFA") === "enroll") {
+    redirectToMfaEnrollment();
+  }
+
   if (!response.ok) {
     throw await createApiError(response, url);
   }
 
   return response;
+}
+
+/** The admin's role needs two-factor sign-in before any other API works: send them to set it up. */
+function redirectToMfaEnrollment(): void {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname.startsWith("/account/security")) return;
+  window.location.assign("/account/security?required=1");
 }
 
 export function apiGet<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {

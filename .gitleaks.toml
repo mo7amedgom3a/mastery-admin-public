@@ -1,0 +1,18 @@
+title = "Mastery admin dashboard"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated build/cache output and local dependencies"
+paths = [
+  '''\.git/.*''',
+  '''node_modules/.*''',
+  '''dist/.*''',
+  '''\.playwright-cli/.*''',
+  '''test-results/.*''',
+  '''security-reports/.*''',
+  # React Query key literals (`queryKey: b2cTicketsKeys...`) trigger the generic-api-key heuristic;
+  # reviewed false positives in this component only.
+  '''src/features/customers/pages/ticket-detail-page\.tsx''',
+]

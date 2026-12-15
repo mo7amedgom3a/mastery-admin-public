@@ -485,11 +485,17 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
   const [reason, setReason] = useState("");
   const preview = (action.preview ?? {}) as Record<string, unknown>;
   const input = (action.input ?? {}) as Record<string, unknown>;
+  // Rows created before four-eyes folded the first approver's edits into input/preview carry them
+  // only in first_edits. Show those values, not the stale original input, until they are merged.
+  const firstEdits = (action.first_edits ?? {}) as Record<string, unknown>;
+  const firstEditsAreFolded = Object.keys(firstEdits).length > 0
+    && Object.entries(firstEdits).every(([key, value]) => Object.is(input[key], value));
+  const effectiveInput = { ...input, ...(firstEditsAreFolded ? {} : firstEdits) };
   // Long customer-facing text gets its own block (editable while the proposal is open).
-  const textFields = Object.keys(TEXT_FIELD).filter((key) => typeof (preview[key] ?? input[key]) === "string");
+  const textFields = Object.keys(TEXT_FIELD).filter((key) => typeof (preview[key] ?? effectiveInput[key]) === "string");
   const fieldLabel = (key: string) => (key === "reason" && REASON_LABEL[action.tool]) || TEXT_FIELD[key];
   // A refund amount the admin may lower (minor units in the API, shown in major units here).
-  const amountMinor = typeof input.amount_minor === "number" ? input.amount_minor : null;
+  const amountMinor = typeof effectiveInput.amount_minor === "number" ? effectiveInput.amount_minor : null;
   // Four-eyes: a large finance proposal approved once waits for a DIFFERENT admin.
   const me = useAdminAuth((state) => state.admin?.admin_user_id);
   const awaitingSecond = action.status === "awaiting_second";
@@ -586,8 +592,26 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
           ))}
         </dl>
       ) : null}
+      {open && Object.keys(firstEdits).length ? (
+        <div className="ma-agent-proposal__text">
+          <span className="ma-agent-proposal__text-label">
+            {t("تعديلات الموافق الأول", "First approver's edits")}
+          </span>
+          <dl className="ma-agent-proposal__facts">
+            {Object.entries(firstEdits).map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd><bdi>{typeof value === "string" ? value : JSON.stringify(value)}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+          <p className="ma-agent-proposal__note">
+            {t("راجع هذه القيم المعدّلة قبل الموافقة.", "Review these edited values before approving.")}
+          </p>
+        </div>
+      ) : null}
       {textFields.map((key) => {
-        const original = String(input[key] ?? preview[key] ?? "");
+        const original = String(effectiveInput[key] ?? preview[key] ?? "");
         const value = texts[key] ?? original;
         const canEdit = open && editable.has(key);
         return (
