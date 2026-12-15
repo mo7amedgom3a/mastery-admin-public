@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   activateMfa,
@@ -11,6 +11,7 @@ import {
   securityQueries,
   type MfaEnrollment,
 } from "@/lib/api";
+import { useAdminAuth } from "@/lib/auth/store";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
 
@@ -23,6 +24,8 @@ export default function MySecurityPage() {
   const [code, setCode] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const logout = useAdminAuth((state) => state.logout);
   const refresh = () => queryClient.invalidateQueries({ queryKey: securityKeys.mfa() });
 
   const enroll = useMutation({ mutationFn: enrollMfa, onSuccess: setEnrollment });
@@ -69,6 +72,22 @@ export default function MySecurityPage() {
             "لديك صلاحيات حساسة (الصلاحيات أو المبالغ أو الإعدادات). فعّل التحقق الثنائي أدناه لتعود إلى بقية صفحات اللوحة.",
             "You hold sensitive permissions (access, money or settings). Turn on two-factor sign-in below to use the rest of the dashboard.",
           )}
+        </Alert>
+      ) : null}
+      {data?.required && data.enabled && !data.session_verified ? (
+        // Turned on from another device: this older session never passed a code, so other APIs answer 403.
+        <Alert kind="warning" title={t("سجّل الدخول من جديد", "Sign in again")}>
+          <p>
+            {t(
+              "التحقق الثنائي مفعّل على حسابك، لكن هذه الجلسة بدأت بدون رمز. سجّل الدخول مجددًا بالرمز لتفتح بقية صفحات اللوحة.",
+              "Two-factor sign-in is on, but this session started without a code. Sign in again with a code to open the rest of the dashboard.",
+            )}
+          </p>
+          <Button
+            kind="primary"
+            label={t("تسجيل الدخول من جديد", "Sign in again")}
+            onClick={() => void logout().catch(() => undefined).finally(() => navigate("/login", { replace: true }))}
+          />
         </Alert>
       ) : null}
       {recoveryCodes?.length ? (
