@@ -20095,8 +20095,13 @@ export interface components {
              */
             skills?: components["schemas"]["ExpertiseSkill"][];
             /**
+             * Tags
+             * @description Curated Arabic keywords shown on the page as a third chip row. No fallback.
+             */
+            tags?: string[];
+            /**
              * Suggested Categories
-             * @description Most common categories across all their non-archived items (drafts included).
+             * @description Most common categories across their own non-archived items (drafts included; never packages or bundles).
              */
             suggested_categories?: components["schemas"]["ExpertiseCategory"][];
             /** Suggested Skills */
@@ -44403,6 +44408,11 @@ export interface components {
              * @description In display order.
              */
             skill_ids?: string[];
+            /**
+             * Tags
+             * @description Curated tags in display order; omit to keep the saved tags.
+             */
+            tags?: string[] | null;
         };
         /** UpdateInstructorReadmeRequest */
         UpdateInstructorReadmeRequest: {

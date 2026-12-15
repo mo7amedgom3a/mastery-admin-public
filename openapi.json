@@ -91327,6 +91327,14 @@
             "title": "Skills",
             "description": "Skills saved for the page, same fallback."
           },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Curated Arabic keywords shown on the page as a third chip row. No fallback."
+          },
           "suggested_categories": {
             "items": {
               "$ref": "#/components/schemas/ExpertiseCategory"
@@ -162209,6 +162217,22 @@
             "maxItems": 20,
             "title": "Skill Ids",
             "description": "In display order."
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags",
+            "description": "Curated tags in display order; omit to keep the saved tags."
           }
         },
         "type": "object",
