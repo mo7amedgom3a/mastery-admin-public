@@ -25015,6 +25015,15 @@ export interface components {
             deleted_reason?: string | null;
             /** Availability Issue */
             availability_issue?: string | null;
+            /** Instructors */
+            instructors?: components["schemas"]["CatalogItemTrainer"][];
+        };
+        /** CatalogItemTrainer */
+        CatalogItemTrainer: {
+            /** Name */
+            name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /** CatalogItemDetail */
         CatalogItemDetail: {

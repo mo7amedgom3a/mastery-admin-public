@@ -105544,6 +105544,13 @@
               }
             ],
             "title": "Availability Issue"
+          },
+          "instructors": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemTrainer"
+            },
+            "type": "array",
+            "title": "Instructors"
           }
         },
         "type": "object",
@@ -105741,6 +105748,31 @@
           "prices"
         ],
         "title": "CatalogItemDetail"
+      },
+      "CatalogItemTrainer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "avatar_url"
+        ],
+        "title": "CatalogItemTrainer"
       },
       "CatalogItemInstructor": {
         "properties": {

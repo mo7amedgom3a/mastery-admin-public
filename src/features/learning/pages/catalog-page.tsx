@@ -33,6 +33,14 @@ import { productHref } from "@/lib/refs";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { productTypeLabel } from "@/lib/product-types";
 
+const MAX_TRAINER_AVATARS = 3;
+
+/** Every trainer of a product; a consultation's expert and legacy rows only fill `instructor`. */
+function trainersOf(row: Pick<Product, "instructor" | "instructor_avatar" | "instructors">) {
+  if (row.instructors?.length) return row.instructors;
+  return row.instructor ? [{ name: row.instructor, avatar_url: row.instructor_avatar ?? null }] : [];
+}
+
 /**
  * One catalog over every product type: B2C products (`b2c.products`, only `published` ones are sold) and the
  * legacy courses/packages no B2C product represents yet (`source` = `legacy`). A `?type=` tab narrows the list
@@ -353,21 +361,31 @@ function CatalogList({ types }: { types: string }) {
     {
       key: "instructor",
       header: t("المدرب", "Instructor"),
-      exportValue: (row) => row.instructor ?? "",
-      cell: (row) =>
-        row.instructor ? (
+      exportValue: (row) => trainersOf(row).map((trainer) => trainer.name).join(t("، ", ", ")),
+      cell: (row) => {
+        const trainers = trainersOf(row);
+        if (!trainers.length) return "—";
+        const hidden = trainers.length - MAX_TRAINER_AVATARS;
+        return (
           <span className="ma-cell-flex">
-            <Avatar
-              initials={initialsOf(row.instructor)}
-              src={row.instructor_avatar}
-              color="var(--sky)"
-              alt={row.instructor}
-            />
-            <span className="ma-cell-main">{row.instructor}</span>
+            <span className="ma-avatar-stack">
+              {trainers.slice(0, MAX_TRAINER_AVATARS).map((trainer, index) => (
+                <Avatar
+                  key={index}
+                  initials={initialsOf(trainer.name)}
+                  src={trainer.avatar_url}
+                  color="var(--sky)"
+                  alt={trainer.name}
+                />
+              ))}
+              {hidden > 0 && <Avatar initials={`+${hidden}`} />}
+            </span>
+            <span className="ma-cell-main">
+              {trainers.map((trainer) => trainer.name.trim()).join(t("، ", ", "))}
+            </span>
           </span>
-        ) : (
-          "—"
-        ),
+        );
+      },
     },
     {
       key: "price",
