@@ -7,12 +7,15 @@ import type { AdminLoginRequest } from "@/lib/api/auth/admin-auth";
 import { useT } from "@/lib/i18n";
 import { Alert, Button, Field } from "@/components/ui/kit";
 
-/** The API asks for the second factor with a 401 whose detail names it (also header `X-Admin-MFA`). */
-function mfaState(err: unknown): "required" | "invalid" | null {
+/**
+ * The API asks for the second step with a 401 whose detail names it: "emailed" = a code was just sent to
+ * the admin's inbox, "required" = a code from their authenticator app.
+ */
+function mfaState(err: unknown): "emailed" | "required" | "invalid" | null {
   if (!(err instanceof ApiError) || err.status !== 401) return null;
   const detail = String(err.details.detail ?? err.message ?? "");
   if (detail.includes("Invalid two-factor code") || detail.includes("already used")) return "invalid";
-  if (detail.includes("Two-factor code required")) return "required";
+  if (detail.includes("Two-factor code required")) return detail.includes("emailed") ? "emailed" : "required";
   return null;
 }
 
@@ -30,9 +33,54 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [qaMode, setQaMode] = useState(false);
   const [mfaNeeded, setMfaNeeded] = useState(false);
+  const [emailed, setEmailed] = useState(false);
+  const [resent, setResent] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const codeStep = mfaNeeded && !qaMode;
+
+  /** Without a code: checks the password and has a code emailed (also how a new one is sent). */
+  async function submit(code: string) {
+    const resending = codeStep && !code;
+    setBusy(true);
+    setError(null);
+    setResent(false);
+    try {
+      if (qaMode) await qaLogin({ email, key: password });
+      else await login({ email, password, ...(code ? { mfa_code: code } : {}) } as AdminLoginRequest);
+      navigate(safeNext(params.get("next")), { replace: true });
+    } catch (err) {
+      const mfa = qaMode ? null : mfaState(err);
+      if (mfa) {
+        setMfaNeeded(true);
+        if (mfa !== "invalid") setEmailed(mfa === "emailed");
+        setMfaCode("");
+        setResent(resending && mfa === "emailed");
+        setError(mfa === "invalid" ? t("رمز التحقق غير صحيح أو انتهت صلاحيته.", "The code is wrong or expired.") : null);
+        return;
+      }
+      const status = err instanceof ApiError ? err.status : 0;
+      const detail = err instanceof ApiError ? String(err.details.detail ?? "") : "";
+      setError(
+        status === 429 && detail.includes("sign-in codes")
+          ? t("طلبت رموزًا كثيرة. استخدم آخر رمز وصلك أو انتظر 10 دقائق.", "You asked for too many codes. Use the last one we sent, or wait 10 minutes.")
+          : status === 429
+            ? t("محاولات كثيرة فاشلة. انتظر 15 دقيقة ثم حاول مجددًا.", "Too many failed attempts. Wait 15 minutes and try again.")
+            : status === 503
+              ? t("تعذّر إرسال رمز الدخول أو التحقق منه الآن. حاول بعد دقيقة.", "We couldn't send or check the sign-in code right now. Try again in a minute.")
+              : status === 401
+                ? qaMode
+                  ? t("البريد الإلكتروني أو مفتاح QA غير صحيح.", "Wrong QA email or key.")
+                  : t("البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق منهما وحاول مرة أخرى.", "Wrong email or password. Check both and try again.")
+                : err instanceof Error
+                  ? err.message
+                  : t("فشل تسجيل الدخول.", "Sign-in failed."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="ma-login">
@@ -53,70 +101,73 @@ export default function LoginPage() {
         ) : null}
         <form
           className="ma-form"
-          onSubmit={async (event) => {
+          onSubmit={(event) => {
             event.preventDefault();
-            setBusy(true);
-            setError(null);
-            try {
-              if (qaMode) await qaLogin({ email, key: password });
-              else
-                await login({
-                  email,
-                  password,
-                  ...(mfaNeeded && mfaCode ? { mfa_code: mfaCode.replace(/\s/g, "") } : {}),
-                } as AdminLoginRequest);
-              navigate(safeNext(params.get("next")), { replace: true });
-            } catch (err) {
-              const mfa = qaMode ? null : mfaState(err);
-              if (mfa) {
-                setMfaNeeded(true);
-                setError(
-                  mfa === "invalid" && mfaCode
-                    ? t("رمز التحقق غير صحيح أو انتهت صلاحيته.", "The code is wrong or expired.")
-                    : null,
-                );
-                return;
-              }
-              setError(
-                err instanceof ApiError && err.status === 429
-                  ? t("محاولات كثيرة فاشلة. انتظر 15 دقيقة ثم حاول مجددًا.", "Too many failed attempts. Wait 15 minutes and try again.")
-                  : err instanceof ApiError && err.status === 401
-                  ? qaMode
-                    ? t("البريد الإلكتروني أو مفتاح QA غير صحيح.", "Wrong QA email or key.")
-                    : t("البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق منهما وحاول مرة أخرى.", "Wrong email or password. Check both and try again.")
-                  : err instanceof Error
-                    ? err.message
-                    : t("فشل تسجيل الدخول.", "Sign-in failed."),
-              );
-            } finally {
-              setBusy(false);
-            }
+            void submit(codeStep ? mfaCode.replace(/\s/g, "") : "");
           }}
         >
-          <Field id="email" type="email" label={t("البريد الإلكتروني", "Email")} autoComplete="email" dir="ltr" required value={email} onChange={setEmail} />
-          <Field id="password" type="password" label={qaMode ? t("مفتاح QA", "QA key") : t("كلمة المرور", "Password")} autoComplete={qaMode ? "off" : "current-password"} dir="ltr" required value={password} onChange={setPassword} />
-          {mfaNeeded && !qaMode ? (
-            <Field
-              id="mfa-code"
-              label={t("رمز التحقق من تطبيق المصادقة", "Code from your authenticator app")}
-              hint={t(
-                "أدخل الرمز المكوّن من 6 أرقام، أو أحد رموز الاسترداد (XXXXX-XXXXX) إن فقدت جوالك. كل رمز يعمل مرة واحدة.",
-                "Enter the 6-digit code, or one of your recovery codes (XXXXX-XXXXX) if you lost your phone. Each code works once.",
-              )}
-              autoComplete="one-time-code"
-              dir="ltr"
-              autoFocus
-              required
-              value={mfaCode}
-              onChange={setMfaCode}
-            />
-          ) : null}
-          {import.meta.env.VITE_QA_LOGIN_ENABLED === "true" ? (
+          {codeStep ? (
+            <>
+              <Field
+                key="mfa-code"
+                id="mfa-code"
+                label={emailed ? t("رمز الدخول", "Sign-in code") : t("رمز التحقق من تطبيق المصادقة", "Code from your authenticator app")}
+                hint={
+                  emailed
+                    ? t(
+                        `أرسلنا رمزًا من 6 أرقام إلى ${email}. إن لم تجده فابحث في البريد غير المرغوب.`,
+                        `We emailed a 6-digit code to ${email}. If you don't see it, check your spam folder.`,
+                      )
+                    : t(
+                        "أدخل الرمز المكوّن من 6 أرقام، أو أحد رموز الاسترداد (XXXXX-XXXXX) إن فقدت جوالك. كل رمز يعمل مرة واحدة.",
+                        "Enter the 6-digit code, or one of your recovery codes (XXXXX-XXXXX) if you lost your phone. Each code works once.",
+                      )
+                }
+                autoComplete="one-time-code"
+                inputMode={emailed ? "numeric" : undefined}
+                dir="ltr"
+                autoFocus
+                required
+                value={mfaCode}
+                onChange={setMfaCode}
+              />
+              {emailed ? (
+                <button type="button" className="ma-link" disabled={busy} onClick={() => void submit("")}>
+                  {t("إرسال رمز جديد", "Send a new code")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="ma-link"
+                disabled={busy}
+                onClick={() => {
+                  setMfaNeeded(false);
+                  setMfaCode("");
+                  setPassword("");
+                  setError(null);
+                  setResent(false);
+                }}
+              >
+                {t("الدخول ببريد آخر", "Use another email")}
+              </button>
+              {resent ? (
+                <Alert kind="success" title={t("أرسلنا رمزًا جديدًا", "New code sent")}>
+                  {t("الرمز السابق لم يعد يعمل.", "The previous code no longer works.")}
+                </Alert>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Field key="email" id="email" type="email" label={t("البريد الإلكتروني", "Email")} autoComplete="email" dir="ltr" required value={email} onChange={setEmail} />
+              <Field key="password" id="password" type="password" label={qaMode ? t("مفتاح QA", "QA key") : t("كلمة المرور", "Password")} autoComplete={qaMode ? "off" : "current-password"} dir="ltr" required value={password} onChange={setPassword} />
+            </>
+          )}
+          {import.meta.env.VITE_QA_LOGIN_ENABLED === "true" && !codeStep ? (
             <button type="button" className="ma-link" onClick={() => { setQaMode(!qaMode); setPassword(""); }}>
               {qaMode ? t("الدخول بكلمة المرور", "Use password") : t("الدخول بحساب QA", "Use QA account")}
             </button>
           ) : null}
-          {!qaMode ? (
+          {!qaMode && !codeStep ? (
             <Link className="ma-link" to="/forgot-password">{t("نسيت كلمة المرور؟", "Forgot password?")}</Link>
           ) : null}
           {error ? <Alert kind="danger" title={t("تعذّر تسجيل الدخول", "Couldn't sign in")}>{error}</Alert> : null}

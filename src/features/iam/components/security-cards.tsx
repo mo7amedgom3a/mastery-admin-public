@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { resetAdminMfa, securityKeys, securityQueries } from "@/lib/api";
+import { AUTHENTICATOR_MFA_VISIBLE } from "@/config/features";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Bars, Button, Card, Dl, ErrorAlert, Loading } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -39,14 +40,16 @@ export function AdminSecurityCard({ adminUserId, isSuper }: { adminUserId: strin
         data ? (
           <span className="ma-row" style={{ gap: 8 }}>
             <RiskBadge level={data.level} score={data.score} />
-            <Badge
-              def={
-                data.admin.mfa_enabled
-                  ? { label: { ar: "تحقق ثنائي مفعّل", en: "MFA on" }, tone: "success" }
-                  : { label: { ar: "بلا تحقق ثنائي", en: "No MFA" }, tone: data.admin.privileged ? "danger" : "warning" }
-              }
-            />
-            {isSuper && data.admin.mfa_enabled ? (
+            {AUTHENTICATOR_MFA_VISIBLE ? (
+              <Badge
+                def={
+                  data.admin.mfa_enabled
+                    ? { label: { ar: "تحقق ثنائي مفعّل", en: "MFA on" }, tone: "success" }
+                    : { label: { ar: "بلا تحقق ثنائي", en: "No MFA" }, tone: data.admin.privileged ? "danger" : "warning" }
+                }
+              />
+            ) : null}
+            {AUTHENTICATOR_MFA_VISIBLE && isSuper && data.admin.mfa_enabled ? (
               <Button sm kind="ghost" icon="refresh" label={t("إعادة ضبط التحقق الثنائي", "Reset MFA")} onClick={() => setResetting(true)} />
             ) : null}
           </span>

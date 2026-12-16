@@ -20469,7 +20469,7 @@ export interface components {
             password: string;
             /**
              * Mfa Code
-             * @description Authenticator code, needed when the account has two-factor sign-in (a 401 with header `X-Admin-MFA: required` asks for it).
+             * @description The six-digit code emailed after the password (401 with header `X-Admin-MFA: email`). With ADMIN_LOGIN_SECOND_FACTOR=authenticator: an app code or a recovery code (XXXXX-XXXXX), when the account has two-factor sign-in.
              */
             mfa_code?: string | null;
         };

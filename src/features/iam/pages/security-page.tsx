@@ -8,6 +8,7 @@ import {
   type SecurityEvent,
   type SecurityFinding,
 } from "@/lib/api";
+import { AUTHENTICATOR_MFA_VISIBLE } from "@/config/features";
 import { useT } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/format";
 import { Badge, Bars, Button, Card, Empty, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
@@ -85,8 +86,12 @@ export default function SecurityPage() {
           field="var(--purple)"
         />
         <Kpi
-          label={t("مشرفون بصلاحيات عالية بلا تحقق ثنائي", "Privileged admins without MFA")}
-          value={admins ? `${admins.privileged_without_mfa} / ${admins.privileged}` : "—"}
+          label={
+            AUTHENTICATOR_MFA_VISIBLE
+              ? t("مشرفون بصلاحيات عالية بلا تحقق ثنائي", "Privileged admins without MFA")
+              : t("مشرفون بصلاحيات عالية", "Privileged admins")
+          }
+          value={!admins ? "—" : AUTHENTICATOR_MFA_VISIBLE ? `${admins.privileged_without_mfa} / ${admins.privileged}` : admins.privileged}
           meta={admins ? t(`خاملون 30 يومًا: ${admins.dormant_30d}`, `Dormant 30 days: ${admins.dormant_30d}`) : undefined}
           icon="shield"
           field="var(--teal)"
