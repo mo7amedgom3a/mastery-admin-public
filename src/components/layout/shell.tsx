@@ -8,6 +8,7 @@ import { adminSearch, searchKeys } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { canSeeModule, canSeeNavItem, resolveActiveItem, useCan } from "@/lib/permissions";
 import { useAdminAuth } from "@/lib/auth/store";
+import { AUTHENTICATOR_MFA_VISIBLE } from "@/config/features";
 import { useLang, useLangStore, translate, useT } from "@/lib/i18n";
 import { MenuIcon, SearchIcon, type AnimatedIconHandle } from "@/components/icons/animated";
 import { Icon } from "@/components/ui/icon";
@@ -684,10 +685,12 @@ function AccountMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
             <DropdownMenuSeparator />
           </>
         ) : null}
-        <DropdownMenuItem onSelect={() => navigate("/account/security")}>
-          <Icon name="lock" />
-          {t("التحقق الثنائي", "Two-factor sign-in")}
-        </DropdownMenuItem>
+        {AUTHENTICATOR_MFA_VISIBLE ? (
+          <DropdownMenuItem onSelect={() => navigate("/account/security")}>
+            <Icon name="lock" />
+            {t("التحقق الثنائي", "Two-factor sign-in")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => navigate("/access/users")}>
           <Icon name="users" />
           {t("الفريق والأدوار", "Team & roles")}
