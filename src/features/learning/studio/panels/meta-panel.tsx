@@ -27,6 +27,7 @@ import {
   type StudioMeta,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { introVideoValue } from "@/lib/youtube";
 
 type Instructor = NonNullable<StudioMeta["instructors"]>[number];
 
@@ -65,6 +66,7 @@ function yearsLabel(value: unknown): string | null {
  * fields keep what the storefront shows today (the legacy course's own values).
  */
 export function MetaPanel({
+  live = false,
   meta,
   productRef,
   current,
@@ -72,6 +74,8 @@ export function MetaPanel({
   onChange,
   pickAsset,
 }: {
+  /** A live diploma keeps its intro video with its own details, not in the studio page. */
+  live?: boolean;
   meta: StudioMeta;
   productRef?: string;
   /** The product's current live images, shown as a fallback in the empty pickers. */
@@ -160,10 +164,11 @@ export function MetaPanel({
 
       <Field
         id="studio-video"
-        label={t("فيديو تعريفي (Bunny)", "Intro video (Bunny)")}
-        hint={t("معرّف الفيديو في مكتبة Bunny Stream.", "The video's Bunny Stream GUID.")}
+        label={t("فيديو تعريفي (يوتيوب أو Bunny)", "Intro video (YouTube or Bunny)")}
+        disabled={live}
+        hint={live ? t("يُضاف فيديو الدبلوم المباشر من صفحة المنتج، في تبويب «الدبلوم المباشر».", "Add a live diploma's video on the product page, in the Live diploma tab.") : t("رابط فيديو يوتيوب، أو معرّف الفيديو في مكتبة Bunny Stream.", "A YouTube link, or the video's Bunny Stream GUID.")}
         value={meta.intro_video_id ?? ""}
-        onChange={(value) => set({ intro_video_id: value.trim() || null })}
+        onChange={(value) => set({ intro_video_id: introVideoValue(value) })}
       />
 
       <InstructorsEditor

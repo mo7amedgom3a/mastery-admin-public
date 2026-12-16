@@ -38,6 +38,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   subscriptions: "admin:catalog:read",
   subscriptionsWrite: ["admin:catalog:write", "admin:catalog:create", "admin:catalog:update"],
   subscribers: "admin:entitlements:read",
+  // Daily limits of the student study agent.
+  studyLimits: ["admin:learning_paths:read", "admin:learning_paths:manage"],
   subscribersManage: "admin:entitlements:manage",
   certificates: ["admin:certificates:read", "admin:certificates:write", "admin:catalog:read", "admin:operations:read"],
   // Physical-certificate shipping queue.
@@ -88,6 +90,7 @@ const PROMO_DELETE = ["admin:promotions:write", "admin:promotions:delete", "admi
  * Each entry lists the scopes the matching API route accepts (see the backend route guards).
  */
 const ACTION_SCOPE: Record<string, string[]> = {
+  "studyLimits.write": ["admin:learning_paths:manage"],
   "orders.write": ["admin:orders:write"],
   "payments.refund": ["admin:payments:refund"],
   "refunds.write": ["admin:payments:refund"],

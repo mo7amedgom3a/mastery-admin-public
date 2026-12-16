@@ -17347,6 +17347,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/study/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Limits
+         * @description Course buyers, the default for subscribers and company seats, then each plan.
+         */
+        get: operations["admin_study_limits"];
+        /**
+         * Admin Study Limits Update
+         * @description Set one row. It applies from the student's next message.
+         */
+        put: operations["admin_study_limits_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/subscriptions/plans": {
         parameters: {
             query?: never;
@@ -18631,6 +18655,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** StudyLimitIn */
+        StudyLimitIn: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "buyer" | "plan";
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Daily Messages */
+            daily_messages?: number | null;
+            /** Daily Items */
+            daily_items?: number | null;
+        };
+        /** StudyLimitOut */
+        StudyLimitOut: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "buyer" | "plan";
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Title */
+            plan_title: string | null;
+            /**
+             * Daily Messages
+             * @description null: the plan uses the default row
+             */
+            daily_messages: number | null;
+            /** Daily Items */
+            daily_items: number | null;
+        };
         /** AbandonedCheckoutListResponse */
         AbandonedCheckoutListResponse: {
             /** Items */
@@ -27002,7 +27059,7 @@ export interface components {
             banner?: components["schemas"]["ContentBanner"] | null;
             /**
              * Intro Video Id
-             * @description Bunny Stream video GUID.
+             * @description Intro video: a Bunny Stream GUID or a YouTube link.
              */
             intro_video_id?: string | null;
             /** Instructors */
@@ -33266,6 +33323,16 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Show In Live
+             * @default true
+             */
+            show_in_live: boolean;
+            /**
+             * Show In Diplomas
+             * @default true
+             */
+            show_in_diplomas: boolean;
+            /**
              * Product Id
              * Format: uuid
              */
@@ -33280,12 +33347,26 @@ export interface components {
             /** Cohorts */
             cohorts?: components["schemas"]["CohortView"][];
             /**
+             * Trainers
+             * @description Assigned trainers, in order; shown when `marketing.trainer` is not set.
+             */
+            trainers?: components["schemas"]["LiveTrainer"][];
+            /**
              * Readme
              * @description Saved page README (markdown with `:::` card elements); when set it replaces `marketing.details`.
              */
             readme?: string | null;
             /** Ref */
             readonly ref: string;
+        };
+        /** LiveTrainer */
+        LiveTrainer: {
+            /** Name */
+            name: string;
+            /** Headline */
+            headline?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /** LiveDiplomaWrite */
         LiveDiplomaWrite: {
@@ -33359,6 +33440,16 @@ export interface components {
             marketing?: {
                 [key: string]: unknown;
             };
+            /**
+             * Show In Live
+             * @description List it with the live diplomas. Null keeps the saved value (on for a new one).
+             */
+            show_in_live?: boolean | null;
+            /**
+             * Show In Diplomas
+             * @description List it with the diplomas too. Null keeps the saved value (on for a new one).
+             */
+            show_in_diplomas?: boolean | null;
         };
         /** LiveKitWebhookAckResponse */
         LiveKitWebhookAckResponse: {
@@ -37840,7 +37931,7 @@ export interface components {
             consultation?: components["schemas"]["ConsultationInfoResponse"] | null;
             /**
              * Intro Video Id
-             * @description Bunny Stream GUID of the course/diploma intro video.
+             * @description Course/diploma intro video: a Bunny Stream GUID or a YouTube link.
              */
             intro_video_id?: string | null;
             /**
@@ -46213,6 +46304,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_study_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyLimitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_study_limits_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyLimitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyLimitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_check_api_v1_health_get: {
         parameters: {
             query?: never;
