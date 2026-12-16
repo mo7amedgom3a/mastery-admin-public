@@ -80575,6 +80575,136 @@
         }
       }
     },
+    "/api/v1/admin/study/limits": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Limits",
+        "description": "Course buyers, the default for subscribers and company seats, then each plan.",
+        "operationId": "admin_study_limits",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyLimitOut"
+                  },
+                  "title": "Response Admin Study Limits"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Limits Update",
+        "description": "Set one row. It applies from the student's next message.",
+        "operationId": "admin_study_limits_update",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyLimitIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyLimitOut"
+                  },
+                  "title": "Response Admin Study Limits Update"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/subscriptions/plans": {
       "get": {
         "tags": [
@@ -86722,6 +86852,129 @@
   },
   "components": {
     "schemas": {
+      "StudyLimitIn": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "plan"
+            ],
+            "title": "Audience"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "daily_messages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Messages"
+          },
+          "daily_items": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "audience"
+        ],
+        "title": "StudyLimitIn"
+      },
+      "StudyLimitOut": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "plan"
+            ],
+            "title": "Audience"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Title"
+          },
+          "daily_messages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Messages",
+            "description": "null: the plan uses the default row"
+          },
+          "daily_items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audience",
+          "plan_id",
+          "plan_title",
+          "daily_messages",
+          "daily_items"
+        ],
+        "title": "StudyLimitOut"
+      },
       "AbandonedCheckoutListResponse": {
         "properties": {
           "items": {
@@ -129960,6 +130213,41 @@
         ],
         "title": "LiveDiplomaView"
       },
+      "LiveTrainer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LiveTrainer"
+      },
       "LiveDiplomaWrite": {
         "properties": {
           "slug": {
@@ -130212,41 +130500,6 @@
           "price_usd"
         ],
         "title": "LiveDiplomaWrite"
-      },
-      "LiveTrainer": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "headline": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Headline"
-          },
-          "avatar_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avatar Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "LiveTrainer"
       },
       "LiveKitWebhookAckResponse": {
         "properties": {

@@ -56,6 +56,7 @@ export * from "@/lib/api/consultations/admin";
 
 // Subscriptions (B2C)
 export * from "@/lib/api/subscriptions/admin";
+export * from "@/lib/api/subscriptions/study-limits";
 
 // Marketing
 export * from "@/lib/api/marketing/promotions";
