@@ -21,8 +21,10 @@ import {
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/format";
+import { youtubeId } from "@/lib/youtube";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, Loading, Alert } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { LiveListingsCard } from "@/features/learning/product-form/live-listings";
 
 const toIso = (local: string): string => new Date(local).toISOString();
 
@@ -55,8 +57,19 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
   const diploma = detail.data;
 
   const [fields, setFields] = useState<LiveDiplomaWrite | null>(null);
+  // Saving replaces the whole record, so everything this form doesn't edit is sent back as it was:
+  // trainers, categories, skills, schedule, page copy (`marketing`), SEO and access.
   const current: LiveDiplomaWrite = fields ?? {
     slug,
+    source_url: diploma?.source_url ?? null,
+    schedule: diploma?.schedule ?? [],
+    skill_ids: diploma?.skill_ids ?? [],
+    category_ids: diploma?.category_ids ?? [],
+    instructor_ids: diploma?.instructor_ids ?? [],
+    access_duration_days: diploma?.access_duration_days ?? null,
+    duration_hours: diploma?.duration_hours ?? null,
+    seo_meta: diploma?.seo_meta ?? {},
+    marketing: diploma?.marketing ?? {},
     title: diploma?.title ?? "",
     price_usd: diploma ? Number(diploma.price_usd) : 0,
     status: (diploma?.status ?? "draft") as LiveDiplomaWrite["status"],
@@ -70,14 +83,28 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
     image_url: diploma?.image_url ?? null,
     tags: diploma?.tags ?? [],
     learning_outcomes: diploma?.learning_outcomes ?? [],
+    show_in_live: diploma?.show_in_live ?? true,
+    show_in_diplomas: diploma?.show_in_diplomas ?? true,
   };
 
   const patch = (next: Partial<LiveDiplomaWrite>) => setFields({ ...current, ...next });
+
+  const savedVideo = current.marketing?.intro_video_youtube_id;
+  const [videoText, setVideoText] = useState<string | null>(null);
+  const video = videoText ?? (typeof savedVideo === "string" && savedVideo ? `https://www.youtube.com/watch?v=${savedVideo}` : "");
+  const videoInvalid = video.trim() !== "" && !youtubeId(video);
+  const setVideo = (value: string) => {
+    setVideoText(value);
+    patch({ marketing: { ...current.marketing, intro_video_youtube_id: youtubeId(value) } });
+  };
+
+  const unlisted = !current.show_in_live && !current.show_in_diplomas;
 
   const saveDiploma = useMutation({
     mutationFn: () => updateLiveDiploma(slug, current),
     onSuccess: (result) => {
       setFields(null);
+      setVideoText(null);
       queryClient.setQueryData(liveDiplomaKeys.detail(slug), result);
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.all });
     },
@@ -94,7 +121,7 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
     <div className="ma-stack" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card
         title={t("الدبلوم المباشر", "Live diploma")}
-        actions={<Button kind="primary" label={t("حفظ", "Save")} disabled={saveDiploma.isPending} onClick={() => saveDiploma.mutate()} />}
+        actions={<Button kind="primary" label={t("حفظ", "Save")} disabled={saveDiploma.isPending || videoInvalid || unlisted} onClick={() => saveDiploma.mutate()} />}
       >
         <ErrorAlert error={saveDiploma.error} title={t("تعذّر الحفظ", "Couldn't save")} />
         <div className="ma-grid-2">
@@ -115,7 +142,20 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
           <Field id="ld-tz" label={t("المنطقة الزمنية", "Timezone")} value={current.timezone_name ?? ""} onChange={(value) => patch({ timezone_name: value })} />
           <Field id="ld-brochure" label={t("رابط البروشور", "Brochure URL")} value={current.brochure_url ?? ""} onChange={(value) => patch({ brochure_url: value || null })} />
           <Field id="ld-image" label={t("رابط الصورة", "Image URL")} value={current.image_url ?? ""} onChange={(value) => patch({ image_url: value || null })} />
+          <Field
+            id="ld-video"
+            dir="ltr"
+            label={t("الفيديو التعريفي (يوتيوب)", "Intro video (YouTube)")}
+            placeholder="https://www.youtube.com/watch?v=…"
+            value={video}
+            onChange={setVideo}
+            error={videoInvalid ? t("أدخل رابط فيديو يوتيوب صحيحًا.", "Enter a valid YouTube video link.") : undefined}
+          />
         </div>
+        <LiveListingsCard
+          value={{ show_in_live: current.show_in_live ?? true, show_in_diplomas: current.show_in_diplomas ?? true }}
+          onChange={patch}
+        />
         <Card title={t("معلومات", "Facts")} className="ma-section-gap">
           <Dl
             rows={[

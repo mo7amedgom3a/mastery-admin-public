@@ -5,8 +5,10 @@ import { useNavigate } from "react-router-dom";
 import { createLiveDiploma } from "@/lib/api";
 import { productTabHref } from "@/lib/refs";
 import { useT } from "@/lib/i18n";
+import { youtubeId } from "@/lib/youtube";
 import { toast } from "@/components/ui/toast";
 import { Card, Field, PageHead } from "@/components/ui/kit";
+import { LiveListingsCard, type LiveListings } from "@/features/learning/product-form/live-listings";
 import {
   ClassificationCard,
   EMPTY_GENERAL_INFO,
@@ -57,6 +59,8 @@ export default function LiveDiplomaNewPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [brochureUrl, setBrochureUrl] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [listings, setListings] = useState<LiveListings>({ show_in_live: true, show_in_diplomas: true });
   const [tags, setTags] = useState<string[]>([]);
   const [skillIds, setSkillIds] = useState<string[]>([]);
   const [learningOutcomes, setLearningOutcomes] = useState<string[]>([]);
@@ -87,7 +91,9 @@ export default function LiveDiplomaNewPage() {
         session_count: sessionCount.trim() === "" ? null : Number(sessionCount),
         brochure_url: optional(brochureUrl),
         source_url: optional(sourceUrl),
+        marketing: youtubeId(videoUrl) ? { intro_video_youtube_id: youtubeId(videoUrl) } : {},
         image_url: optional(imageUrl),
+        ...listings,
         tags,
         skill_ids: skillIds,
         learning_outcomes: learningOutcomes.map((item) => item.trim()).filter(Boolean),
@@ -102,8 +108,12 @@ export default function LiveDiplomaNewPage() {
     },
   });
 
+  const videoInvalid = videoUrl.trim() !== "" && !youtubeId(videoUrl);
+
   const invalid =
     !title.trim() ||
+    videoInvalid ||
+    (!listings.show_in_live && !listings.show_in_diplomas) ||
     !isValidSlug(slug) ||
     priceInvalid ||
     categoryIds.length === 0 ||
@@ -221,8 +231,19 @@ export default function LiveDiplomaNewPage() {
                 <Field id="ld-brochure" dir="ltr" label={t("رابط البروشور", "Brochure URL")} value={brochureUrl} onChange={setBrochureUrl} />
                 <Field id="ld-source" dir="ltr" label={t("رابط المصدر", "Source URL")} value={sourceUrl} onChange={setSourceUrl} />
               </div>
+              <Field
+                id="ld-video"
+                dir="ltr"
+                label={t("الفيديو التعريفي (يوتيوب)", "Intro video (YouTube)")}
+                placeholder="https://www.youtube.com/watch?v=…"
+                value={videoUrl}
+                onChange={setVideoUrl}
+                error={videoInvalid ? t("أدخل رابط فيديو يوتيوب صحيحًا.", "Enter a valid YouTube video link.") : undefined}
+              />
             </div>
           </Card>
+
+          <LiveListingsCard value={listings} onChange={setListings} />
 
           <GeneralInfoCard
             idPrefix="ld"

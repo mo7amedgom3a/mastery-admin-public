@@ -813,7 +813,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
             }}
           >
             <Card title={t("بيانات وتفاصيل الصفحة", "Page Details")}>
-            <MetaPanel meta={meta} productRef={productRef} current={currentMedia} instructorDetails={productInstructors.data ?? []} onChange={onMeta} pickAsset={pickAsset} />
+            <MetaPanel live={initial.product_type === "live_diploma"} meta={meta} productRef={productRef} current={currentMedia} instructorDetails={productInstructors.data ?? []} onChange={onMeta} pickAsset={pickAsset} />
             </Card>
           </section>
 

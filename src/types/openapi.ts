@@ -27002,7 +27002,7 @@ export interface components {
             banner?: components["schemas"]["ContentBanner"] | null;
             /**
              * Intro Video Id
-             * @description Bunny Stream video GUID.
+             * @description Intro video: a Bunny Stream GUID or a YouTube link.
              */
             intro_video_id?: string | null;
             /** Instructors */
@@ -33266,6 +33266,16 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Show In Live
+             * @default true
+             */
+            show_in_live: boolean;
+            /**
+             * Show In Diplomas
+             * @default true
+             */
+            show_in_diplomas: boolean;
+            /**
              * Product Id
              * Format: uuid
              */
@@ -33280,12 +33290,26 @@ export interface components {
             /** Cohorts */
             cohorts?: components["schemas"]["CohortView"][];
             /**
+             * Trainers
+             * @description Assigned trainers, in order; shown when `marketing.trainer` is not set.
+             */
+            trainers?: components["schemas"]["LiveTrainer"][];
+            /**
              * Readme
              * @description Saved page README (markdown with `:::` card elements); when set it replaces `marketing.details`.
              */
             readme?: string | null;
             /** Ref */
             readonly ref: string;
+        };
+        /** LiveTrainer */
+        LiveTrainer: {
+            /** Name */
+            name: string;
+            /** Headline */
+            headline?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /** LiveDiplomaWrite */
         LiveDiplomaWrite: {
@@ -33359,6 +33383,16 @@ export interface components {
             marketing?: {
                 [key: string]: unknown;
             };
+            /**
+             * Show In Live
+             * @description List it with the live diplomas. Null keeps the saved value (on for a new one).
+             */
+            show_in_live?: boolean | null;
+            /**
+             * Show In Diplomas
+             * @description List it with the diplomas too. Null keeps the saved value (on for a new one).
+             */
+            show_in_diplomas?: boolean | null;
         };
         /** LiveKitWebhookAckResponse */
         LiveKitWebhookAckResponse: {
@@ -37840,7 +37874,7 @@ export interface components {
             consultation?: components["schemas"]["ConsultationInfoResponse"] | null;
             /**
              * Intro Video Id
-             * @description Bunny Stream GUID of the course/diploma intro video.
+             * @description Course/diploma intro video: a Bunny Stream GUID or a YouTube link.
              */
             intro_video_id?: string | null;
             /**

@@ -111805,7 +111805,7 @@
               }
             ],
             "title": "Intro Video Id",
-            "description": "Bunny Stream video GUID."
+            "description": "Intro video: a Bunny Stream GUID or a YouTube link."
           },
           "instructors": {
             "items": {
@@ -129884,6 +129884,16 @@
             "type": "object",
             "title": "Marketing"
           },
+          "show_in_live": {
+            "type": "boolean",
+            "title": "Show In Live",
+            "default": true
+          },
+          "show_in_diplomas": {
+            "type": "boolean",
+            "title": "Show In Diplomas",
+            "default": true
+          },
           "product_id": {
             "type": "string",
             "format": "uuid",
@@ -129911,6 +129921,14 @@
             },
             "type": "array",
             "title": "Cohorts"
+          },
+          "trainers": {
+            "items": {
+              "$ref": "#/components/schemas/LiveTrainer"
+            },
+            "type": "array",
+            "title": "Trainers",
+            "description": "Assigned trainers, in order; shown when `marketing.trainer` is not set."
           },
           "readme": {
             "anyOf": [
@@ -130161,6 +130179,30 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Marketing"
+          },
+          "show_in_live": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show In Live",
+            "description": "List it with the live diplomas. Null keeps the saved value (on for a new one)."
+          },
+          "show_in_diplomas": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show In Diplomas",
+            "description": "List it with the diplomas too. Null keeps the saved value (on for a new one)."
           }
         },
         "type": "object",
@@ -130170,6 +130212,41 @@
           "price_usd"
         ],
         "title": "LiveDiplomaWrite"
+      },
+      "LiveTrainer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LiveTrainer"
       },
       "LiveKitWebhookAckResponse": {
         "properties": {
@@ -142857,7 +142934,7 @@
               }
             ],
             "title": "Intro Video Id",
-            "description": "Bunny Stream GUID of the course/diploma intro video."
+            "description": "Course/diploma intro video: a Bunny Stream GUID or a YouTube link."
           },
           "readme": {
             "anyOf": [
