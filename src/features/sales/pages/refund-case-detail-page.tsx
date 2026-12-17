@@ -134,7 +134,7 @@ function DecisionCard({ data }: { data: RefundCaseDetail }) {
           rows={4}
           maxLength={2000}
         />
-        <Field
+        {eligibility.full_amount_only ? <p className="ma-note">{t("تُسترد حزمة النقاط كاملة فقط.", "A pack of points is refunded in full only.")}</p> : <Field
           id="refund-decision-amount"
           type="number"
           label={t(`المبلغ المعتمد (${data.currency_code})`, `Approved amount (${data.currency_code})`)}
@@ -150,7 +150,7 @@ function DecisionCard({ data }: { data: RefundCaseDetail }) {
           max={max / 100}
           dir="ltr"
           aria-invalid={amountInvalid || undefined}
-        />
+        />}
         <ErrorAlert error={decision.error} />
         <FormActions>
           <Button

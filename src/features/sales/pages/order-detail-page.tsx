@@ -238,7 +238,7 @@ function RefundCreator({ lines }: { lines: AdminOrderLine[] }) {
         <ErrorAlert error={check.error} />
         {check.data?.eligible ? (
           <>
-            <Field
+            {check.data.full_amount_only ? <p className="ma-note">{t("تُسترد حزمة النقاط كاملة فقط.", "A pack of points is refunded in full only.")}</p> : <Field
               id="refund-amount"
               type="number"
               label={t("المبلغ", "Amount")}
@@ -250,7 +250,7 @@ function RefundCreator({ lines }: { lines: AdminOrderLine[] }) {
               step="0.01"
               dir="ltr"
               aria-invalid={amountInvalid || undefined}
-            />
+            />}
             <Field
               id="refund-reason"
               type="textarea"

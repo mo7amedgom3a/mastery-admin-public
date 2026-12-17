@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/components/ui/toast";
 
 import { MonthlyPointsCard } from "../components/monthly-points-card";
+import { PointPacksCard } from "../components/point-packs-card";
 
 const MAX = 10_000;
 
@@ -162,6 +163,7 @@ export default function StudyLimitsPage() {
           )}
         </p>
         <MonthlyPointsCard writable={writable} />
+        <PointPacksCard writable={writable} />
       </PageState>
     </>
   );

@@ -18792,6 +18792,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai-points/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Packs
+         * @description Every pack, cheapest first, also those not on sale.
+         */
+        get: operations["admin_ai_packs"];
+        put?: never;
+        /** Admin Ai Pack Create */
+        post: operations["admin_ai_pack_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/packs/{pack_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Ai Pack Update
+         * @description Points and price apply to the next purchase; what was bought before keeps its own.
+         */
+        put: operations["admin_ai_pack_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/students/{customer_id}/packs/{pack_id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Ai Student Pack Freeze
+         * @description Stop a bought pack from being spent (a payment dispute), or release it. A pack being refunded stays frozen.
+         */
+        post: operations["admin_ai_student_pack_freeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -46736,6 +46797,108 @@ export interface components {
              * @description The newest 50
              */
             activity: components["schemas"]["AiStudentActivityOut"][];
+            /**
+             * Packs
+             * @description Newest first
+             */
+            packs: components["schemas"]["AiStudentPackOut"][];
+        };
+        /** AiAdminPackOut */
+        AiAdminPackOut: {
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Points */
+            points: number;
+            /** Price Minor */
+            price_minor: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Active
+             * @description On sale
+             */
+            active: boolean;
+            /**
+             * Sold
+             * @description Paid orders, refunded ones included
+             */
+            sold: number;
+            /**
+             * Cost Percent
+             * @description The most model cost it can cause, as a share of its price before VAT and card fees
+             */
+            cost_percent: number;
+        };
+        /** AiAdminPacksOut */
+        AiAdminPacksOut: {
+            /**
+             * Charging
+             * @description false: students do not see packs and cannot buy them
+             */
+            charging: boolean;
+            /** Packs */
+            packs: components["schemas"]["AiAdminPackOut"][];
+        };
+        /** AiFreezeIn */
+        AiFreezeIn: {
+            /** Frozen */
+            frozen: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** AiPackIn */
+        AiPackIn: {
+            /** Points */
+            points: number;
+            /**
+             * Price Minor
+             * @description Cents, before VAT
+             */
+            price_minor: number;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+        };
+        /**
+         * AiStudentPackOut
+         * @description A pack the student paid for.
+         */
+        AiStudentPackOut: {
+            /**
+             * Pack Id
+             * Format: uuid
+             * @description Of this purchase, not of the pack on sale
+             */
+            pack_id: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Points */
+            points: number;
+            /**
+             * Left
+             * @description 0 also when it was refunded or expired
+             */
+            left: number;
+            /**
+             * Bought At
+             * Format: date-time
+             */
+            bought_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Frozen
+             * @description Cannot be spent: a refund or a payment dispute is open
+             */
+            frozen: boolean;
         };
     };
     responses: never;
@@ -87040,6 +87203,38 @@ export interface operations {
             };
         };
     };
+    admin_ai_packs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAdminPacksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_ai_student_points_adjust: {
         parameters: {
             query?: never;
@@ -87055,6 +87250,119 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AiAdjustmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStudentPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_pack_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAdminPacksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_pack_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiPackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAdminPacksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_student_pack_freeze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                pack_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiFreezeIn"];
             };
         };
         responses: {
