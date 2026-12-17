@@ -32,6 +32,7 @@ import {
   CustomerHistoryCard,
   CustomerNotesCard,
 } from "@/features/customers/components/customer-management";
+import { CustomerPointsCard } from "@/features/customers/components/customer-points-card";
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
 import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
@@ -195,6 +196,11 @@ export default function CustomerDetailPage() {
               <Entitlements entitlements={customer360.data?.entitlements} loading={customer360.isLoading} />
             )}
             {!readOnly && profile.customer_id ? <CustomerQuizAttemptsCard customerRef={profile.ref} /> : null}
+            {!readOnly && profile.customer_id ? (
+              <div className="ma-section-gap">
+                <CustomerPointsCard customerId={profile.customer_id} />
+              </div>
+            ) : null}
             {!readOnly && profile.customer_id && can("affiliates.read") ? (
               <div className="ma-section-gap">
                 <CustomerReferralsCard customerId={profile.customer_id} />

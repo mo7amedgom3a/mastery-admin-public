@@ -18731,6 +18731,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai-points/allowances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Allowances
+         * @description Students without a plan, the default for subscribers and company seats, then each plan.
+         */
+        get: operations["admin_ai_allowances"];
+        /**
+         * Admin Ai Allowances Update
+         * @description Set one row. A student who already has this month's points gets the new number next month.
+         */
+        put: operations["admin_ai_allowances_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/students/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Ai Student Points */
+        get: operations["admin_ai_student_points"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/students/{customer_id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Ai Student Points Adjust
+         * @description Give points (they last a year) or take some away. Taking more than there is leaves 0.
+         */
+        post: operations["admin_ai_student_points_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -46566,6 +46627,115 @@ export interface components {
              * @description Messages, items and graded written answers
              */
             cost_usd: number;
+        };
+        /** AiAdjustmentIn */
+        AiAdjustmentIn: {
+            /**
+             * Points
+             * @description Below 0: take points away
+             */
+            points: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** AiAllowanceIn */
+        AiAllowanceIn: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "free" | "plan";
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Monthly Points */
+            monthly_points?: number | null;
+        };
+        /** AiAllowanceOut */
+        AiAllowanceOut: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "free" | "plan";
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Title */
+            plan_title: string | null;
+            /**
+             * Plan Interval
+             * @description month or year: two plans may have the same title
+             */
+            plan_interval: string | null;
+            /**
+             * Monthly Points
+             * @description null: the plan uses the default row
+             */
+            monthly_points: number | null;
+        };
+        /** AiAllowancesOut */
+        AiAllowancesOut: {
+            /**
+             * Charging
+             * @description false: points are only counted, nobody is charged
+             */
+            charging: boolean;
+            /** Rows */
+            rows: components["schemas"]["AiAllowanceOut"][];
+        };
+        /** AiStudentActivityOut */
+        AiStudentActivityOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "charge" | "grant" | "refund" | "expiry" | "adjustment";
+            /**
+             * What
+             * @description The kind of work of a charge; else where the points are from: free, plan, pack, gift
+             */
+            what: string;
+            /**
+             * Points
+             * @description Below 0: taken
+             */
+            points: number;
+            /** Note */
+            note: string | null;
+        };
+        /** AiStudentPointsOut */
+        AiStudentPointsOut: {
+            /** Charging */
+            charging: boolean;
+            /** Monthly */
+            monthly: number;
+            /** Month Total */
+            month_total: number;
+            /** Purchased */
+            purchased: number;
+            /** Total */
+            total: number;
+            /** Plan */
+            plan: boolean;
+            /**
+             * Refills At
+             * Format: date-time
+             */
+            refills_at: string;
+            /**
+             * Activity
+             * @description The newest 50
+             */
+            activity: components["schemas"]["AiStudentActivityOut"][];
         };
     };
     responses: never;
@@ -86755,6 +86925,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StudyStudentUsage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_allowances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAllowancesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_allowances_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiAllowanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAllowancesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_student_points: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStudentPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_student_points_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiAdjustmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStudentPointsOut"];
                 };
             };
             /** @description Validation Error */

@@ -87307,6 +87307,271 @@
           }
         }
       }
+    },
+    "/api/v1/admin/ai-points/allowances": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Allowances",
+        "description": "Students without a plan, the default for subscribers and company seats, then each plan.",
+        "operationId": "admin_ai_allowances",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAllowancesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Allowances Update",
+        "description": "Set one row. A student who already has this month's points gets the new number next month.",
+        "operationId": "admin_ai_allowances_update",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiAllowanceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAllowancesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai-points/students/{customer_id}": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Student Points",
+        "operationId": "admin_ai_student_points",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStudentPointsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai-points/students/{customer_id}/adjustments": {
+      "post": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Student Points Adjust",
+        "description": "Give points (they last a year) or take some away. Taking more than there is leaves 0.",
+        "operationId": "admin_ai_student_points_adjust",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiAdjustmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStudentPointsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -168375,6 +168640,272 @@
           "cost_usd"
         ],
         "title": "StudyUsageTotals"
+      },
+      "AiAdjustmentIn": {
+        "properties": {
+          "points": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": -10000.0,
+            "title": "Points",
+            "description": "Below 0: take points away"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "points",
+          "reason",
+          "request_id"
+        ],
+        "title": "AiAdjustmentIn"
+      },
+      "AiAllowanceIn": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Audience"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "monthly_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "audience"
+        ],
+        "title": "AiAllowanceIn"
+      },
+      "AiAllowanceOut": {
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan"
+            ],
+            "title": "Audience"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Title"
+          },
+          "plan_interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Interval",
+            "description": "month or year: two plans may have the same title"
+          },
+          "monthly_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Points",
+            "description": "null: the plan uses the default row"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audience",
+          "plan_id",
+          "plan_title",
+          "plan_interval",
+          "monthly_points"
+        ],
+        "title": "AiAllowanceOut"
+      },
+      "AiAllowancesOut": {
+        "properties": {
+          "charging": {
+            "type": "boolean",
+            "title": "Charging",
+            "description": "false: points are only counted, nobody is charged"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AiAllowanceOut"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charging",
+          "rows"
+        ],
+        "title": "AiAllowancesOut"
+      },
+      "AiStudentActivityOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "grant",
+              "refund",
+              "expiry",
+              "adjustment"
+            ],
+            "title": "Kind"
+          },
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "The kind of work of a charge; else where the points are from: free, plan, pack, gift"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points",
+            "description": "Below 0: taken"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "what",
+          "points",
+          "note"
+        ],
+        "title": "AiStudentActivityOut"
+      },
+      "AiStudentPointsOut": {
+        "properties": {
+          "charging": {
+            "type": "boolean",
+            "title": "Charging"
+          },
+          "monthly": {
+            "type": "number",
+            "title": "Monthly"
+          },
+          "month_total": {
+            "type": "number",
+            "title": "Month Total"
+          },
+          "purchased": {
+            "type": "number",
+            "title": "Purchased"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan"
+          },
+          "refills_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Refills At"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/AiStudentActivityOut"
+            },
+            "type": "array",
+            "title": "Activity",
+            "description": "The newest 50"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charging",
+          "monthly",
+          "month_total",
+          "purchased",
+          "total",
+          "plan",
+          "refills_at",
+          "activity"
+        ],
+        "title": "AiStudentPointsOut"
       }
     },
     "securitySchemes": {

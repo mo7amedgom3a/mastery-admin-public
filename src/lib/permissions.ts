@@ -120,6 +120,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "fulfillment.write": ["admin:fulfillment:write"],
   "customers.write": ["admin:customers:write", "admin:customers:create", "admin:customers:update"],
   "customers.create": ["admin:customers:write", "admin:customers:create"],
+  // Give or take a student's points for the study agent.
+  "customers.points": ["admin:customers:write", "admin:customers:update"],
   "customers.delete": ["admin:customers:write", "admin:customers:delete"],
   "consultations.create": ["admin:consultations:write", "admin:consultations:create"],
   "consultations.delete": ["admin:consultations:write", "admin:consultations:delete"],
