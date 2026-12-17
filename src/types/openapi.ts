@@ -18651,6 +18651,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/study/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Usage
+         * @description Students, messages, items and model cost, by day and by kind.
+         */
+        get: operations["admin_study_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/study/gaps/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Gap Courses
+         * @description How many questions the lessons of each course did not answer, most first.
+         */
+        get: operations["admin_study_gap_courses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/study/gaps/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Gap Questions
+         * @description The questions themselves, newest first, without who asked. Deleted chats are left out.
+         */
+        get: operations["admin_study_gap_questions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/study/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Students
+         * @description Use and cost of each student, the most expensive first. Needs permission to view customers too.
+         */
+        get: operations["admin_study_students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -46294,6 +46374,198 @@ export interface components {
             created_at: string;
             /** Attachments */
             attachments?: components["schemas"]["AttachmentResponse"][];
+        };
+        /** Page[StudyGapQuestion] */
+        Page_StudyGapQuestion_: {
+            /** Items */
+            items: components["schemas"]["StudyGapQuestion"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total?: number | null;
+        };
+        /** Page[StudyStudentUsage] */
+        Page_StudyStudentUsage_: {
+            /** Items */
+            items: components["schemas"]["StudyStudentUsage"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total?: number | null;
+        };
+        /**
+         * StudyGapCourse
+         * @description Questions the lessons did not cover. `course_id` null: the subject is in none of the student's courses.
+         */
+        StudyGapCourse: {
+            /** Course Id */
+            course_id: string | null;
+            /** Title */
+            title: string | null;
+            /** Questions */
+            questions: number;
+            /** Students */
+            students: number;
+            /**
+             * Last Asked At
+             * Format: date-time
+             */
+            last_asked_at: string;
+        };
+        /**
+         * StudyGapQuestion
+         * @description Without the student: what was asked matters here, not who asked.
+         */
+        StudyGapQuestion: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /**
+             * Question
+             * @description Emails, phone numbers and links are removed
+             */
+            question: string;
+            /** Topic */
+            topic: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Course Title */
+            course_title: string | null;
+        };
+        /** StudyItemCount */
+        StudyItemCount: {
+            /** Kind */
+            kind: string;
+            /** Made */
+            made: number;
+            /** Failed */
+            failed: number;
+            /** Cost Usd */
+            cost_usd: number;
+        };
+        /** StudyModeCount */
+        StudyModeCount: {
+            /** Mode */
+            mode: string;
+            /** Messages */
+            messages: number;
+        };
+        /** StudyReplyCount */
+        StudyReplyCount: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "answer" | "guide" | "chat" | "not_covered" | "refused" | "failed" | "cancelled" | "running";
+            /** Messages */
+            messages: number;
+        };
+        /** StudyStudentUsage */
+        StudyStudentUsage: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            /** Messages */
+            messages: number;
+            /** Items */
+            items: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Active Days */
+            active_days: number;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
+        /** StudyUsageDay */
+        StudyUsageDay: {
+            /**
+             * Students
+             * @description Students who sent a message or made an item
+             */
+            students: number;
+            /**
+             * Messages
+             * @description Counted on a daily limit: failed ones were given back
+             */
+            messages: number;
+            /** Items */
+            items: number;
+            /**
+             * Cost Usd
+             * @description Messages, items and graded written answers
+             */
+            cost_usd: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /**
+         * StudyUsageOut
+         * @description `previous` is the period of the same length just before.
+         */
+        StudyUsageOut: {
+            totals: components["schemas"]["StudyUsageTotals"];
+            previous: components["schemas"]["StudyUsageTotals"];
+            /** Days */
+            days: components["schemas"]["StudyUsageDay"][];
+            /** Replies */
+            replies: components["schemas"]["StudyReplyCount"][];
+            /** Modes */
+            modes: components["schemas"]["StudyModeCount"][];
+            /** Items */
+            items: components["schemas"]["StudyItemCount"][];
+            /**
+             * Message Cost Usd
+             * @description Average of one message, over those with a known cost
+             */
+            message_cost_usd: number | null;
+            /**
+             * Unpriced Messages
+             * @description Messages whose model gave no cost: they are missing from every cost here
+             */
+            unpriced_messages: number;
+        };
+        /** StudyUsageTotals */
+        StudyUsageTotals: {
+            /**
+             * Students
+             * @description Students who sent a message or made an item
+             */
+            students: number;
+            /**
+             * Messages
+             * @description Counted on a daily limit: failed ones were given back
+             */
+            messages: number;
+            /** Items */
+            items: number;
+            /**
+             * Cost Usd
+             * @description Messages, items and graded written answers
+             */
+            cost_usd: number;
         };
     };
     responses: never;
@@ -86337,6 +86609,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    admin_study_usage: {
+        parameters: {
+            query?: {
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyUsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_study_gap_courses: {
+        parameters: {
+            query?: {
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyGapCourse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_study_gap_questions: {
+        parameters: {
+            query?: {
+                course_id?: string | null;
+                /** @description Only subjects outside the student's courses */
+                no_course?: boolean;
+                limit?: number;
+                offset?: number;
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StudyGapQuestion_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_study_students: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StudyStudentUsage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
