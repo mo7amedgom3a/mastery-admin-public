@@ -18853,6 +18853,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai-points/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Report
+         * @description Cost against points and money, by Riyadh day. Cost is from the usage rows, points from the ledger, sales from
+         *     the orders.
+         */
+        get: operations["admin_ai_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Simulation
+         * @description The last 30 days again, under today's rules and under others. What is left out stays as it is. Changes nothing.
+         */
+        get: operations["admin_ai_simulation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Billing Checks
+         * @description The last 30 daily checks, newest first.
+         */
+        get: operations["admin_ai_billing_checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-points/checks/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Ai Unusual Students
+         * @description Students whose work today cost more than the limit, most first.
+         */
+        get: operations["admin_ai_unusual_students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -46899,6 +46980,321 @@ export interface components {
              * @description Cannot be spent: a refund or a payment dispute is open
              */
             frozen: boolean;
+        };
+        /** AiBillingCheck */
+        AiBillingCheck: {
+            /**
+             * Check Date
+             * Format: date
+             */
+            check_date: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Spent Usd */
+            spent_usd: number;
+            /**
+             * Credit Usd
+             * @description null: the OpenRouter key may not read it
+             */
+            credit_usd: number | null;
+            /** Unusual Students */
+            unusual_students: number;
+            /** Ledger At */
+            ledger_at: string | null;
+            /** Wrong Balances */
+            wrong_balances: number | null;
+            /** Stuck Holds */
+            stuck_holds: number | null;
+            /** Packs Without Points */
+            packs_without_points: number | null;
+            /**
+             * Openrouter Usd
+             * @description null: there is no key only this agent uses, or nothing to compare yet
+             */
+            openrouter_usd: number | null;
+            /** Our Usd */
+            our_usd: number | null;
+            /**
+             * Problems
+             * @description wrong_balances, stuck_holds, packs_without_points, openrouter_difference, daily_spend, low_credit, unusual_students
+             */
+            problems: string[];
+        };
+        /** AiBillingChecksOut */
+        AiBillingChecksOut: {
+            /** Daily Spend Limit Usd */
+            daily_spend_limit_usd: number;
+            /** Credit Limit Usd */
+            credit_limit_usd: number;
+            /** Student Limit Usd */
+            student_limit_usd: number;
+            /**
+             * Own Key
+             * @description false: our cost cannot be compared with OpenRouter's
+             */
+            own_key: boolean;
+            /** Checks */
+            checks: components["schemas"]["AiBillingCheck"][];
+        };
+        /** AiReportDay */
+        AiReportDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Points Worth
+             * @description What the day's work is worth in points, charged or not
+             */
+            points_worth: number;
+            /** Points Charged */
+            points_charged: number;
+        };
+        /** AiReportOut */
+        AiReportOut: {
+            /** Charging */
+            charging: boolean;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Point Price Usd */
+            point_price_usd: number;
+            /**
+             * Point Cost Usd
+             * @description Model cost one point covers, by today's rule
+             */
+            point_cost_usd: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Uncharged Cost Usd */
+            uncharged_cost_usd: number;
+            /** Points Worth */
+            points_worth: number;
+            /** Points Charged */
+            points_charged: number;
+            /** Sources */
+            sources: components["schemas"]["AiReportSource"][];
+            /** Packs */
+            packs: components["schemas"]["AiReportPack"][];
+            /** Plans */
+            plans: components["schemas"]["AiReportPlan"][];
+            /** Days */
+            days: components["schemas"]["AiReportDay"][];
+        };
+        /**
+         * AiReportPack
+         * @description Money in the pack's currency, before VAT and card fees.
+         */
+        AiReportPack: {
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Points */
+            points: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Sold */
+            sold: number;
+            /** Revenue Minor */
+            revenue_minor: number;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Points Sold */
+            points_sold: number;
+            /** Refunded */
+            refunded: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Points Used */
+            points_used: number;
+            /** Points Expired */
+            points_expired: number;
+            /**
+             * Cost Usd
+             * @description Model cost of the points used in the period, whenever they were bought
+             */
+            cost_usd: number;
+            /**
+             * Unused Points
+             * @description Bought and not used, now
+             */
+            unused_points: number;
+            /** Frozen Points */
+            frozen_points: number;
+            /**
+             * Unused Minor
+             * @description The share of the price those points stand for
+             */
+            unused_minor: number;
+            /** Unused Students */
+            unused_students: number;
+        };
+        /** AiReportPlan */
+        AiReportPlan: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Title */
+            title: string;
+            /** Interval */
+            interval: string;
+            /**
+             * Orders
+             * @description Payments that cover a part of the period
+             */
+            orders: number;
+            /**
+             * Revenue Minor
+             * @description US cents: the part of those payments that belongs to the period
+             */
+            revenue_minor: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Points Used */
+            points_used: number;
+        };
+        /** AiReportSource */
+        AiReportSource: {
+            /**
+             * Source
+             * @description Whose points paid. Cost nothing was charged for counts for the student's plan, else as free
+             * @enum {string}
+             */
+            source: "free" | "plan" | "pack" | "gift";
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Uncharged Cost Usd
+             * @description Part of cost_usd: failed work, and everything while charging is off
+             */
+            uncharged_cost_usd: number;
+            /** Points Used */
+            points_used: number;
+            /** Points Expired */
+            points_expired: number;
+        };
+        /** AiSimulatedAction */
+        AiSimulatedAction: {
+            /** Action */
+            action: string;
+            /** Points */
+            points: number;
+        };
+        /** AiSimulatedGroup */
+        AiSimulatedGroup: {
+            /** Students */
+            students: number;
+            /** Points */
+            points: number;
+            /**
+             * Usual Points
+             * @description Of the student in the middle
+             */
+            usual_points: number;
+            /**
+             * Over
+             * @description Students who use more than a month's points
+             */
+            over: number;
+            /**
+             * Beyond Points
+             * @description Points they would have to buy
+             */
+            beyond_points: number;
+            /** Cost Usd */
+            cost_usd: number;
+        };
+        /** AiSimulatedPack */
+        AiSimulatedPack: {
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Points */
+            points: number;
+            /** Cost Percent */
+            cost_percent: number;
+        };
+        /** AiSimulatedRules */
+        AiSimulatedRules: {
+            /** Point Cost Usd */
+            point_cost_usd: number;
+            /** Free Points */
+            free_points: number;
+            /**
+             * Plan Points
+             * @description The default of the plans
+             */
+            plan_points: number;
+            /**
+             * Cost Percent
+             * @description Model cost behind each dollar of points, in percent
+             */
+            cost_percent: number;
+            /**
+             * Free Most Cost Usd
+             * @description The most a free student can cost in a month
+             */
+            free_most_cost_usd: number;
+            /** Plan Most Cost Usd */
+            plan_most_cost_usd: number;
+            free: components["schemas"]["AiSimulatedGroup"];
+            plan: components["schemas"]["AiSimulatedGroup"];
+            /** Actions */
+            actions: components["schemas"]["AiSimulatedAction"][];
+            /** Packs */
+            packs: components["schemas"]["AiSimulatedPack"][];
+        };
+        /** AiSimulationOut */
+        AiSimulationOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Runs */
+            runs: number;
+            now: components["schemas"]["AiSimulatedRules"];
+            changed: components["schemas"]["AiSimulatedRules"];
+        };
+        /** AiUnusualStudent */
+        AiUnusualStudent: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Runs */
+            runs: number;
         };
     };
     responses: never;
@@ -87203,6 +87599,43 @@ export interface operations {
             };
         };
     };
+    admin_ai_report: {
+        parameters: {
+            query?: {
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_ai_packs: {
         parameters: {
             query?: never;
@@ -87373,6 +87806,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiStudentPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_simulation: {
+        parameters: {
+            query?: {
+                /** @description Model cost one point covers */
+                point_cost_usd?: number | null;
+                free_points?: number | null;
+                /** @description For every plan, also those with their own number */
+                plan_points?: number | null;
+                /** @description 50: the models cost half more */
+                price_percent?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSimulationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_billing_checks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBillingChecksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_unusual_students: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUnusualStudent"][];
                 };
             };
             /** @description Validation Error */

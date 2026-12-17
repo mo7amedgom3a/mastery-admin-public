@@ -20,11 +20,13 @@ import { customerHref } from "@/lib/refs";
 import { AppLink } from "@/components/ui/app-link";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { Alert, Button, Card, DateRange, Empty, Kpi, Loading, PageHead } from "@/components/ui/kit";
+import { Alert, Button, Card, DateRange, Empty, Kpi, Loading, PageHead, PageTabs } from "@/components/ui/kit";
 import { PagedList } from "@/components/ui/paged-list";
 import { PageState } from "@/components/ui/primitives";
 
 import { labelOf, useStatsWindow } from "../lib";
+
+import { STUDY_ITEM_LABELS as ITEMS, studyUsageTabs, usd, usdInText, USAGE_PATH } from "../study-usage";
 
 type Labels = Record<string, { ar: string; en: string }>;
 
@@ -45,23 +47,6 @@ const MODES: Labels = {
   examiner: { ar: "ممتحن", en: "Examiner" },
   custom: { ar: "مخصّص", en: "Custom" },
 };
-const ITEMS: Labels = {
-  mind_map: { ar: "خريطة ذهنية", en: "Mind map" },
-  flowchart: { ar: "مخطط خطوات", en: "Flowchart" },
-  quiz: { ar: "اختبار قصير", en: "Quiz" },
-  exam: { ar: "اختبار تجريبي", en: "Practice exam" },
-  flashcards: { ar: "بطاقات مراجعة", en: "Flashcards" },
-  study_guide: { ar: "دليل مذاكرة", en: "Study guide" },
-  briefing: { ar: "ملخص من صفحة", en: "Briefing" },
-  timeline: { ar: "خط زمني", en: "Timeline" },
-};
-
-/** Model costs are often below a cent, which the shared money helper would show as $0.00. */
-const usd = (value: number) =>
-  new Intl.NumberFormat("en", { style: "currency", currency: "USD", maximumFractionDigits: value > 0 && value < 1 ? 4 : 2 }).format(value);
-
-/** A cost inside a sentence: the $ stays before the number in Arabic. */
-const usdInText = (value: number) => `\u2066${usd(value)}\u2069`;
 
 const total = (rows: { messages: number }[]) => rows.reduce((sum, row) => sum + row.messages, 0);
 
@@ -293,6 +278,7 @@ export default function StudyUsagePage() {
         sub={t("كم طالبًا يستخدمه، وكم يكلّف، وما الأسئلة التي لا تجيب عنها الدروس.", "How many students use it, what it costs, and which questions the lessons do not answer.")}
         actions={<DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />}
       />
+      <PageTabs base={USAGE_PATH} list={studyUsageTabs(t)} active="" />
       <PageState error={query.error}>
         {usage ? (
           <>

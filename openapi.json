@@ -87857,6 +87857,348 @@
           }
         }
       }
+    },
+    "/api/v1/admin/ai-points/report": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Report",
+        "description": "Cost against points and money, by Riyadh day. Cost is from the usage rows, points from the ledger, sales from\nthe orders.",
+        "operationId": "admin_ai_report",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai-points/simulation": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Simulation",
+        "description": "The last 30 days again, under today's rules and under others. What is left out stays as it is. Changes nothing.",
+        "operationId": "admin_ai_simulation",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "point_cost_usd",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 0.01,
+                  "minimum": 0.0001
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Model cost one point covers",
+              "title": "Point Cost Usd"
+            },
+            "description": "Model cost one point covers"
+          },
+          {
+            "name": "free_points",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Free Points"
+            }
+          },
+          {
+            "name": "plan_points",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For every plan, also those with their own number",
+              "title": "Plan Points"
+            },
+            "description": "For every plan, also those with their own number"
+          },
+          {
+            "name": "price_percent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1000,
+              "minimum": -99,
+              "description": "50: the models cost half more",
+              "default": 0,
+              "title": "Price Percent"
+            },
+            "description": "50: the models cost half more"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSimulationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai-points/checks": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Billing Checks",
+        "description": "The last 30 daily checks, newest first.",
+        "operationId": "admin_ai_billing_checks",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBillingChecksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ai-points/checks/students": {
+      "get": {
+        "tags": [
+          "Admin AI points"
+        ],
+        "summary": "Admin Ai Unusual Students",
+        "description": "Students whose work today cost more than the limit, most first.",
+        "operationId": "admin_ai_unusual_students",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiUnusualStudent"
+                  },
+                  "title": "Response Admin Ai Unusual Students"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -169378,6 +169720,696 @@
         ],
         "title": "AiStudentPackOut",
         "description": "A pack the student paid for."
+      },
+      "AiBillingCheck": {
+        "properties": {
+          "check_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Check Date"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "spent_usd": {
+            "type": "number",
+            "title": "Spent Usd"
+          },
+          "credit_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Usd",
+            "description": "null: the OpenRouter key may not read it"
+          },
+          "unusual_students": {
+            "type": "integer",
+            "title": "Unusual Students"
+          },
+          "ledger_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger At"
+          },
+          "wrong_balances": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrong Balances"
+          },
+          "stuck_holds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stuck Holds"
+          },
+          "packs_without_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packs Without Points"
+          },
+          "openrouter_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openrouter Usd",
+            "description": "null: there is no key only this agent uses, or nothing to compare yet"
+          },
+          "our_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Our Usd"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "wrong_balances, stuck_holds, packs_without_points, openrouter_difference, daily_spend, low_credit, unusual_students"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_date",
+          "checked_at",
+          "spent_usd",
+          "credit_usd",
+          "unusual_students",
+          "ledger_at",
+          "wrong_balances",
+          "stuck_holds",
+          "packs_without_points",
+          "openrouter_usd",
+          "our_usd",
+          "problems"
+        ],
+        "title": "AiBillingCheck"
+      },
+      "AiBillingChecksOut": {
+        "properties": {
+          "daily_spend_limit_usd": {
+            "type": "number",
+            "title": "Daily Spend Limit Usd"
+          },
+          "credit_limit_usd": {
+            "type": "number",
+            "title": "Credit Limit Usd"
+          },
+          "student_limit_usd": {
+            "type": "number",
+            "title": "Student Limit Usd"
+          },
+          "own_key": {
+            "type": "boolean",
+            "title": "Own Key",
+            "description": "false: our cost cannot be compared with OpenRouter's"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/AiBillingCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_spend_limit_usd",
+          "credit_limit_usd",
+          "student_limit_usd",
+          "own_key",
+          "checks"
+        ],
+        "title": "AiBillingChecksOut"
+      },
+      "AiReportDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "points_worth": {
+            "type": "number",
+            "title": "Points Worth",
+            "description": "What the day's work is worth in points, charged or not"
+          },
+          "points_charged": {
+            "type": "number",
+            "title": "Points Charged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "cost_usd",
+          "points_worth",
+          "points_charged"
+        ],
+        "title": "AiReportDay"
+      },
+      "AiReportOut": {
+        "properties": {
+          "charging": {
+            "type": "boolean",
+            "title": "Charging"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "point_price_usd": {
+            "type": "number",
+            "title": "Point Price Usd"
+          },
+          "point_cost_usd": {
+            "type": "number",
+            "title": "Point Cost Usd",
+            "description": "Model cost one point covers, by today's rule"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "uncharged_cost_usd": {
+            "type": "number",
+            "title": "Uncharged Cost Usd"
+          },
+          "points_worth": {
+            "type": "number",
+            "title": "Points Worth"
+          },
+          "points_charged": {
+            "type": "number",
+            "title": "Points Charged"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AiReportSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/AiReportPack"
+            },
+            "type": "array",
+            "title": "Packs"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AiReportPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AiReportDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "charging",
+          "start",
+          "end",
+          "point_price_usd",
+          "point_cost_usd",
+          "cost_usd",
+          "uncharged_cost_usd",
+          "points_worth",
+          "points_charged",
+          "sources",
+          "packs",
+          "plans",
+          "days"
+        ],
+        "title": "AiReportOut"
+      },
+      "AiReportPack": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pack Id"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "sold": {
+            "type": "integer",
+            "title": "Sold"
+          },
+          "revenue_minor": {
+            "type": "integer",
+            "title": "Revenue Minor"
+          },
+          "tax_minor": {
+            "type": "integer",
+            "title": "Tax Minor"
+          },
+          "points_sold": {
+            "type": "integer",
+            "title": "Points Sold"
+          },
+          "refunded": {
+            "type": "integer",
+            "title": "Refunded"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "title": "Refunded Minor"
+          },
+          "points_used": {
+            "type": "number",
+            "title": "Points Used"
+          },
+          "points_expired": {
+            "type": "number",
+            "title": "Points Expired"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Model cost of the points used in the period, whenever they were bought"
+          },
+          "unused_points": {
+            "type": "number",
+            "title": "Unused Points",
+            "description": "Bought and not used, now"
+          },
+          "frozen_points": {
+            "type": "number",
+            "title": "Frozen Points"
+          },
+          "unused_minor": {
+            "type": "integer",
+            "title": "Unused Minor",
+            "description": "The share of the price those points stand for"
+          },
+          "unused_students": {
+            "type": "integer",
+            "title": "Unused Students"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pack_id",
+          "points",
+          "currency_code",
+          "sold",
+          "revenue_minor",
+          "tax_minor",
+          "points_sold",
+          "refunded",
+          "refunded_minor",
+          "points_used",
+          "points_expired",
+          "cost_usd",
+          "unused_points",
+          "frozen_points",
+          "unused_minor",
+          "unused_students"
+        ],
+        "title": "AiReportPack",
+        "description": "Money in the pack's currency, before VAT and card fees."
+      },
+      "AiReportPlan": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Payments that cover a part of the period"
+          },
+          "revenue_minor": {
+            "type": "integer",
+            "title": "Revenue Minor",
+            "description": "US cents: the part of those payments that belongs to the period"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "points_used": {
+            "type": "number",
+            "title": "Points Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "title",
+          "interval",
+          "orders",
+          "revenue_minor",
+          "cost_usd",
+          "points_used"
+        ],
+        "title": "AiReportPlan"
+      },
+      "AiReportSource": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "free",
+              "plan",
+              "pack",
+              "gift"
+            ],
+            "title": "Source",
+            "description": "Whose points paid. Cost nothing was charged for counts for the student's plan, else as free"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "uncharged_cost_usd": {
+            "type": "number",
+            "title": "Uncharged Cost Usd",
+            "description": "Part of cost_usd: failed work, and everything while charging is off"
+          },
+          "points_used": {
+            "type": "number",
+            "title": "Points Used"
+          },
+          "points_expired": {
+            "type": "number",
+            "title": "Points Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "cost_usd",
+          "uncharged_cost_usd",
+          "points_used",
+          "points_expired"
+        ],
+        "title": "AiReportSource"
+      },
+      "AiSimulatedAction": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "points"
+        ],
+        "title": "AiSimulatedAction"
+      },
+      "AiSimulatedGroup": {
+        "properties": {
+          "students": {
+            "type": "integer",
+            "title": "Students"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "usual_points": {
+            "type": "number",
+            "title": "Usual Points",
+            "description": "Of the student in the middle"
+          },
+          "over": {
+            "type": "integer",
+            "title": "Over",
+            "description": "Students who use more than a month's points"
+          },
+          "beyond_points": {
+            "type": "number",
+            "title": "Beyond Points",
+            "description": "Points they would have to buy"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "students",
+          "points",
+          "usual_points",
+          "over",
+          "beyond_points",
+          "cost_usd"
+        ],
+        "title": "AiSimulatedGroup"
+      },
+      "AiSimulatedPack": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pack Id"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "cost_percent": {
+            "type": "number",
+            "title": "Cost Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pack_id",
+          "points",
+          "cost_percent"
+        ],
+        "title": "AiSimulatedPack"
+      },
+      "AiSimulatedRules": {
+        "properties": {
+          "point_cost_usd": {
+            "type": "number",
+            "title": "Point Cost Usd"
+          },
+          "free_points": {
+            "type": "integer",
+            "title": "Free Points"
+          },
+          "plan_points": {
+            "type": "integer",
+            "title": "Plan Points",
+            "description": "The default of the plans"
+          },
+          "cost_percent": {
+            "type": "number",
+            "title": "Cost Percent",
+            "description": "Model cost behind each dollar of points, in percent"
+          },
+          "free_most_cost_usd": {
+            "type": "number",
+            "title": "Free Most Cost Usd",
+            "description": "The most a free student can cost in a month"
+          },
+          "plan_most_cost_usd": {
+            "type": "number",
+            "title": "Plan Most Cost Usd"
+          },
+          "free": {
+            "$ref": "#/components/schemas/AiSimulatedGroup"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/AiSimulatedGroup"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AiSimulatedAction"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/AiSimulatedPack"
+            },
+            "type": "array",
+            "title": "Packs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "point_cost_usd",
+          "free_points",
+          "plan_points",
+          "cost_percent",
+          "free_most_cost_usd",
+          "plan_most_cost_usd",
+          "free",
+          "plan",
+          "actions",
+          "packs"
+        ],
+        "title": "AiSimulatedRules"
+      },
+      "AiSimulationOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "now": {
+            "$ref": "#/components/schemas/AiSimulatedRules"
+          },
+          "changed": {
+            "$ref": "#/components/schemas/AiSimulatedRules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "runs",
+          "now",
+          "changed"
+        ],
+        "title": "AiSimulationOut"
+      },
+      "AiUnusualStudent": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "email",
+          "cost_usd",
+          "runs"
+        ],
+        "title": "AiUnusualStudent"
       }
     },
     "securitySchemes": {
