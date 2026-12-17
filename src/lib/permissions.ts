@@ -38,7 +38,7 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   subscriptions: "admin:catalog:read",
   subscriptionsWrite: ["admin:catalog:write", "admin:catalog:create", "admin:catalog:update"],
   subscribers: "admin:entitlements:read",
-  // Daily limits of the student study agent.
+  // Daily limits, use and cost of the student study agent.
   studyLimits: ["admin:learning_paths:read", "admin:learning_paths:manage"],
   subscribersManage: "admin:entitlements:manage",
   certificates: ["admin:certificates:read", "admin:certificates:write", "admin:catalog:read", "admin:operations:read"],

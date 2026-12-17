@@ -86848,6 +86848,465 @@
           }
         }
       }
+    },
+    "/api/v1/admin/study/usage": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Usage",
+        "description": "Students, messages, items and model cost, by day and by kind.",
+        "operationId": "admin_study_usage",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyUsageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/study/gaps/courses": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Gap Courses",
+        "description": "How many questions the lessons of each course did not answer, most first.",
+        "operationId": "admin_study_gap_courses",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyGapCourse"
+                  },
+                  "title": "Response Admin Study Gap Courses"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/study/gaps/questions": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Gap Questions",
+        "description": "The questions themselves, newest first, without who asked. Deleted chats are left out.",
+        "operationId": "admin_study_gap_questions",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "no_course",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only subjects outside the student's courses",
+              "default": false,
+              "title": "No Course"
+            },
+            "description": "Only subjects outside the student's courses"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StudyGapQuestion_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/study/students": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Students",
+        "description": "Use and cost of each student, the most expensive first. Needs permission to view customers too.",
+        "operationId": "admin_study_students",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StudyStudentUsage_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -167454,6 +167913,468 @@
         "type": "object",
         "title": "PlanComparisonIn",
         "description": "Replaces the plan's comparison settings (fields left out reset to their default)."
+      },
+      "Page_StudyGapQuestion_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyGapQuestion"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[StudyGapQuestion]"
+      },
+      "Page_StudyStudentUsage_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyStudentUsage"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[StudyStudentUsage]"
+      },
+      "StudyGapCourse": {
+        "properties": {
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "students": {
+            "type": "integer",
+            "title": "Students"
+          },
+          "last_asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Asked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "questions",
+          "students",
+          "last_asked_at"
+        ],
+        "title": "StudyGapCourse",
+        "description": "Questions the lessons did not cover. `course_id` null: the subject is in none of the student's courses."
+      },
+      "StudyGapQuestion": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "Emails, phone numbers and links are removed"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "course_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "asked_at",
+          "question",
+          "topic",
+          "course_id",
+          "course_title"
+        ],
+        "title": "StudyGapQuestion",
+        "description": "Without the student: what was asked matters here, not who asked."
+      },
+      "StudyItemCount": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "made": {
+            "type": "integer",
+            "title": "Made"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "made",
+          "failed",
+          "cost_usd"
+        ],
+        "title": "StudyItemCount"
+      },
+      "StudyModeCount": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "messages"
+        ],
+        "title": "StudyModeCount"
+      },
+      "StudyReplyCount": {
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "guide",
+              "chat",
+              "not_covered",
+              "refused",
+              "failed",
+              "cancelled",
+              "running"
+            ],
+            "title": "Result"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result",
+          "messages"
+        ],
+        "title": "StudyReplyCount"
+      },
+      "StudyStudentUsage": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "active_days": {
+            "type": "integer",
+            "title": "Active Days"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "email",
+          "messages",
+          "items",
+          "cost_usd",
+          "active_days",
+          "last_day"
+        ],
+        "title": "StudyStudentUsage"
+      },
+      "StudyUsageDay": {
+        "properties": {
+          "students": {
+            "type": "integer",
+            "title": "Students",
+            "description": "Students who sent a message or made an item"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Counted on a daily limit: failed ones were given back"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Messages, items and graded written answers"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "students",
+          "messages",
+          "items",
+          "cost_usd",
+          "day"
+        ],
+        "title": "StudyUsageDay"
+      },
+      "StudyUsageOut": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/StudyUsageTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/StudyUsageTotals"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StudyUsageDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/StudyReplyCount"
+            },
+            "type": "array",
+            "title": "Replies"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/StudyModeCount"
+            },
+            "type": "array",
+            "title": "Modes"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyItemCount"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "message_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Cost Usd",
+            "description": "Average of one message, over those with a known cost"
+          },
+          "unpriced_messages": {
+            "type": "integer",
+            "title": "Unpriced Messages",
+            "description": "Messages whose model gave no cost: they are missing from every cost here"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "previous",
+          "days",
+          "replies",
+          "modes",
+          "items",
+          "message_cost_usd",
+          "unpriced_messages"
+        ],
+        "title": "StudyUsageOut",
+        "description": "`previous` is the period of the same length just before."
+      },
+      "StudyUsageTotals": {
+        "properties": {
+          "students": {
+            "type": "integer",
+            "title": "Students",
+            "description": "Students who sent a message or made an item"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Counted on a daily limit: failed ones were given back"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Messages, items and graded written answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "students",
+          "messages",
+          "items",
+          "cost_usd"
+        ],
+        "title": "StudyUsageTotals"
       }
     },
     "securitySchemes": {

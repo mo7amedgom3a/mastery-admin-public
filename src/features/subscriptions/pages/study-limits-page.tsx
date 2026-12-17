@@ -155,8 +155,8 @@ export default function StudyLimitsPage() {
         ) : null}
         <p className="ma-help">
           {t(
-            "المواد هي ما ينشئه ماستري الذكي للطالب، مثل الخرائط الذهنية والاختبارات. لم تُطلق بعد، فلا يؤثر حدها الآن.",
-            "Items are what the agent generates for a student, such as mind maps and quizzes. They are not released yet, so that limit has no effect now.",
+            "المواد هي ما ينشئه ماستري الذكي للطالب، مثل الخرائط الذهنية والاختبارات والبطاقات وأدلة المذاكرة.",
+            "Items are what the agent generates for a student, such as mind maps, quizzes, flashcards and study guides.",
           )}
         </p>
       </PageState>

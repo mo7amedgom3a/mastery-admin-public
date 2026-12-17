@@ -258,6 +258,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "طلبات الشركات", en: "Company leads" }, href: "/subscriptions/team-leads", permission: "subscribers.read" },
           { title: { ar: "مؤشرات الشركات", en: "Company insights" }, href: "/subscriptions/company-insights", permission: "subscriptions.read" },
           { title: { ar: "مسؤول تهيئة الشركات", en: "Onboarding contact" }, href: "/subscriptions/onboarding-contact", permission: "subscriptions.read" },
+          { title: { ar: "استخدام ماستري الذكي", en: "Study agent usage" }, href: "/subscriptions/study-usage", permission: "studyLimits.read" },
           { title: { ar: "حدود ماستري الذكي", en: "Study agent limits" }, href: "/subscriptions/study-limits", permission: "studyLimits.read" },
         ],
       },

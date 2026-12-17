@@ -81,6 +81,7 @@ import SubscriberDetailPage from "@/features/subscriptions/pages/subscriber-deta
 import TeamLeadsPage from "@/features/subscriptions/pages/team-leads-page";
 import TeamLeadDetailPage from "@/features/subscriptions/pages/team-lead-detail-page";
 import StudyLimitsPage from "@/features/subscriptions/pages/study-limits-page";
+import StudyUsagePage from "@/features/subscriptions/pages/study-usage-page";
 import OnboardingContactPage from "@/features/subscriptions/pages/onboarding-contact-page";
 import CompanyInsightsPage from "@/features/subscriptions/pages/company-insights-page";
 import ConsultationDetailPage from "@/features/learning/pages/consultation-detail-page";
@@ -287,6 +288,7 @@ export const ROUTER = createBrowserRouter([
       { path: "subscriptions/company-insights", element: <CompanyInsightsPage /> },
       { path: "subscriptions/onboarding-contact", element: <OnboardingContactPage /> },
       { path: "subscriptions/study-limits", element: <StudyLimitsPage /> },
+      { path: "subscriptions/study-usage", element: <StudyUsagePage /> },
       { path: "companies/leads", element: <TeamLeadsPage /> },
       { path: "companies/leads/:id", element: <TeamLeadDetailPage /> },
       { path: "companies/insights", element: <CompanyInsightsPage /> },
