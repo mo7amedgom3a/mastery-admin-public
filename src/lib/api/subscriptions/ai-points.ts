@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPost, apiPut } from "@/lib/api/client";
 import type { RequestBody, SuccessResponse } from "@/lib/api/operation-types";
+import type { StudyPeriod } from "@/lib/api/subscriptions/study-insights";
 
 /** Points of «ماستري الذكي» (`/admin/ai-points`): the monthly points of each plan, and one student's points. */
 export type AiAllowances = SuccessResponse<"admin_ai_allowances">;
@@ -15,6 +16,12 @@ export type AiPack = AiPacks["packs"][number];
 export type AiPackInput = RequestBody<"admin_ai_pack_create">;
 export type AiBoughtPack = AiStudentPoints["packs"][number];
 export type AiPackFreeze = RequestBody<"admin_ai_student_pack_freeze">;
+export type AiReport = SuccessResponse<"admin_ai_report">;
+export type AiSimulation = SuccessResponse<"admin_ai_simulation">;
+/** What to change; what is left out stays as it is today. */
+export type AiSimulationInput = { point_cost_usd?: number; free_points?: number; plan_points?: number; price_percent?: number };
+export type AiBillingChecks = SuccessResponse<"admin_ai_billing_checks">;
+export type AiUnusualStudent = SuccessResponse<"admin_ai_unusual_students">[number];
 
 const PATH = "admin/ai-points";
 
@@ -23,6 +30,10 @@ export const aiPointsKeys = {
   allowances: () => [...aiPointsKeys.all, "allowances"] as const,
   packs: () => [...aiPointsKeys.all, "packs"] as const,
   student: (customerId: string) => [...aiPointsKeys.all, "student", customerId] as const,
+  report: (period: StudyPeriod) => [...aiPointsKeys.all, "report", period] as const,
+  simulation: (input: AiSimulationInput) => [...aiPointsKeys.all, "simulation", input] as const,
+  checks: () => [...aiPointsKeys.all, "checks"] as const,
+  unusual: () => [...aiPointsKeys.all, "unusual"] as const,
 };
 
 export const aiPointsQueries = {
@@ -30,6 +41,13 @@ export const aiPointsQueries = {
   packs: () => queryOptions({ queryKey: aiPointsKeys.packs(), queryFn: (): Promise<AiPacks> => apiGet(`${PATH}/packs`) }),
   student: (customerId: string) =>
     queryOptions({ queryKey: aiPointsKeys.student(customerId), queryFn: (): Promise<AiStudentPoints> => apiGet(`${PATH}/students/${customerId}`) }),
+  report: (period: StudyPeriod) =>
+    queryOptions({ queryKey: aiPointsKeys.report(period), queryFn: (): Promise<AiReport> => apiGet(`${PATH}/report`, { query: period }) }),
+  simulation: (input: AiSimulationInput) =>
+    queryOptions({ queryKey: aiPointsKeys.simulation(input), queryFn: (): Promise<AiSimulation> => apiGet(`${PATH}/simulation`, { query: input }) }),
+  checks: () => queryOptions({ queryKey: aiPointsKeys.checks(), queryFn: (): Promise<AiBillingChecks> => apiGet(`${PATH}/checks`) }),
+  /** Names of students: needs the permission to read customers. */
+  unusual: () => queryOptions({ queryKey: aiPointsKeys.unusual(), queryFn: (): Promise<AiUnusualStudent[]> => apiGet(`${PATH}/checks/students`) }),
 };
 
 export const updateAiAllowance = (body: AiAllowanceUpdate): Promise<AiAllowances> => apiPut(`${PATH}/allowances`, { body });
