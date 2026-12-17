@@ -58,6 +58,7 @@ export * from "@/lib/api/consultations/admin";
 export * from "@/lib/api/subscriptions/admin";
 export * from "@/lib/api/subscriptions/study-limits";
 export * from "@/lib/api/subscriptions/study-insights";
+export * from "@/lib/api/subscriptions/ai-points";
 
 // Marketing
 export * from "@/lib/api/marketing/promotions";

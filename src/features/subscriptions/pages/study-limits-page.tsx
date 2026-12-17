@@ -10,6 +10,8 @@ import { PageState } from "@/components/ui/primitives";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 
+import { MonthlyPointsCard } from "../components/monthly-points-card";
+
 const MAX = 10_000;
 
 /** A whole number the API accepts, or null. */
@@ -159,6 +161,7 @@ export default function StudyLimitsPage() {
             "Items are what the agent generates for a student, such as mind maps, quizzes, flashcards and study guides.",
           )}
         </p>
+        <MonthlyPointsCard writable={writable} />
       </PageState>
     </>
   );
