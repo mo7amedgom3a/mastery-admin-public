@@ -30,6 +30,8 @@ export type RefundCase = {
 
 export type RefundEligibility = {
   eligible: boolean;
+  /** A pack of points goes back whole. */
+  full_amount_only?: boolean;
   reasons: string[];
   remaining_minor: number;
   allocated_minor: number;
