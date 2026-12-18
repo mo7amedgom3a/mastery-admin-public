@@ -25,6 +25,8 @@ import { youtubeId } from "@/lib/youtube";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, Loading, Alert } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { LiveListingsCard } from "@/features/learning/product-form/live-listings";
+import { can } from "@/lib/permissions";
+import { AttachLmsCohortCard } from "../components/attach-lms-cohort-card";
 
 const toIso = (local: string): string => new Date(local).toISOString();
 
@@ -169,6 +171,8 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
 
       <CohortsCard slug={slug} cohorts={cohortList} selected={selected} onSelect={setSelected} />
 
+      {can("catalog.update") ? <AttachLmsCohortCard slug={slug} /> : null}
+
       {selected ? <CohortDetail slug={slug} cohortId={selected} /> : null}
 
       <WaitlistCard slug={slug} rows={waitlist.data ?? []} cohorts={cohortList.map((c) => c.cohort_id)} loading={waitlist.isLoading} />
@@ -255,6 +259,7 @@ function CohortsCard({
                   {formatDateTime(cohort.starts_at)} → {formatDateTime(cohort.ends_at)}
                   {" · "}
                   {t("مقاعد", "seats")} {cohort.seats_taken}/{cohort.seat_capacity ?? t("بلا حد", "no limit")}
+                  {cohort.lms_reference_id ? ` · LMS ${cohort.lms_reference_id}` : ""}
                 </span>
               </button>
               <span className="ma-cell-flex" style={{ gap: 6 }}>

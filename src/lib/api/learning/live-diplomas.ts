@@ -12,6 +12,7 @@ type CreateOp = "create_live_diploma_api_v1_admin_catalog_live_diplomas_post";
 type GetOp = "get_live_diploma_api_v1_admin_catalog_live_diplomas__slug__get";
 type UpdateOp = "update_live_diploma_api_v1_admin_catalog_live_diplomas__slug__put";
 type ArchiveOp = "archive_live_diploma_api_v1_admin_catalog_live_diplomas__slug__delete";
+type AttachLmsOp = "attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post";
 type CreateCohortOp = "create_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_post";
 type CohortOp = "get_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__get";
 type StudentsOp = "list_cohort_students_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__students_get";
@@ -27,6 +28,8 @@ export type LiveDiplomaStatus = LiveDiploma["status"];
 export type Cohort = SuccessResponse<CohortOp>;
 export type CohortWrite = RequestBody<CreateCohortOp>;
 export type CohortStatus = Cohort["status"];
+export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
+export type AttachLmsCohortResult = SuccessResponse<AttachLmsOp>;
 export type Session = SuccessResponse<UpdateSessionOp>;
 export type SessionWrite = RequestBody<CreateSessionOp>;
 export type CohortStudent = SuccessResponse<StudentsOp>[number];
@@ -37,6 +40,7 @@ export const liveDiplomaPaths = {
   list: "admin/catalog/live-diplomas",
   diploma: "admin/catalog/live-diplomas/{slug}",
   cohorts: "admin/catalog/live-diplomas/{slug}/cohorts",
+  attachLms: "admin/catalog/live-diplomas/{slug}/cohorts/attach-lms",
   cohort: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}",
   students: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/students",
   sessions: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions",
@@ -144,3 +148,11 @@ export const liveDiplomaQueries = {
   waitlist: (slug: string) =>
     queryOptions({ queryKey: liveDiplomaKeys.waitlist(slug), queryFn: () => listWaitlist(slug) }),
 };
+
+/**
+ * `POST /admin/catalog/live-diplomas/{slug}/cohorts/attach-lms` — fold an LMS live cohort (imported as its own
+ * recorded diploma) into this live diploma: links or creates the cohort, archives the old product and redirects it.
+ */
+export function attachLmsCohort(slug: string, body: AttachLmsCohortWrite): Promise<AttachLmsCohortResult> {
+  return apiPost(liveDiplomaPaths.attachLms, { path: { slug }, body });
+}

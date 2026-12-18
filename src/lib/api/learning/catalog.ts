@@ -14,6 +14,8 @@ type ListProductsOp = "list_products_api_v1_admin_catalog_products_get";
 type GetProductOp = "get_product_api_v1_admin_catalog_products__product_ref__get";
 type SetStatusOp = "set_product_status_api_v1_admin_catalog_products__product_ref__status_post";
 type BulkStatusOp = "set_products_status_bulk_api_v1_admin_catalog_products_bulk_status_post";
+type ChangeTypeOp = "change_product_type_api_v1_admin_catalog_products__product_ref__type_post";
+type BulkTypeOp = "change_products_type_bulk_api_v1_admin_catalog_products_bulk_type_post";
 type SalesOp = "product_sales_api_v1_admin_catalog_products__product_ref__sales_get";
 type BehaviorOp = "product_behavior_api_v1_admin_catalog_products__product_ref__behavior_get";
 type TransactionsOp = "product_transactions_api_v1_admin_catalog_products__product_ref__transactions_get";
@@ -76,6 +78,15 @@ export type ProductOrigin = NonNullable<ProductsParams["origin"]>;
 /** `available` / `unavailable` (LMS course missing or inactive, or no real price). */
 export type ProductAvailability = NonNullable<ProductsParams["availability"]>;
 export type BulkStatusResult = SuccessResponse<BulkStatusOp>;
+/** Types staff can switch between; packages, bundles and consultations keep their type. */
+export type ChangeableProductType = RequestBody<ChangeTypeOp>["product_type"];
+export const CHANGEABLE_PRODUCT_TYPES: readonly ChangeableProductType[] = ["course", "diploma", "live_diploma"];
+export type ProductTypeChange = SuccessResponse<ChangeTypeOp>;
+/** True when staff may switch this product's type (course ↔ diploma ↔ live diploma). */
+export function isChangeableType(productType: string | null | undefined): productType is ChangeableProductType {
+  return CHANGEABLE_PRODUCT_TYPES.includes(productType as ChangeableProductType);
+}
+export type BulkTypeResult = SuccessResponse<BulkTypeOp>;
 
 /** Product types an admin can create. */
 export type ProductCreateType = "course" | "diploma" | "package" | "consultation";
@@ -242,6 +253,8 @@ export const productPaths = {
   detail: "admin/catalog/products/{product_ref}",
   status: "admin/catalog/products/{product_ref}/status",
   bulkStatus: "admin/catalog/products/bulk-status",
+  type: "admin/catalog/products/{product_ref}/type",
+  bulkType: "admin/catalog/products/bulk-type",
   restore: "admin/catalog/products/{product_ref}/restore",
   sales: "admin/catalog/products/{product_ref}/sales",
   behavior: "admin/catalog/products/{product_ref}/behavior",
@@ -387,6 +400,27 @@ export function setProductStatus(
 /** `POST /admin/catalog/products/bulk-status` — one status for up to 200 products; failures are per product. */
 export function setProductsStatusBulk(refs: string[], status: ProductStatus): Promise<BulkStatusResult> {
   return apiPost(productPaths.bulkStatus, { body: { refs, status } });
+}
+
+/**
+ * `POST /admin/catalog/products/{ref}/type` — course ↔ diploma ↔ live diploma. Renames the slug (the old URL
+ * redirects). `dry_run` returns the plan and its warnings without changing anything.
+ */
+export function changeProductType(
+  product_ref: string,
+  product_type: ChangeableProductType,
+  dry_run = false,
+): Promise<ProductTypeChange> {
+  return apiPost(productPaths.type, { path: { product_ref }, body: { product_type, dry_run } });
+}
+
+/** `POST /admin/catalog/products/bulk-type` — one type for up to 200 products; failures are per product. */
+export function changeProductsTypeBulk(
+  refs: string[],
+  product_type: ChangeableProductType,
+  dry_run = false,
+): Promise<BulkTypeResult> {
+  return apiPost(productPaths.bulkType, { body: { refs, product_type, dry_run } });
 }
 
 /** `GET /admin/catalog/products/facets` — categories, top tags, product types and sources with counts. */
