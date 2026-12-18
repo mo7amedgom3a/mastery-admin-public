@@ -18731,6 +18731,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/study/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Study Files
+         * @description Students' own files: uploads, what became of them, courses and topics, failures and cost. Counts only.
+         */
+        get: operations["admin_study_files"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/study/gaps/courses": {
         parameters: {
             query?: never;
@@ -46794,6 +46814,198 @@ export interface components {
             offset: number;
             /** Total */
             total?: number | null;
+        };
+        /** StudyFileCourse */
+        StudyFileCourse: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Files
+             * @description Ready files judged to be about this course
+             */
+            files: number;
+            /** Students */
+            students: number;
+        };
+        /** StudyFileDay */
+        StudyFileDay: {
+            /** Uploaded */
+            uploaded: number;
+            /**
+             * Ready
+             * @description Read and used in answers
+             */
+            ready: number;
+            /**
+             * Unrelated
+             * @description Not about the student's courses: kept, never used
+             */
+            unrelated: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Deleted
+             * @description Removed by the student since
+             */
+            deleted: number;
+            /**
+             * In Progress
+             * @description Still being uploaded or read
+             */
+            in_progress: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** StudyFileFailure */
+        StudyFileFailure: {
+            /** Error Code */
+            error_code: string;
+            /** Files */
+            files: number;
+        };
+        /** StudyFileKind */
+        StudyFileKind: {
+            /** Uploaded */
+            uploaded: number;
+            /**
+             * Ready
+             * @description Read and used in answers
+             */
+            ready: number;
+            /**
+             * Unrelated
+             * @description Not about the student's courses: kept, never used
+             */
+            unrelated: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Deleted
+             * @description Removed by the student since
+             */
+            deleted: number;
+            /**
+             * In Progress
+             * @description Still being uploaded or read
+             */
+            in_progress: number;
+            /**
+             * Kind
+             * @description pdf, docx, pptx, text, or unknown
+             */
+            kind: string;
+        };
+        /** StudyFileTopic */
+        StudyFileTopic: {
+            /**
+             * Topic
+             * @description Catalog category slug; empty when no topic could be told
+             */
+            topic: string;
+            /** Name */
+            name: string | null;
+            /** Files */
+            files: number;
+            /** Students */
+            students: number;
+        };
+        /** StudyFileTotals */
+        StudyFileTotals: {
+            /** Uploaded */
+            uploaded: number;
+            /**
+             * Ready
+             * @description Read and used in answers
+             */
+            ready: number;
+            /**
+             * Unrelated
+             * @description Not about the student's courses: kept, never used
+             */
+            unrelated: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Deleted
+             * @description Removed by the student since
+             */
+            deleted: number;
+            /**
+             * In Progress
+             * @description Still being uploaded or read
+             */
+            in_progress: number;
+            /**
+             * Students
+             * @description Students who uploaded at least one file
+             */
+            students: number;
+            /**
+             * Pages Read
+             * @description Pages of the files that are ready
+             */
+            pages_read: number;
+            /**
+             * Runs
+             * @description Times a file was read, retries included
+             */
+            runs: number;
+            /**
+             * Cost Usd
+             * @description Model cost of reading the files (relevance and topic)
+             */
+            cost_usd: number;
+            /**
+             * Unpriced Calls
+             * @description Model calls with no known price: missing from the cost
+             */
+            unpriced_calls: number;
+        };
+        /**
+         * StudyFilesKept
+         * @description Now, whatever the period.
+         */
+        StudyFilesKept: {
+            /** Files */
+            files: number;
+            /** Students */
+            students: number;
+            /** Bytes */
+            bytes: number;
+            /**
+             * Stalled
+             * @description Being read for over five minutes with no sign of life
+             */
+            stalled: number;
+        };
+        /**
+         * StudyFilesReportOut
+         * @description Counts only: no file name, text or student. Days are Riyadh days of the upload.
+         */
+        StudyFilesReportOut: {
+            totals: components["schemas"]["StudyFileTotals"];
+            kept: components["schemas"]["StudyFilesKept"];
+            /** Days */
+            days: components["schemas"]["StudyFileDay"][];
+            /** Kinds */
+            kinds: components["schemas"]["StudyFileKind"][];
+            /** Failures */
+            failures: components["schemas"]["StudyFileFailure"][];
+            /** Courses */
+            courses: components["schemas"]["StudyFileCourse"][];
+            /**
+             * Topics
+             * @description Unrelated files by topic: what students study beyond our courses
+             */
+            topics: components["schemas"]["StudyFileTopic"][];
         };
         /**
          * StudyGapCourse
@@ -87638,6 +87850,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyUsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_study_files: {
+        parameters: {
+            query?: {
+                /** @description First Riyadh day */
+                start?: string | null;
+                /** @description Last Riyadh day, included. Default: today */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyFilesReportOut"];
                 };
             };
             /** @description Validation Error */

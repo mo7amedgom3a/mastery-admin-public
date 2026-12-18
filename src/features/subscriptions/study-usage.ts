@@ -1,9 +1,10 @@
-/** Shared by the two tabs of «استخدام ماستري الذكي»: use, and cost against points. */
+/** Shared by the tabs of «استخدام ماستري الذكي»: use, cost against points, and students' files. */
 
 export const USAGE_PATH = "/subscriptions/study-usage";
 export const studyUsageTabs = (t: (ar: string, en: string) => string): [string, string][] => [
   ["", t("الاستخدام", "Use")],
   ["billing", t("التكلفة والنقاط", "Cost and points")],
+  ["files", t("ملفات الطلاب", "Student files")],
 ];
 
 export const STUDY_ITEM_LABELS: Record<string, { ar: string; en: string }> = {
