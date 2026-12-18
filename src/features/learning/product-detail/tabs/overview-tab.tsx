@@ -10,6 +10,9 @@ import { productHref, studioHref } from "@/lib/refs";
 import type { CurriculumUnit, PackageCourse, ProductPrice, ProductView, SearchProductDetail } from "@/lib/api";
 import { detectQualityIssues, longDur, flattenLessons } from "../model";
 import { ProductStatsPanels } from "../components/product-stats-panels";
+import { ChangeTypeModal } from "../components/change-type-modal";
+import { isChangeableType } from "@/lib/api/learning/catalog";
+import { can } from "@/lib/permissions";
 
 interface OverviewTabProps {
   productRef: string;
@@ -35,6 +38,10 @@ export function OverviewTab({
   const b2c = data.b2c;
   const isAr = t("ar", "en") === "ar";
   const isPackage = item.product_type === "package";
+  const b2cProductId = data.links.b2c_product_id;
+  const currentType = item.product_type;
+  const typeChangeable = Boolean(b2cProductId) && isChangeableType(currentType) && can("catalog.update");
+  const [typeModalOpen, setTypeModalOpen] = useState(false);
 
   const allLessons = useMemo(() => flattenLessons(units), [units]);
   const issues = useMemo(
@@ -92,6 +99,25 @@ export function OverviewTab({
                   const label = productTypeLabel(item.product_type);
                   return t(label.ar, label.en);
                 })()}
+                {typeChangeable ? (
+                  <button
+                    type="button"
+                    className="ma-btn ma-btn--sm ma-btn--soft"
+                    style={{ marginInlineStart: 8 }}
+                    onClick={() => setTypeModalOpen(true)}
+                    data-testid="change-type-button"
+                  >
+                    {t("تغيير النوع", "Change type")}
+                  </button>
+                ) : null}
+                {typeModalOpen && typeChangeable && isChangeableType(currentType) ? (
+                  <ChangeTypeModal
+                    open={typeModalOpen}
+                    onOpenChange={setTypeModalOpen}
+                    productRef={`b2c:${b2cProductId}`}
+                    currentType={currentType}
+                  />
+                ) : null}
               </dd>
             </div>
             <div>

@@ -27,6 +27,8 @@ import { Alert, Avatar, Badge, Button, ErrorAlert, PageHead } from "@/components
 import { Modal } from "@/components/ui/modal";
 import { type Column } from "@/components/ui/data-table";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
+import { BulkTypeModal, type BulkTypeProduct } from "../components/bulk-type-modal";
+import { can } from "@/lib/permissions";
 import { initialsOf, productStatusBadge } from "@/lib/status";
 import { CatalogInsightsPanel } from "@/features/learning/components/catalog-insights-panel";
 import { productHref } from "@/lib/refs";
@@ -202,6 +204,13 @@ const AVAILABILITY_REASONS: Record<string, { ar: string; en: string }> = {
   zero_price: { ar: "سعر صفري غير صالح", en: "Zero price that isn't a free USD price" },
 };
 
+/** Why the admin list thinks a course/diploma has the wrong type (`type_review`, `?type_review=true`). */
+const TYPE_REVIEW_REASONS: Record<string, { ar: string; en: string }> = {
+  live_cohort: { ar: "دفعة مباشرة مستوردة كدبلوم مسجل", en: "Live cohort imported as a recorded diploma" },
+  slug_mismatch: { ar: "الرابط لا يطابق النوع", en: "Slug doesn't match the type" },
+  course_candidate: { ar: "ربما دورة وليست دبلوماً", en: "Maybe a course, not a diploma" },
+};
+
 const refOf = (product: Product) => product.ref ?? `b2c:${product.product_id}`;
 /** Bulk status changes accept at most this many refs per call. */
 const BULK_CHUNK = 200;
@@ -242,6 +251,8 @@ function CatalogList({ types }: { types: string }) {
       return next;
     });
   const [bulkPlan, setBulkPlan] = useState<BulkPlan | null>(null);
+  const [typePlan, setTypePlan] = useState<BulkTypeProduct[] | null>(null);
+  const canChangeType = can("catalog.update");
   const bulk = useMutation({
     mutationFn: async (plan: BulkPlan) => {
       const refs = plan.products.map(refOf);
@@ -350,6 +361,12 @@ function CatalogList({ types }: { types: string }) {
                 })(),
                 row.category,
                 row.origin === "migrated" ? t("منقول من المنصة القديمة", "Migrated") : null,
+                row.type_review
+                  ? `⚠ ${(() => {
+                      const reason = TYPE_REVIEW_REASONS[row.type_review];
+                      return reason ? t(reason.ar, reason.en) : row.type_review;
+                    })()}`
+                  : null,
               ]
                 .filter(Boolean)
                 .join(" · ") || "—"}
@@ -531,6 +548,14 @@ function CatalogList({ types }: { types: string }) {
       ],
     },
     {
+      key: "type_review",
+      label: t("مراجعة النوع: الكل", "Type review: all"),
+      options: [
+        { value: "true", label: t("نوعه يحتاج مراجعة", "Type needs review") },
+        { value: "false", label: t("نوعه سليم", "Type looks right") },
+      ],
+    },
+    {
       key: "purchased",
       label: t("المبيعات: الكل", "Sales: all"),
       options: [
@@ -610,6 +635,23 @@ function CatalogList({ types }: { types: string }) {
               })
             }
           />
+          {canChangeType ? (
+            <Button
+              sm
+              kind="soft"
+              label={t("تغيير النوع…", "Change type…")}
+              onClick={() =>
+                setTypePlan(
+                  [...selected.values()].map((item) => ({
+                    ref: refOf(item),
+                    title: item.title ?? item.slug ?? refOf(item),
+                    product_type: item.product_type,
+                  })),
+                )
+              }
+              data-testid="catalog-bulk-type"
+            />
+          ) : null}
           <Button sm kind="ghost" icon="x" label={t("إلغاء التحديد", "Clear")} onClick={() => setSelected(new Map())} />
         </div>
       ) : null}
@@ -625,6 +667,7 @@ function CatalogList({ types }: { types: string }) {
             source: (chosen.source || undefined) as ProductSource | undefined,
             origin: (chosen.origin || undefined) as ProductOrigin | undefined,
             purchased: chosen.purchased ? chosen.purchased === "true" : undefined,
+            type_review: chosen.type_review ? chosen.type_review === "true" : undefined,
             availability: (chosen.availability || undefined) as ProductAvailability | undefined,
             sort: sort?.key as ProductSort | undefined,
             order: sort?.dir,
@@ -702,6 +745,16 @@ function CatalogList({ types }: { types: string }) {
           ))}
         </ul>
       </Modal>
+      {typePlan ? (
+        <BulkTypeModal
+          products={typePlan}
+          onClose={() => setTypePlan(null)}
+          onDone={() => {
+            setTypePlan(null);
+            setSelected(new Map());
+          }}
+        />
+      ) : null}
       <Modal
         open={confirmPublish !== null}
         onOpenChange={(open) => !open && setConfirmPublish(null)}

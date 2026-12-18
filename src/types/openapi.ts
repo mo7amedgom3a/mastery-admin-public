@@ -2905,6 +2905,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/products/{product_ref}/type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a product's type
+         * @description Turns a course, diploma or live diploma into one of the other two. The slug follows the type (`diploma-389` -> `course-389`, `live-389`) and the old slug keeps resolving to the product, so old links redirect. Becoming a live diploma adds an empty live diploma record (add cohorts on its page); leaving it is refused while customers booked, saved or wait for its cohorts. Orders, entitlements and certificates are untouched. The type is not written back to the LMS. `dry_run=true` returns the new slug, URL and warnings without changing anything. Requires `admin:catalog:write`. Audited.
+         */
+        post: operations["change_product_type_api_v1_admin_catalog_products__product_ref__type_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/products/bulk-status": {
         parameters: {
             query?: never;
@@ -2919,6 +2939,26 @@ export interface paths {
          * @description Sets one status on up to 200 products, e.g. unpublishing every course the `availability=unavailable` filter lists. Each product is changed on its own (one failure doesn't stop the rest) and gets the same audit entry, vector-index sync and legacy sync as the single status route; the storefront is revalidated once for the batch. Requires `admin:catalog:write`.
          */
         post: operations["set_products_status_bulk_api_v1_admin_catalog_products_bulk_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/products/bulk-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the type of several products
+         * @description Same as `POST /products/{ref}/type` for up to 200 products, e.g. the diplomas the `type_review` filter lists that are really courses. Each product is changed on its own (one failure doesn't stop the rest); `dry_run=true` previews every row. Requires `admin:catalog:write`.
+         */
+        post: operations["change_products_type_bulk_api_v1_admin_catalog_products_bulk_type_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3668,6 +3708,26 @@ export interface paths {
         put?: never;
         /** Create Cohort */
         post: operations["create_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/attach-lms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fold an LMS live cohort into this live diploma
+         * @description The LMS keeps each live cohort as its own course, and the import made each one a separate diploma. This makes the LMS course a cohort of the live diploma (on the LMS dates, `ended` when they are past; a seat enrolls into that LMS course), or links an existing cohort with the same number. The separate product is archived and its old URL redirects here; its learners keep their access. Requires `admin:catalog:write`.
+         */
+        post: operations["attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18938,6 +18998,134 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttachLmsCohortRequest */
+        AttachLmsCohortRequest: {
+            /**
+             * Lms Course Id
+             * @description The LMS course row of the cohort (MAS_DEF_Course.Id).
+             */
+            lms_course_id: string;
+            /**
+             * Source Product Id
+             * @description The separate product the import made of that cohort; found by the LMS id when omitted.
+             */
+            source_product_id?: string | null;
+            /**
+             * Dry Run
+             * @description Only return what would happen.
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** AttachLmsCohortResponse */
+        AttachLmsCohortResponse: {
+            /** Live Slug */
+            live_slug: string;
+            /** Lms Reference Id */
+            lms_reference_id: string;
+            /** Lms Title */
+            lms_title?: string | null;
+            /** Source Slug */
+            source_slug?: string | null;
+            /** Source Product Id */
+            source_product_id?: string | null;
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Cohort Number */
+            cohort_number?: number | null;
+            /** Cohort Status */
+            cohort_status?: string | null;
+            /** Action */
+            action: string;
+            /** Archived Source */
+            archived_source: boolean;
+            /** Warnings */
+            warnings: string[];
+            /** Applied */
+            applied: boolean;
+        };
+        /** BulkProductTypeRequest */
+        BulkProductTypeRequest: {
+            /**
+             * Product Type
+             * @description The type the product becomes.
+             * @enum {string}
+             */
+            product_type: "course" | "diploma" | "live_diploma";
+            /**
+             * Dry Run
+             * @description Only return what would change (new slug, URL, warnings).
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Refs
+             * @description Products to change. Product ref: `b2c:<product_id>` (a bare UUID also works), `legacy:course:<id>` or `legacy:package:<id>`.
+             */
+            refs: string[];
+        };
+        /** BulkProductTypeResponse */
+        BulkProductTypeResponse: {
+            /** Changed */
+            changed: number;
+            /** Failed */
+            failed: number;
+            /** Results */
+            results: components["schemas"]["ProductTypeChangeResult"][];
+        };
+        /** ProductTypeChangeResult */
+        ProductTypeChangeResult: {
+            /** Ref */
+            ref: string;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /**
+             * Applied
+             * @default false
+             */
+            applied: boolean;
+            /** Product Id */
+            product_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Status */
+            status?: string | null;
+            /** From Type */
+            from_type?: string | null;
+            /** To Type */
+            to_type?: string | null;
+            /** Old Slug */
+            old_slug?: string | null;
+            /** New Slug */
+            new_slug?: string | null;
+            /**
+             * Url
+             * @description Storefront path after the change.
+             */
+            url?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /** Error */
+            error?: string | null;
+        };
+        /** ProductTypeRequest */
+        ProductTypeRequest: {
+            /**
+             * Product Type
+             * @description The type the product becomes.
+             * @enum {string}
+             */
+            product_type: "course" | "diploma" | "live_diploma";
+            /**
+             * Dry Run
+             * @description Only return what would change (new slug, URL, warnings).
+             * @default false
+             */
+            dry_run: boolean;
+        };
         /** StudyLimitIn */
         StudyLimitIn: {
             /**
@@ -25355,6 +25543,8 @@ export interface components {
             deleted_reason?: string | null;
             /** Availability Issue */
             availability_issue?: string | null;
+            /** Type Review */
+            type_review?: string | null;
             /** Instructors */
             instructors?: components["schemas"]["CatalogItemTrainer"][];
         };
@@ -26433,6 +26623,11 @@ export interface components {
             seats_available: number | null;
             /** Can Enroll */
             can_enroll: boolean;
+            /**
+             * Lms Reference Id
+             * @description LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it.
+             */
+            lms_reference_id?: string | null;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
         };
@@ -52975,6 +53170,8 @@ export interface operations {
                 language?: string | null;
                 /** @description `unavailable`: courses, diplomas and packages that can't really be sold (LMS course missing or inactive, no price, or a 0 price that isn't a USD free price); `availability_issue` says why. `available`: the rest. B2C products only. */
                 availability?: ("available" | "unavailable") | null;
+                /** @description `true`: courses and diplomas whose type looks wrong (`type_review` says why: `live_cohort` = an LMS live cohort imported as a recorded diploma, `slug_mismatch`, `course_candidate` = a diploma whose title doesn't start with «دبلوم»). Fix them with `POST /products/bulk-type` or the live diploma's attach-lms route. B2C products only. */
+                type_review?: boolean | null;
                 /** @description Sort key. */
                 sort?: "updated" | "created" | "price" | "title" | "paid_orders" | "rating";
                 /** @description Sort direction. */
@@ -53412,6 +53609,45 @@ export interface operations {
             };
         };
     };
+    change_product_type_api_v1_admin_catalog_products__product_ref__type_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product ref: `b2c:<product_id>` (a bare UUID also works), `legacy:course:<id>` or `legacy:package:<id>`. */
+                product_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTypeChangeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_products_status_bulk_api_v1_admin_catalog_products_bulk_status_post: {
         parameters: {
             query?: never;
@@ -53435,6 +53671,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkProductStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_products_type_bulk_api_v1_admin_catalog_products_bulk_type_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkProductTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkProductTypeResponse"];
                 };
             };
             /** @description Validation Error */
@@ -87910,6 +88182,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiUnusualStudent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachLmsCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachLmsCohortResponse"];
                 };
             };
             /** @description Validation Error */

@@ -12851,6 +12851,24 @@
             "description": "`unavailable`: courses, diplomas and packages that can't really be sold (LMS course missing or inactive, no price, or a 0 price that isn't a USD free price); `availability_issue` says why. `available`: the rest. B2C products only."
           },
           {
+            "name": "type_review",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`true`: courses and diplomas whose type looks wrong (`type_review` says why: `live_cohort` = an LMS live cohort imported as a recorded diploma, `slug_mismatch`, `course_candidate` = a diploma whose title doesn't start with «دبلوم»). Fix them with `POST /products/bulk-type` or the live diploma's attach-lms route. B2C products only.",
+              "title": "Type Review"
+            },
+            "description": "`true`: courses and diplomas whose type looks wrong (`type_review` says why: `live_cohort` = an LMS live cohort imported as a recorded diploma, `slug_mismatch`, `course_candidate` = a diploma whose title doesn't start with «دبلوم»). Fix them with `POST /products/bulk-type` or the live diploma's attach-lms route. B2C products only."
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -88199,6 +88217,230 @@
           }
         }
       }
+    },
+    "/api/v1/admin/catalog/products/{product_ref}/type": {
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Change a product's type",
+        "description": "Turns a course, diploma or live diploma into one of the other two. The slug follows the type (`diploma-389` -> `course-389`, `live-389`) and the old slug keeps resolving to the product, so old links redirect. Becoming a live diploma adds an empty live diploma record (add cohorts on its page); leaving it is refused while customers booked, saved or wait for its cohorts. Orders, entitlements and certificates are untouched. The type is not written back to the LMS. `dry_run=true` returns the new slug, URL and warnings without changing anything. Requires `admin:catalog:write`. Audited.",
+        "operationId": "change_product_type_api_v1_admin_catalog_products__product_ref__type_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Product ref: `b2c:<product_id>` (a bare UUID also works), `legacy:course:<id>` or `legacy:package:<id>`.",
+              "examples": [
+                "legacy:course:402"
+              ],
+              "title": "Product Ref"
+            },
+            "description": "Product ref: `b2c:<product_id>` (a bare UUID also works), `legacy:course:<id>` or `legacy:package:<id>`."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductTypeChangeResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/products/bulk-type": {
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Change the type of several products",
+        "description": "Same as `POST /products/{ref}/type` for up to 200 products, e.g. the diplomas the `type_review` filter lists that are really courses. Each product is changed on its own (one failure doesn't stop the rest); `dry_run=true` previews every row. Requires `admin:catalog:write`.",
+        "operationId": "change_products_type_bulk_api_v1_admin_catalog_products_bulk_type_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkProductTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkProductTypeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/attach-lms": {
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Fold an LMS live cohort into this live diploma",
+        "description": "The LMS keeps each live cohort as its own course, and the import made each one a separate diploma. This makes the LMS course a cohort of the live diploma (on the LMS dates, `ended` when they are past; a seat enrolls into that LMS course), or links an existing cohort with the same number. The separate product is archived and its old URL redirects here; its learners keep their access. Requires `admin:catalog:write`.",
+        "operationId": "attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachLmsCohortRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachLmsCohortResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -107149,6 +107391,17 @@
             ],
             "title": "Availability Issue"
           },
+          "type_review": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Review"
+          },
           "instructors": {
             "items": {
               "$ref": "#/components/schemas/CatalogItemTrainer"
@@ -110350,6 +110603,18 @@
           "can_enroll": {
             "type": "boolean",
             "title": "Can Enroll"
+          },
+          "lms_reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Reference Id",
+            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it."
           },
           "sessions": {
             "items": {
@@ -170410,6 +170675,368 @@
           "runs"
         ],
         "title": "AiUnusualStudent"
+      },
+      "ProductTypeRequest": {
+        "properties": {
+          "product_type": {
+            "type": "string",
+            "enum": [
+              "course",
+              "diploma",
+              "live_diploma"
+            ],
+            "title": "Product Type",
+            "description": "The type the product becomes."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Only return what would change (new slug, URL, warnings).",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_type"
+        ],
+        "title": "ProductTypeRequest"
+      },
+      "ProductTypeChangeResult": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "from_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Type"
+          },
+          "to_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Type"
+          },
+          "old_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Slug"
+          },
+          "new_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Slug"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Storefront path after the change."
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "ProductTypeChangeResult"
+      },
+      "BulkProductTypeRequest": {
+        "properties": {
+          "product_type": {
+            "type": "string",
+            "enum": [
+              "course",
+              "diploma",
+              "live_diploma"
+            ],
+            "title": "Product Type",
+            "description": "The type the product becomes."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Only return what would change (new slug, URL, warnings).",
+            "default": false
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Refs",
+            "description": "Products to change. Product ref: `b2c:<product_id>` (a bare UUID also works), `legacy:course:<id>` or `legacy:package:<id>`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_type",
+          "refs"
+        ],
+        "title": "BulkProductTypeRequest"
+      },
+      "BulkProductTypeResponse": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ProductTypeChangeResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "failed",
+          "results"
+        ],
+        "title": "BulkProductTypeResponse"
+      },
+      "AttachLmsCohortRequest": {
+        "properties": {
+          "lms_course_id": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Lms Course Id",
+            "description": "The LMS course row of the cohort (MAS_DEF_Course.Id)."
+          },
+          "source_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Product Id",
+            "description": "The separate product the import made of that cohort; found by the LMS id when omitted."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Only return what would happen.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_course_id"
+        ],
+        "title": "AttachLmsCohortRequest"
+      },
+      "AttachLmsCohortResponse": {
+        "properties": {
+          "live_slug": {
+            "type": "string",
+            "title": "Live Slug"
+          },
+          "lms_reference_id": {
+            "type": "string",
+            "title": "Lms Reference Id"
+          },
+          "lms_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Title"
+          },
+          "source_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Slug"
+          },
+          "source_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Product Id"
+          },
+          "cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number"
+          },
+          "cohort_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Status"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "archived_source": {
+            "type": "boolean",
+            "title": "Archived Source"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live_slug",
+          "lms_reference_id",
+          "action",
+          "archived_source",
+          "warnings",
+          "applied"
+        ],
+        "title": "AttachLmsCohortResponse"
       }
     },
     "securitySchemes": {
