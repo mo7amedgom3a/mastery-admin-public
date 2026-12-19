@@ -47198,7 +47198,7 @@ export interface components {
              * Audience
              * @enum {string}
              */
-            audience: "free" | "plan";
+            audience: "free" | "starter" | "plan";
             /** Plan Id */
             plan_id?: string | null;
             /** Monthly Points */
@@ -47210,7 +47210,7 @@ export interface components {
              * Audience
              * @enum {string}
              */
-            audience: "free" | "plan";
+            audience: "free" | "starter" | "plan";
             /** Plan Id */
             plan_id: string | null;
             /** Plan Title */

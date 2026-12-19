@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { labelOf } from "../lib";
 import { STUDY_ITEM_LABELS, usd } from "../study-usage";
 
-const ACTIONS = { ...STUDY_ITEM_LABELS, message: { ar: "رسالة", en: "Message" }, grading: { ar: "تصحيح إجابة مكتوبة", en: "Grading a written answer" } };
+const ACTIONS = { ...STUDY_ITEM_LABELS, message: { ar: "رسالة", en: "Message" }, grading: { ar: "تصحيح إجابة مكتوبة", en: "Grading a written answer" }, path: { ar: "رسالة لمخطِّط المسار", en: "Path planner message" } };
 
 type Rules = AiSimulation["now"];
 type Draft = { cents: string; free: string; plan: string; price: string };

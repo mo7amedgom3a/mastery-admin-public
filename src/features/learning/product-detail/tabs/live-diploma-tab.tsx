@@ -101,12 +101,20 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
   };
 
   const unlisted = !current.show_in_live && !current.show_in_diplomas;
+  const slugInvalid = !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(current.slug);
+  /** Storefront page design: the standard live page, or the cinematic masterclass layout. */
+  const layout = current.marketing?.layout === "masterclass" ? "masterclass" : "standard";
 
   const saveDiploma = useMutation({
     mutationFn: () => updateLiveDiploma(slug, current),
     onSuccess: (result) => {
       setFields(null);
       setVideoText(null);
+      if (result.slug !== slug) {
+        // Renamed: the product (and this tab's slug) is read again; the old URL redirects on the storefront.
+        void queryClient.invalidateQueries();
+        return;
+      }
       queryClient.setQueryData(liveDiplomaKeys.detail(slug), result);
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.all });
     },
@@ -123,11 +131,30 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
     <div className="ma-stack" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card
         title={t("الدبلوم المباشر", "Live diploma")}
-        actions={<Button kind="primary" label={t("حفظ", "Save")} disabled={saveDiploma.isPending || videoInvalid || unlisted} onClick={() => saveDiploma.mutate()} />}
+        actions={<Button kind="primary" label={t("حفظ", "Save")} disabled={saveDiploma.isPending || videoInvalid || unlisted || slugInvalid} onClick={() => saveDiploma.mutate()} />}
       >
         <ErrorAlert error={saveDiploma.error} title={t("تعذّر الحفظ", "Couldn't save")} />
         <div className="ma-grid-2">
           <Field id="ld-title" label={t("العنوان", "Title")} value={current.title} onChange={(value) => patch({ title: value })} />
+          <Field
+            id="ld-slug"
+            dir="ltr"
+            label={t("رابط الصفحة (slug)", "Page slug")}
+            value={current.slug}
+            onChange={(value) => patch({ slug: value.trim().toLowerCase() })}
+            error={slugInvalid ? t("أحرف إنجليزية صغيرة وأرقام وشرطات فقط.", "Lowercase letters, digits and hyphens only.") : undefined}
+            hint={current.slug !== slug ? t("الرابط القديم سيُحوَّل إلى الجديد.", "The old link will redirect to the new one.") : undefined}
+          />
+          <Field
+            id="ld-layout"
+            label={t("تصميم الصفحة", "Page layout")}
+            value={layout}
+            onChange={(value) => patch({ marketing: { ...current.marketing, layout: value } })}
+            options={[
+              ["standard", t("قياسي", "Standard")],
+              ["masterclass", t("ماستر كلاس (سينمائي)", "Masterclass (cinematic)")],
+            ]}
+          />
           <Field id="ld-price" label={t("السعر (USD)", "Price (USD)")} value={String(current.price_usd ?? 0)} onChange={(value) => patch({ price_usd: value })} />
           <Field
             id="ld-status"
