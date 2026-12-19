@@ -26,12 +26,18 @@ function PointsRow({ row, fallback, writable }: { row: AiAllowance; fallback: nu
   const value = parse(draft);
   const changed = draft.trim() !== saved;
   const name =
-    row.audience === "free" ? t("بلا اشتراك", "No subscription") : row.plan_id ? (row.plan_title ?? t("باقة بلا اسم", "Untitled plan")) : t("كل المشتركين والشركات", "All subscribers and companies");
+    row.audience === "free"
+      ? t("بلا اشتراك، ولديهم دورة", "No subscription, own a course")
+      : row.audience === "starter"
+        ? t("طلاب بلا دورة", "Students without a course")
+        : row.plan_id ? (row.plan_title ?? t("باقة بلا اسم", "Untitled plan")) : t("كل المشتركين والشركات", "All subscribers and companies");
   const period = row.plan_interval === "year" ? t("سنوية. ", "Yearly. ") : row.plan_interval === "month" ? t("شهرية. ", "Monthly. ") : "";
   const note =
     row.audience === "free"
       ? t("تتجدد أول كل شهر", "Renewed on the first of each month")
-      : row.plan_id
+      : row.audience === "starter"
+        ? t("لا اشتراك ولا دورة: تكفي لتجربة مخطِّط المسار. تتجدد أول كل شهر", "No plan and nothing bought: enough to try the path planner. Renewed on the first of each month")
+        : row.plan_id
         ? row.monthly_points === null
           ? `${period}${t("تستخدم رقم كل المشتركين", "Uses the number for all subscribers")}`
           : `${period}${t("رقم خاص بهذه الباقة", "This plan's own number")}`

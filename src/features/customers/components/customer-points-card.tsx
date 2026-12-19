@@ -18,6 +18,7 @@ const SHOWN = 10;
 const WORK: Record<string, { ar: string; en: string }> = {
   message: { ar: "رسالة", en: "Message" },
   grading: { ar: "تصحيح إجابة مكتوبة", en: "Grading a written answer" },
+  path: { ar: "رسالة لمخطِّط المسار", en: "Path planner message" },
   mind_map: { ar: "خريطة ذهنية", en: "Mind map" },
   flowchart: { ar: "مخطط خطوات", en: "Flowchart" },
   quiz: { ar: "اختبار قصير", en: "Quiz" },

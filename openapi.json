@@ -86962,6 +86962,101 @@
         }
       }
     },
+    "/api/v1/admin/study/files": {
+      "get": {
+        "tags": [
+          "Admin Study agent"
+        ],
+        "summary": "Admin Study Files",
+        "description": "Students' own files: uploads, what became of them, courses and topics, failures and cost. Counts only.",
+        "operationId": "admin_study_files",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First Riyadh day",
+              "title": "Start"
+            },
+            "description": "First Riyadh day"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last Riyadh day, included. Default: today",
+              "title": "End"
+            },
+            "description": "Last Riyadh day, included. Default: today"
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyFilesReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/study/gaps/courses": {
       "get": {
         "tags": [
@@ -169569,6 +169664,7 @@
             "type": "string",
             "enum": [
               "free",
+              "starter",
               "plan"
             ],
             "title": "Audience"
@@ -169612,6 +169708,7 @@
             "type": "string",
             "enum": [
               "free",
+              "starter",
               "plan"
             ],
             "title": "Audience"
@@ -171037,6 +171134,353 @@
           "applied"
         ],
         "title": "AttachLmsCohortResponse"
+      },
+      "StudyFileCourse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files",
+            "description": "Ready files judged to be about this course"
+          },
+          "students": {
+            "type": "integer",
+            "title": "Students"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "files",
+          "students"
+        ],
+        "title": "StudyFileCourse"
+      },
+      "StudyFileDay": {
+        "properties": {
+          "uploaded": {
+            "type": "integer",
+            "title": "Uploaded"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Read and used in answers"
+          },
+          "unrelated": {
+            "type": "integer",
+            "title": "Unrelated",
+            "description": "Not about the student's courses: kept, never used"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "Removed by the student since"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress",
+            "description": "Still being uploaded or read"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uploaded",
+          "ready",
+          "unrelated",
+          "failed",
+          "deleted",
+          "in_progress",
+          "day"
+        ],
+        "title": "StudyFileDay"
+      },
+      "StudyFileFailure": {
+        "properties": {
+          "error_code": {
+            "type": "string",
+            "title": "Error Code"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error_code",
+          "files"
+        ],
+        "title": "StudyFileFailure"
+      },
+      "StudyFileKind": {
+        "properties": {
+          "uploaded": {
+            "type": "integer",
+            "title": "Uploaded"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Read and used in answers"
+          },
+          "unrelated": {
+            "type": "integer",
+            "title": "Unrelated",
+            "description": "Not about the student's courses: kept, never used"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "Removed by the student since"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress",
+            "description": "Still being uploaded or read"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "pdf, docx, pptx, text, or unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uploaded",
+          "ready",
+          "unrelated",
+          "failed",
+          "deleted",
+          "in_progress",
+          "kind"
+        ],
+        "title": "StudyFileKind"
+      },
+      "StudyFileTopic": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic",
+            "description": "Catalog category slug; empty when no topic could be told"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "students": {
+            "type": "integer",
+            "title": "Students"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "name",
+          "files",
+          "students"
+        ],
+        "title": "StudyFileTopic"
+      },
+      "StudyFileTotals": {
+        "properties": {
+          "uploaded": {
+            "type": "integer",
+            "title": "Uploaded"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "description": "Read and used in answers"
+          },
+          "unrelated": {
+            "type": "integer",
+            "title": "Unrelated",
+            "description": "Not about the student's courses: kept, never used"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted",
+            "description": "Removed by the student since"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress",
+            "description": "Still being uploaded or read"
+          },
+          "students": {
+            "type": "integer",
+            "title": "Students",
+            "description": "Students who uploaded at least one file"
+          },
+          "pages_read": {
+            "type": "integer",
+            "title": "Pages Read",
+            "description": "Pages of the files that are ready"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs",
+            "description": "Times a file was read, retries included"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Model cost of reading the files (relevance and topic)"
+          },
+          "unpriced_calls": {
+            "type": "integer",
+            "title": "Unpriced Calls",
+            "description": "Model calls with no known price: missing from the cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uploaded",
+          "ready",
+          "unrelated",
+          "failed",
+          "deleted",
+          "in_progress",
+          "students",
+          "pages_read",
+          "runs",
+          "cost_usd",
+          "unpriced_calls"
+        ],
+        "title": "StudyFileTotals"
+      },
+      "StudyFilesKept": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "students": {
+            "type": "integer",
+            "title": "Students"
+          },
+          "bytes": {
+            "type": "number",
+            "title": "Bytes"
+          },
+          "stalled": {
+            "type": "integer",
+            "title": "Stalled",
+            "description": "Being read for over five minutes with no sign of life"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "students",
+          "bytes",
+          "stalled"
+        ],
+        "title": "StudyFilesKept",
+        "description": "Now, whatever the period."
+      },
+      "StudyFilesReportOut": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/StudyFileTotals"
+          },
+          "kept": {
+            "$ref": "#/components/schemas/StudyFilesKept"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileKind"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileFailure"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileCourse"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/StudyFileTopic"
+            },
+            "type": "array",
+            "title": "Topics",
+            "description": "Unrelated files by topic: what students study beyond our courses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "kept",
+          "days",
+          "kinds",
+          "failures",
+          "courses",
+          "topics"
+        ],
+        "title": "StudyFilesReportOut",
+        "description": "Counts only: no file name, text or student. Days are Riyadh days of the upload."
       }
     },
     "securitySchemes": {
