@@ -15,6 +15,7 @@ import {
   revokeCustomerGrant,
   uploadCustomerAvatar,
   type CustomerGrant,
+  type CustomerGrantCohort,
   type CustomerGrantOption,
 } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -39,7 +40,7 @@ import { toast } from "@/components/ui/toast";
 function useKindLabel() {
   const t = useT();
   return (kind: string) =>
-    ({ course: t("دورة", "Course"), diploma: t("دبلوم", "Diploma"), package: t("باقة", "Package"), bundle: t("حزمة", "Bundle") })[kind] ?? kind;
+    ({ course: t("دورة", "Course"), diploma: t("دبلوم", "Diploma"), live_diploma: t("دبلوم مباشر", "Live diploma"), package: t("باقة", "Package"), bundle: t("حزمة", "Bundle"), subscription: t("اشتراك", "Subscription") })[kind] ?? kind;
 }
 
 function useRefreshCustomer(customerRef: string) {
@@ -171,6 +172,19 @@ export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
 }
 
 const GRANT_PAGE = 50;
+const GRANT_TYPES = ["course", "diploma", "live_diploma", "package", "bundle", "subscription"] as const;
+// "plan" = one billing period of the plan; otherwise days. A given subscription never renews.
+const SUBSCRIPTION_DURATIONS = ["plan", "30", "90", "180", "365"] as const;
+type SubscriptionDuration = (typeof SUBSCRIPTION_DURATIONS)[number];
+type GrantType = (typeof GRANT_TYPES)[number];
+
+function cohortLabel(cohort: CustomerGrantCohort, t: ReturnType<typeof useT>) {
+  const name = cohort.title || t(`الدفعة ${cohort.cohort_number}`, `Cohort ${cohort.cohort_number}`);
+  const when = cohort.starts_at ? ` · ${formatDateTime(cohort.starts_at)}` : "";
+  const seats = cohort.seat_capacity != null ? ` · ${cohort.seats_taken}/${cohort.seat_capacity}` : "";
+  const state = cohort.status === "open" ? "" : ` · ${({ closed: t("مغلقة", "closed"), ended: t("انتهت", "ended") } as Record<string, string>)[cohort.status] ?? cohort.status}`;
+  return `${name}${when}${seats}${state}`;
+}
 
 function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; onClose: () => void; onGranted: (rows: CustomerGrant[]) => void }) {
   const t = useT();
@@ -178,15 +192,18 @@ function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; 
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [type, setType] = useState("");
+  const [type, setType] = useState<GrantType | "all">("all");
   const [picked, setPicked] = useState<Map<string, CustomerGrantOption>>(() => new Map());
+  // Live diploma product id → the cohort picked for it (default: the one the backend marks current).
+  const [cohorts, setCohorts] = useState<Record<string, string>>({});
+  const [duration, setDuration] = useState<SubscriptionDuration>("plan");
   const [reason, setReason] = useState("");
   const [skipped, setSkipped] = useState<{ title: string; reason: string }[]>([]);
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(query.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  const params = { query: search || undefined, product_type: (type || undefined) as "course" | "diploma" | "package" | "bundle" | undefined, limit: GRANT_PAGE };
+  const params = { query: search || undefined, product_type: type === "all" ? undefined : type, limit: GRANT_PAGE };
   const options = useInfiniteQuery({
     queryKey: customerAdminKeys.grantOptions(customerRef, params),
     queryFn: ({ pageParam }) => listCustomerGrantOptions(customerRef, { ...params, offset: pageParam }),
@@ -194,15 +211,21 @@ function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; 
     getNextPageParam: (last, pages) => (last.length < GRANT_PAGE ? undefined : pages.length * GRANT_PAGE),
   });
   const rows = options.data?.pages.flat() ?? [];
-  const toggle = (option: CustomerGrantOption) =>
+  const toggle = (option: CustomerGrantOption) => {
+    const adding = !picked.has(option.product_id);
+    const preset = option.cohorts?.find((cohort) => cohort.current) ?? option.cohorts?.[0];
+    if (adding && preset && !cohorts[option.product_id]) setCohorts((map) => ({ ...map, [option.product_id]: preset.cohort_id }));
     setPicked((current) => {
       const next = new Map(current);
       if (next.has(option.product_id)) next.delete(option.product_id);
       else next.set(option.product_id, option);
       return next;
     });
+  };
+  const pickedCohorts = Object.fromEntries(Object.entries(cohorts).filter(([productId]) => picked.has(productId)));
   const grant = useMutation({
-    mutationFn: () => grantCustomerAccessBatch(customerRef, [...picked.keys()], reason.trim()),
+    mutationFn: () => grantCustomerAccessBatch(customerRef, [...picked.keys()], reason.trim(), pickedCohorts,
+      duration === "plan" ? undefined : Number(duration)),
     onSuccess: (result) => {
       onGranted(result.grants);
       // "لديه وصول" flags changed for what was just granted.
@@ -233,8 +256,8 @@ function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; 
       <div className="grid gap-3">
         <div className="ma-cell-flex" style={{ gap: "var(--space-3)", flexWrap: "wrap" }}>
           <SearchBox placeholder={t("ابحث بالعنوان أو الرابط…", "Search title or slug…")} value={query} onChange={setQuery} onSubmit={(value) => setSearch(value.trim())} />
-          <SelectField label={t("النوع", "Type")} value={type} onChange={setType}
-            options={[{ value: "", label: t("كل الأنواع", "All types") }, ...["course", "diploma", "package", "bundle"].map((kind) => ({ value: kind, label: kindLabel(kind) }))]} />
+          <SelectField<GrantType | "all"> label={t("النوع", "Type")} value={type} onChange={setType}
+            options={[{ value: "all", label: t("كل الأنواع", "All types") }, ...GRANT_TYPES.map((kind) => ({ value: kind, label: kindLabel(kind) }))]} />
         </div>
         <ErrorAlert error={options.error ?? grant.error} />
         {skipped.length ? (
@@ -256,7 +279,29 @@ function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; 
             ))}
           </div>
         ) : null}
-        {options.isSuccess && rows.length === 0 ? <Empty text={t("لا منتجات منشورة مطابقة.", "No matching published products.")} /> : null}
+        {[...picked.values()].filter((option) => option.cohorts?.length).map((option) => (
+          <SelectField key={option.product_id} showLabel fullWidth
+            label={t(`دفعة «${option.title || option.slug}»`, `Cohort for “${option.title || option.slug}”`)}
+            value={cohorts[option.product_id] ?? option.cohorts![0].cohort_id}
+            onChange={(cohortId) => setCohorts((map) => ({ ...map, [option.product_id]: cohortId }))}
+            options={option.cohorts!.map((cohort) => ({ value: cohort.cohort_id, label: cohortLabel(cohort, t) }))} />
+        ))}
+        {[...picked.values()].some((option) => option.product_type === "subscription") ? (
+          <div className="grid gap-1">
+            <SelectField<SubscriptionDuration> showLabel fullWidth label={t("مدة الاشتراك", "Subscription length")} value={duration} onChange={setDuration}
+              options={SUBSCRIPTION_DURATIONS.map((value) => ({
+                value,
+                label: value === "plan"
+                  ? t("مدة دورة الباقة", "One billing period of the plan")
+                  : ({ "30": t("30 يوماً", "30 days"), "90": t("3 أشهر (90 يوماً)", "3 months (90 days)"), "180": t("6 أشهر (180 يوماً)", "6 months (180 days)"), "365": t("سنة (365 يوماً)", "1 year (365 days)") } as Record<string, string>)[value],
+              }))} />
+            <p className="ma-cell-sub">{t("اشتراك مجاني لا يتجدد ولا يُحصَّل: ينتهي تلقائياً في تاريخه. لا يُمنح إن كان لدى العميل اشتراك ساري؛ مدِّد اشتراكه بدلاً من ذلك.", "Free, never renews and is never charged: it ends on its date. Refused if the customer already has a live subscription; extend that one instead.")}</p>
+          </div>
+        ) : null}
+        {[...picked.values()].some((option) => option.product_type === "live_diploma" && !option.cohorts?.length) ? (
+          <p className="ma-cell-sub">{t("دبلوم مباشر بلا دفعات: أضف دفعة له أولاً وإلا لن يُمنح.", "A live diploma with no cohorts: add one first or it will not be granted.")}</p>
+        ) : null}
+        {options.isSuccess && rows.length === 0 ? <Empty text={t("لا منتجات مطابقة.", "No matching products.")} /> : null}
         <ul className="grid gap-1" style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto" }}>
           {rows.map((option) => {
             const checked = picked.has(option.product_id);
@@ -265,7 +310,11 @@ function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; 
                 <label className="ma-cell-flex" style={{ gap: "8px", padding: "6px 8px", borderRadius: "var(--radius-soft)", background: checked ? "var(--surface-alt)" : undefined, opacity: option.owned ? 0.55 : 1, cursor: option.owned ? "default" : "pointer" }}>
                   <input type="checkbox" disabled={option.owned} checked={checked} onChange={() => toggle(option)} />
                   <span className="ma-cell-main">{option.title || option.slug}</span>
-                  <span className="ma-cell-sub">{kindLabel(option.product_type)}{option.owned ? t(" · لديه وصول", " · already has access") : ""}</span>
+                  <span className="ma-cell-sub">
+                    {kindLabel(option.product_type)}
+                    {option.status !== "published" ? ` · ${({ unpublished: t("غير منشور", "unpublished"), archived: t("مؤرشف", "archived") } as Record<string, string>)[option.status] ?? option.status}` : ""}
+                    {option.owned ? t(" · لديه وصول", " · already has access") : ""}
+                  </span>
                 </label>
               </li>
             );

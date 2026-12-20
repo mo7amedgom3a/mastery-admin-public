@@ -24014,6 +24014,18 @@ export interface components {
              * @description Why the access is given (kept on each order).
              */
             reason: string;
+            /**
+             * Cohorts
+             * @description Live diploma product id → cohort id. A live diploma left out gets its current open cohort, else its latest.
+             */
+            cohorts?: {
+                [key: string]: string;
+            };
+            /**
+             * Subscription Days
+             * @description For a subscription plan in the batch: how many days it runs. Default: one billing period. It never renews.
+             */
+            subscription_days?: number | null;
         };
         /** BatchGrantResult */
         BatchGrantResult: {
@@ -31923,6 +31935,35 @@ export interface components {
              */
             dry_run: boolean;
         };
+        /** GrantCohort */
+        GrantCohort: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /** Title */
+            title?: string | null;
+            /** Status */
+            status: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Seat Capacity */
+            seat_capacity?: number | null;
+            /**
+             * Seats Taken
+             * @default 0
+             */
+            seats_taken: number;
+            /**
+             * Current
+             * @description The cohort a grant uses when none is picked.
+             * @default false
+             */
+            current: boolean;
+        };
         /** GrantOption */
         GrantOption: {
             /**
@@ -31934,6 +31975,11 @@ export interface components {
             slug: string;
             /** Product Type */
             product_type: string;
+            /**
+             * Status
+             * @default published
+             */
+            status: string;
             /** Title */
             title?: string | null;
             /**
@@ -31942,6 +31988,16 @@ export interface components {
              * @default false
              */
             owned: boolean;
+            /**
+             * Cohorts
+             * @description Live diplomas: their cohorts, newest first.
+             */
+            cohorts?: components["schemas"]["GrantCohort"][];
+            /**
+             * Billing Interval
+             * @description Subscription plans: the plan's period (the default length of a grant).
+             */
+            billing_interval?: string | null;
         };
         /** GrantRequest */
         GrantRequest: {
@@ -31955,6 +32011,16 @@ export interface components {
              * @description Why the access is given (kept on the order).
              */
             reason: string;
+            /**
+             * Cohort Id
+             * @description Live diplomas only: the cohort to seat the customer in (any of its cohorts). Default: the current open one, else the latest.
+             */
+            cohort_id?: string | null;
+            /**
+             * Subscription Days
+             * @description Subscription plans only: how many days it runs. Default: one billing period. It never renews.
+             */
+            subscription_days?: number | null;
         };
         /** GraphBadgeOut */
         GraphBadgeOut: {
