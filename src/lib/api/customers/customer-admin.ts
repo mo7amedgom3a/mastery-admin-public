@@ -15,6 +15,7 @@ type HistoryOp = "customer_history_api_v1_admin_customers__customer_ref__history
 
 export type CustomerGrant = SuccessResponse<GrantsOp>[number];
 export type CustomerGrantOption = SuccessResponse<GrantOptionsOp>[number];
+export type CustomerGrantCohort = NonNullable<CustomerGrantOption["cohorts"]>[number];
 export type CustomerGrantOptionsParams = Omit<QueryParams<GrantOptionsOp>, "customer_ref">;
 export type CustomerBatchGrantResult = SuccessResponse<BatchGrantOp>;
 export type CustomerAvatar = SuccessResponse<AvatarOp>;
@@ -46,9 +47,11 @@ export function grantCustomerAccess(ref: string, product_id: string, reason: str
   return apiPost(`${base}/grants`, { path: { customer_ref: ref }, body: { product_id, reason } });
 }
 
-/** Gives access to several products at once (one admin-grant order each); owned or non-grantable ones come back in `skipped`. */
-export function grantCustomerAccessBatch(ref: string, product_ids: string[], reason: string): Promise<CustomerBatchGrantResult> {
-  return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason } });
+/** Gives access to several products at once (one admin-grant order each); owned or non-grantable ones come back in `skipped`.
+ * `cohorts` maps a live diploma's product id to the cohort to seat the customer in (left out: its current open cohort).
+ * `subscription_days`: how long a subscription plan in the batch runs (left out: one billing period); it never renews. */
+export function grantCustomerAccessBatch(ref: string, product_ids: string[], reason: string, cohorts: Record<string, string> = {}, subscription_days?: number): Promise<CustomerBatchGrantResult> {
+  return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason, cohorts, subscription_days } });
 }
 
 export function revokeCustomerGrant(ref: string, order_id: string): Promise<CustomerGrant[]> {
