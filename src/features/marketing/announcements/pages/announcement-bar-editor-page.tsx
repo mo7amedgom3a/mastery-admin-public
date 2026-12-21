@@ -115,9 +115,18 @@ function Editor({ bar }: { bar: AnnouncementBarAdmin }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
 
+  // The bar can change under this page (an agent proposal approved, another admin). Untouched
+  // settings follow the server; otherwise saving the form would write the old dates back.
+  const serverSettings = JSON.stringify(settingsOf(bar));
+  const [base, setBase] = useState(serverSettings);
+  if (base !== serverSettings) {
+    setBase(serverSettings);
+    if (JSON.stringify(settings) === base) setSettings(settingsOf(bar));
+  }
+
   const set = <K extends keyof Settings>(key: K) => (value: Settings[K]) => setSettings((s) => ({ ...s, [key]: value }));
   const refresh = () => queryClient.invalidateQueries({ queryKey: announcementsKeys.all });
-  const dirty = JSON.stringify(settings) !== JSON.stringify(settingsOf(bar));
+  const dirty = JSON.stringify(settings) !== serverSettings;
 
   const save = useMutation({
     mutationFn: () =>

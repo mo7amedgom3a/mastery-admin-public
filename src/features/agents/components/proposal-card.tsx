@@ -73,6 +73,7 @@ const TOOL_TITLE: Record<string, Bi> = {
   "vouchers.revoke": { ar: "إلغاء رصيد القسيمة", en: "Revoke the voucher" },
   "vouchers.set_expiry": { ar: "تغيير انتهاء القسيمة", en: "Change the voucher expiry" },
   "announcements.set_status": { ar: "نشر شريط الإعلانات أو إيقافه", en: "Publish or pause the announcement bar" },
+  "announcements.set_window": { ar: "تغيير مواعيد شريط الإعلانات", en: "Change the announcement bar's dates" },
   "subscriptions.plan_set_status": { ar: "تغيير حالة خطة الاشتراك", en: "Change the plan status" },
   "subscriptions.plan_set_discount": { ar: "سعر العرض لخطة الاشتراك", en: "Set the plan's sale price" },
   "subscriptions.cancel": { ar: "إلغاء الاشتراك بنهاية الفترة", en: "Cancel at period end" },
@@ -231,6 +232,10 @@ const TOOL_EFFECT: Record<string, Bi> = {
     ar: "تُرسل الدعوة بالبريد لكل عميل يحمل الوسم؛ لا يمكن تشغيل نفس الحملة مرة أخرى.",
     en: "Every lead with the tag is emailed; the same campaign id can never run again.",
   },
+  "announcements.set_window": {
+    ar: "تتغيّر بداية الشريط أو نهايته في مكانه، ويتبع العدّاد التنازلي الموعد الجديد.",
+    en: "The bar's start or end moves in place, and its countdown follows the new end.",
+  },
   "announcements.set_status": {
     ar: "يظهر الشريط للزوار (أو يختفي) فورًا على الصفحات المحددة.",
     en: "Visitors see (or stop seeing) the bar at once on the chosen pages.",
@@ -248,7 +253,7 @@ const REASON_LABEL: Record<string, Bi> = {
 const AUDIT_REASON: Bi = { ar: "السبب (في سجل التدقيق)", en: "Reason (kept in the audit log)" };
 for (const tool of ["pricing.set_price", "pricing.bulk_apply", "pricing.revert_batch", "promotions.coupon_update",
   "promotions.coupon_set_active", "promotions.coupon_archive", "vouchers.revoke", "vouchers.set_expiry",
-  "announcements.set_status", "subscriptions.plan_set_status", "subscriptions.plan_set_discount",
+  "announcements.set_status", "announcements.set_window", "subscriptions.plan_set_status", "subscriptions.plan_set_discount",
   "subscriptions.cancel", "subscriptions.resume", "subscriptions.extend", "subscriptions.revoke",
   "consultations.slots_add", "consultations.slot_move", "consultations.slot_delete", "consultations.reschedule",
   "consultations.service_set_live", "consultations.service_set_price", "consultations.service_delete",
@@ -310,6 +315,9 @@ const FACT_LABEL: Record<string, Bi> = {
   balance: { ar: "الرصيد المتبقي", en: "Balance" },
   loses: { ar: "الرصيد الذي سيُلغى", en: "Credit cancelled" },
   expires_at: { ar: "ينتهي في", en: "Expires" },
+  starts_at: { ar: "يبدأ في", en: "Starts" },
+  ends_at: { ar: "ينتهي في", en: "Ends" },
+  countdowns_moved: { ar: "عدّادات تتبع الموعد الجديد", en: "Countdowns moved" },
   audience: { ar: "الجمهور", en: "Audience" },
   plan: { ar: "الخطة", en: "Plan" },
   interval: { ar: "دورة الفوترة", en: "Billing" },
@@ -519,7 +527,9 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
 
   const settle = (next: AgentAction) => {
     updateAction(next);
-    void queryClient.invalidateQueries({ queryKey: agentKeys.all });
+    // An executed proposal changed a record the page behind the chat may show (a bar's status, a
+    // coupon's dates): refresh every query on screen, not only the agent's own.
+    void queryClient.invalidateQueries(next.status === "executed" ? undefined : { queryKey: agentKeys.all });
   };
   const errorText = (error: unknown) =>
     error instanceof ApiError && typeof error.details.detail === "string" ? error.details.detail : t("تعذر تنفيذ الطلب", "The request failed");
