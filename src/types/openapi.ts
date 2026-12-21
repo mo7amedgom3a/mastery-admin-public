@@ -4,6 +4,67 @@
  */
 
 export interface paths {
+    "/api/v1/admin/lms-accounts/unconfirmed-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * LMS accounts whose e-mail is not confirmed
+         * @description The LMS refuses to sign these accounts in (the customer sees the generic sign-in error). Newest first; `query` matches e-mail, name, phone or LMS user id.
+         */
+        get: operations["list_unconfirmed_api_v1_admin_lms_accounts_unconfirmed_emails_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lms-accounts/{lms_user_id}/email-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An LMS account's e-mail confirmation */
+        get: operations["get_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_get"];
+        /**
+         * Confirm (or un-confirm) an LMS account's e-mail
+         * @description Writes `AspNetUsers.EmailConfirmed` on the live LMS. Confirming lets the account sign in (unless the LMS account is stopped). Audited.
+         */
+        put: operations["set_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lms-accounts/email-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm the e-mail of several LMS accounts
+         * @description Up to 200 accounts per call. Already confirmed or unknown ids are skipped. Audited per account.
+         */
+        put: operations["confirm_many_api_v1_admin_lms_accounts_email_confirmation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -19018,6 +19079,64 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** EmailConfirmationBatch */
+        EmailConfirmationBatch: {
+            /** Lms User Ids */
+            lms_user_ids: number[];
+        };
+        /** EmailConfirmationBatchResult */
+        EmailConfirmationBatchResult: {
+            /**
+             * Changed
+             * @description Accounts whose flag changed; the others were already confirmed or are unknown.
+             */
+            changed: number[];
+        };
+        /** EmailConfirmationUpdate */
+        EmailConfirmationUpdate: {
+            /** Confirmed */
+            confirmed: boolean;
+        };
+        /** LmsEmailAccountOut */
+        LmsEmailAccountOut: {
+            /** Lms User Id */
+            lms_user_id: number;
+            /**
+             * Customer Ref
+             * @description `b2c:<uuid>` when a B2C customer is linked, else `legacy:user:<id>`.
+             */
+            customer_ref: string;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email Confirmed */
+            email_confirmed: boolean;
+            /**
+             * Lms Stopped
+             * @description The LMS account is stopped (`status = 6`): confirming does not let it sign in.
+             */
+            lms_stopped: boolean;
+            /** Trainee Active */
+            trainee_active?: boolean | null;
+            /** Added At */
+            added_at?: string | null;
+        };
+        /** LmsEmailAccountPageOut */
+        LmsEmailAccountPageOut: {
+            /** Items */
+            items: components["schemas"]["LmsEmailAccountOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** AttachLmsCohortRequest */
         AttachLmsCohortRequest: {
             /**
@@ -47778,6 +47897,152 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_unconfirmed_api_v1_admin_lms_accounts_unconfirmed_emails_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+                limit?: number;
+                offset?: number;
+                /** @description `learners`: accounts with an LMS trainee record; `all`: every account. */
+                scope?: "learners" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsEmailAccountPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lms_user_id: number;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsEmailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lms_user_id: number;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfirmationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsEmailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_many_api_v1_admin_lms_accounts_email_confirmation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfirmationBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailConfirmationBatchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_study_limits: {
         parameters: {
             query?: never;

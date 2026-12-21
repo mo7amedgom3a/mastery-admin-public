@@ -252,3 +252,12 @@ export function entitlementStatusBadge(status: string | null | undefined): Badge
       return status ? { label: { ar: status, en: status } } : null;
   }
 }
+
+/** LMS e-mail confirmation (`AspNetUsers.EmailConfirmed`): unconfirmed accounts cannot sign in. */
+export function lmsEmailBadge(confirmed: boolean): BadgeDef {
+  return confirmed
+    ? { label: { ar: "مؤكَّد", en: "Confirmed" }, tone: "success" }
+    : { label: { ar: "غير مؤكَّد — لا يستطيع الدخول", en: "Unconfirmed — cannot sign in" }, tone: "danger" };
+}
+
+export const LMS_STOPPED_BADGE: BadgeDef = { label: { ar: "موقوف في المنصة", en: "Stopped in the LMS" }, tone: "warning" };

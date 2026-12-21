@@ -31,6 +31,7 @@ import VoucherDetailPage from "@/features/marketing/pages/voucher-detail-page";
 import CustomersPage from "@/features/customers/pages/customers-page";
 import CustomerDetailPage from "@/features/customers/pages/customer-detail-page";
 import AccountsPage from "@/features/customers/pages/accounts-page";
+import LmsEmailPage from "@/features/customers/pages/lms-email-page";
 import EntitlementsPage from "@/features/entitlements/pages/entitlements-page";
 import PricingPage from "@/features/pricing/pages/pricing-page";
 import TicketsPage from "@/features/customers/pages/tickets-page";
@@ -302,6 +303,7 @@ export const ROUTER = createBrowserRouter([
       { path: "customers", element: <CustomersPage /> },
       { path: "customers/:id", element: <CustomerDetailPage /> },
       { path: "customers/accounts", element: <AccountsPage /> },
+      { path: "customers/lms-email", element: <LmsEmailPage /> },
       { path: "customers/entitlements", element: <EntitlementsPage /> },
       { path: "customers/segments", element: <SegmentsPage /> },
       { path: "customers/tickets", element: <TicketsPage /> },
