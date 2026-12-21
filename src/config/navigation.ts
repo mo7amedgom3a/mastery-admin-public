@@ -275,6 +275,7 @@ export const navigation: NavModule[] = [
         items: [
           { title: { ar: "العملاء", en: "Customers" }, href: "/customers", permission: "customers.read" },
           { title: { ar: "الاستعلام عن مشترك", en: "Account lookup" }, href: "/customers/accounts", permission: "customers.read" },
+          { title: { ar: "تأكيد البريد في المنصة", en: "LMS e-mail confirmation" }, href: "/customers/lms-email", permission: "customers.read" },
           { title: { ar: "وصول العملاء", en: "Customer access" }, href: "/customers/entitlements", permission: "subscribers.read" },
           { title: { ar: "الشرائح", en: "Segments" }, href: "/customers/segments", permission: "customers.read" },
         ],

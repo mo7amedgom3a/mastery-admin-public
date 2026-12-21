@@ -31,6 +31,7 @@ export * from "@/lib/api/customers/access-import";
 export * from "@/lib/api/entitlements/admin";
 export * from "@/lib/api/customers/tickets";
 export * from "@/lib/api/customers/diagnosis";
+export * from "@/lib/api/customers/lms-email";
 
 // Learning
 export * from "@/lib/api/learning/catalog";

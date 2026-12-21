@@ -88536,6 +88536,327 @@
           }
         }
       }
+    },
+    "/api/v1/admin/lms-accounts/unconfirmed-emails": {
+      "get": {
+        "tags": [
+          "Admin LMS e-mail confirmation"
+        ],
+        "summary": "LMS accounts whose e-mail is not confirmed",
+        "description": "The LMS refuses to sign these accounts in (the customer sees the generic sign-in error). Newest first; `query` matches e-mail, name, phone or LMS user id.",
+        "operationId": "list_unconfirmed_api_v1_admin_lms_accounts_unconfirmed_emails_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "learners",
+                "all"
+              ],
+              "type": "string",
+              "description": "`learners`: accounts with an LMS trainee record; `all`: every account.",
+              "default": "learners",
+              "title": "Scope"
+            },
+            "description": "`learners`: accounts with an LMS trainee record; `all`: every account."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsEmailAccountPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/lms-accounts/{lms_user_id}/email-confirmation": {
+      "get": {
+        "tags": [
+          "Admin LMS e-mail confirmation"
+        ],
+        "summary": "An LMS account's e-mail confirmation",
+        "operationId": "get_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lms_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Lms User Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsEmailAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin LMS e-mail confirmation"
+        ],
+        "summary": "Confirm (or un-confirm) an LMS account's e-mail",
+        "description": "Writes `AspNetUsers.EmailConfirmed` on the live LMS. Confirming lets the account sign in (unless the LMS account is stopped). Audited.",
+        "operationId": "set_email_confirmation_api_v1_admin_lms_accounts__lms_user_id__email_confirmation_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lms_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Lms User Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailConfirmationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsEmailAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/lms-accounts/email-confirmation": {
+      "put": {
+        "tags": [
+          "Admin LMS e-mail confirmation"
+        ],
+        "summary": "Confirm the e-mail of several LMS accounts",
+        "description": "Up to 200 accounts per call. Already confirmed or unknown ids are skipped. Audited per account.",
+        "operationId": "confirm_many_api_v1_admin_lms_accounts_email_confirmation_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailConfirmationBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailConfirmationBatchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -171481,6 +171802,183 @@
         ],
         "title": "StudyFilesReportOut",
         "description": "Counts only: no file name, text or student. Days are Riyadh days of the upload."
+      },
+      "LmsEmailAccountPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LmsEmailAccountOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "LmsEmailAccountPageOut"
+      },
+      "EmailConfirmationBatchResult": {
+        "properties": {
+          "changed": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Changed",
+            "description": "Accounts whose flag changed; the others were already confirmed or are unknown."
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "EmailConfirmationBatchResult"
+      },
+      "EmailConfirmationUpdate": {
+        "properties": {
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirmed"
+        ],
+        "title": "EmailConfirmationUpdate"
+      },
+      "LmsEmailAccountOut": {
+        "properties": {
+          "lms_user_id": {
+            "type": "integer",
+            "title": "Lms User Id"
+          },
+          "customer_ref": {
+            "type": "string",
+            "title": "Customer Ref",
+            "description": "`b2c:<uuid>` when a B2C customer is linked, else `legacy:user:<id>`."
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email_confirmed": {
+            "type": "boolean",
+            "title": "Email Confirmed"
+          },
+          "lms_stopped": {
+            "type": "boolean",
+            "title": "Lms Stopped",
+            "description": "The LMS account is stopped (`status = 6`): confirming does not let it sign in."
+          },
+          "trainee_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trainee Active"
+          },
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_user_id",
+          "customer_ref",
+          "email_confirmed",
+          "lms_stopped"
+        ],
+        "title": "LmsEmailAccountOut"
+      },
+      "EmailConfirmationBatch": {
+        "properties": {
+          "lms_user_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Lms User Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_user_ids"
+        ],
+        "title": "EmailConfirmationBatch"
       }
     },
     "securitySchemes": {

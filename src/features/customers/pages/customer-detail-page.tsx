@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -36,6 +36,7 @@ import { CustomerPointsCard } from "@/features/customers/components/customer-poi
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
 import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
+import { LmsEmailConfirmationValue } from "@/features/customers/components/lms-email-confirmation";
 import { CustomerActivityCard } from "@/features/observability/components/customer-activity-card";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
@@ -86,6 +87,8 @@ export default function CustomerDetailPage() {
   const canSeeSecurity = useCan("security.read");
   const canSeeActivity = useCan("obsCustomer.read");
   const name = profile?.full_name || profile?.email || id;
+  // The LMS account (= legacy user id): B2C customers carry it as lms_numeric_user_id, legacy accounts as legacy_user_id.
+  const lmsUserId = Number(profile?.lms_numeric_user_id ?? profile?.legacy_user_id) || null;
 
   return (
     <>
@@ -169,6 +172,9 @@ export default function CustomerDetailPage() {
                     ],
                     [t("معرّف LMS", "LMS id"), profile.lms_user_id || "—"],
                     [t("معرّف LMS الرقمي", "LMS numeric id"), profile.lms_numeric_user_id ?? "—"],
+                    ...(lmsUserId
+                      ? [[t("البريد في المنصة", "E-mail in LMS"), <LmsEmailConfirmationValue key="lms-email" lmsUserId={lmsUserId} />] as [string, ReactNode]]
+                      : []),
                     [t("أُنشئ", "Created"), formatDateTime(profile.created_at)],
                     [t("آخر تحديث", "Updated"), formatDateTime(profile.updated_at)],
                   ]}
