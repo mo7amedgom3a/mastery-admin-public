@@ -470,10 +470,13 @@ export default function PartnerDetailPage() {
                 <Button
                   kind="primary"
                   icon="check"
-                  label={t("تفعيل", "Activate")}
+                  label={p.status === "pending" ? t("اعتماد", "Approve") : t("تفعيل", "Activate")}
                   disabled={status.isPending}
                   onClick={() => status.mutate("active")}
                 />
+              ) : null}
+              {p.status === "pending" ? (
+                <Button kind="ghost" label={t("رفض", "Reject")} disabled={status.isPending} onClick={() => status.mutate("rejected")} />
               ) : null}
               {p.status === "active" ? <Button label={t("إيقاف", "Suspend")} disabled={status.isPending} onClick={() => status.mutate("suspended")} /> : null}
               <Button kind="ghost" icon="folder" label={t("أرشفة", "Archive")} onClick={() => setConfirmArchive(true)} />
