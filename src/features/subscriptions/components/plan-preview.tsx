@@ -14,12 +14,14 @@ import { usePreviewChannel, type PreviewDevice } from "@/features/learning/studi
 
 export type PlanPreviewView = "card" | "page";
 
-export function PlanPreviewPanel({ plan }: { plan: SubscriptionPlanPreview | undefined }) {
+/** `previewKey`: the plan's id (or "new" before it is saved), the key its preview token is issued for (SEC-15). */
+export function PlanPreviewPanel({ plan, previewKey }: { plan: SubscriptionPlanPreview | undefined; previewKey: string }) {
   const t = useT();
   const [view, setView] = useState<PlanPreviewView>("card");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const message = useMemo(() => (plan ? { type: "render", kind: "subscription", view, plan } : null), [plan, view]);
-  const { frameRef, url, ready, blocked } = usePreviewChannel("/preview/subscription", message);
+  const target = useMemo(() => ({ kind: "subscription" as const, key: previewKey }), [previewKey]);
+  const { frameRef, url, ready, blocked, reload, tokenError } = usePreviewChannel("/preview/subscription", message, target);
 
   return (
     <Card
@@ -40,6 +42,7 @@ export function PlanPreviewPanel({ plan }: { plan: SubscriptionPlanPreview | und
       }
     >
       <StorefrontViewport frameRef={frameRef} url={url} ready={ready} blocked={blocked} device={device}
+        tokenError={tokenError} onRetry={reload}
         title={t("معاينة الباقة على الموقع", "Plan preview on the site")} />
       <p className="ma-help" style={{ marginBlockStart: "var(--space-2)" }}>
         {t(

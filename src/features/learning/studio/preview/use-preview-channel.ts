@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import {
+  PREVIEW_TOKEN_REFRESH_MS,
+  previewTokenQueries,
+  withPreviewToken,
+  type PreviewTarget,
+} from "@/lib/api/system/preview-tokens";
 
 /*
  * A storefront page (mastery-front `/preview/*`) in an iframe, driven by postMessage. The frame says `ready`, then
  * the admin posts its draft on every change (throttled). Messages are only sent to, and accepted from, the
- * storefront origin.
+ * storefront origin. The storefront 404s a preview without the admin's short-lived `?token=` (SEC-15), so the
+ * frame loads only once a token for `target` is in hand; it is refreshed before it expires (the frame reloads and
+ * gets the draft again on its next `ready`).
  */
 
 export const STOREFRONT_ORIGIN: string =
@@ -18,6 +28,8 @@ export type PreviewChannel = {
   frameRef: RefObject<HTMLIFrameElement | null>;
   url: string;
   ready: boolean;
+  /** The preview token request failed (no read scope, or previews are not configured on the backend). */
+  tokenError: unknown;
   /** The storefront never said `ready`: it is down or does not allow framing. */
   blocked: boolean;
   /** Posts a one-off message (e.g. scroll) once the frame is ready. */
@@ -28,11 +40,29 @@ export type PreviewChannel = {
   notifyLoaded: () => void;
 };
 
-/** Connects to `/preview/{path}` and re-posts `message` (memoize it) whenever it changes. */
-export function usePreviewChannel(path: string, message: Record<string, unknown> | null): PreviewChannel {
+/** The storefront `/preview/...` URL for `path`, with `token` (and an optional cache-busting nonce). */
+export function storefrontPreviewUrl(path: string, token: string, nonce = 0): string {
+  const url = withPreviewToken(`${STOREFRONT_ORIGIN.replace(/\/$/, "")}${path}`, token);
+  if (nonce <= 0) return url;
+  const parsed = new URL(url);
+  parsed.searchParams.set("preview", String(nonce));
+  return parsed.toString();
+}
+
+/**
+ * Connects to `/preview/{path}` and re-posts `message` (memoize it) whenever it changes. `target` is the draft the
+ * preview token is issued for (kind + key).
+ */
+export function usePreviewChannel(
+  path: string,
+  message: Record<string, unknown> | null,
+  target: PreviewTarget,
+): PreviewChannel {
   const [nonce, setNonce] = useState(0);
-  const url = `${STOREFRONT_ORIGIN.replace(/\/$/, "")}${path}${nonce > 0 ? `?preview=${nonce}` : ""}`;
-  const origin = new URL(url).origin;
+  const tokenQuery = useQuery({ ...previewTokenQueries.token(target), refetchInterval: PREVIEW_TOKEN_REFRESH_MS });
+  const token = tokenQuery.data?.token ?? null;
+  const url = token ? storefrontPreviewUrl(path, token, nonce) : "about:blank";
+  const origin = new URL(STOREFRONT_ORIGIN).origin;
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   // Bumped on every `ready`, so a reloaded frame gets the current draft again.
@@ -52,12 +82,21 @@ export function usePreviewChannel(path: string, message: Record<string, unknown>
       }
     };
     window.addEventListener("message", onMessage);
-    const watchdog = window.setTimeout(() => setBlocked(!readyRef.current), 10000);
-    return () => {
-      window.removeEventListener("message", onMessage);
-      window.clearTimeout(watchdog);
-    };
+    return () => window.removeEventListener("message", onMessage);
   }, [origin]);
+
+  // A new URL (first token, refreshed token, retry) is a new page: wait for its handshake again.
+  useEffect(() => {
+    if (!token) return;
+    readyRef.current = false;
+    setReady(false);
+    const watchdog = window.setTimeout(() => setBlocked(!readyRef.current), 10000);
+    return () => window.clearTimeout(watchdog);
+  }, [token, nonce]);
+
+  useEffect(() => {
+    if (tokenQuery.isError) setBlocked(true);
+  }, [tokenQuery.isError]);
 
   const post = useCallback(
     (data: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ source: "mastery-studio", ...data }, origin),
@@ -77,20 +116,24 @@ export function usePreviewChannel(path: string, message: Record<string, unknown>
     return () => window.clearTimeout(timer.current);
   }, [ready, handshake, message, post]);
 
+  const refetchToken = tokenQuery.refetch;
   const reload = useCallback(() => {
     readyRef.current = false;
     setReady(false);
     setBlocked(false);
     setHandshake(0);
     setNonce((value) => value + 1);
-  }, []);
+    // A retry gets a fresh token too: the old one may have expired or failed.
+    void refetchToken();
+  }, [refetchToken]);
 
   const notifyLoaded = useCallback(() => {
+    if (!token) return;
     // A late load means the watchdog may already have shown the unreachable state; the frame can
     // still connect, so clear it and explicitly ask for the handshake.
     setBlocked(false);
     frame.current?.contentWindow?.postMessage({ source: "mastery-studio", type: "hello" }, origin);
-  }, [origin]);
+  }, [origin, token]);
 
-  return { frameRef: frame, url, ready, blocked, post, reload, notifyLoaded };
+  return { frameRef: frame, url, ready, tokenError: tokenQuery.error, blocked, post, reload, notifyLoaded };
 }

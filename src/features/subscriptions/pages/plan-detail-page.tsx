@@ -182,7 +182,7 @@ export default function SubscriptionPlanDetailPage() {
           </div>
           {withPreview ? (
             <aside className="ma-plan-workspace__preview">
-              <PlanPreviewPanel plan={draft.plan} />
+              <PlanPreviewPanel plan={draft.plan} previewKey={id} />
             </aside>
           ) : null}
         </div>

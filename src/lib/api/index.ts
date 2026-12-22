@@ -92,4 +92,5 @@ export * from "@/lib/api/emails/studio";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";
+export * from "@/lib/api/system/preview-tokens";
 export * from "@/lib/api/observability";
