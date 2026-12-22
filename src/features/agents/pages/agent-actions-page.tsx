@@ -29,6 +29,7 @@ const RISKS: [Risk, string, string][] = [
   ["finance", "مالي", "Money"],
   ["publish", "يراه العملاء", "Customer-visible"],
   ["destructive", "إنهاء أو أرشفة", "Destructive"],
+  ["write", "تعديل سجل منشور", "Live record edit"],
 ];
 
 const SOURCES: [Source, string, string][] = [
@@ -36,6 +37,8 @@ const SOURCES: [Source, string, string][] = [
   ["chat", "من محادثاتك", "Your conversations"],
   ["trigger", "وكلاء الخلفية", "Background agents"],
   ["mission", "مهام المنظمة", "Organization missions"],
+  ["cycle", "الدورات المجدولة", "Scheduled cycles"],
+  ["mcp", "تطبيقات الذكاء الاصطناعي (MCP)", "AI apps (MCP)"],
 ];
 
 /**
