@@ -29336,7 +29336,7 @@ export interface components {
              * Product Types
              * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas.
              */
-            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation")[];
+            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation" | "live_diploma")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.
@@ -29417,7 +29417,7 @@ export interface components {
              * Product Types
              * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas.
              */
-            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation")[];
+            product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation" | "live_diploma")[];
             /**
              * Subscription Duration
              * @description On subscriptions: first period only, N months, or every renewal.

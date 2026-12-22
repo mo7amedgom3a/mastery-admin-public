@@ -43,6 +43,9 @@ type Draft = {
   physicalPrice: string;
 };
 
+
+/** A CPD price of exactly 0 means the certificate comes free with the product. */
+const cpdFree = (price: string) => price.trim() !== "" && Number(price) === 0;
 function toDraft(s: CertificateSettings): Draft {
   return {
     enabled: s.enabled ?? true,
@@ -342,6 +345,17 @@ function CertificateSettingsEditor({
                   maxLength={120}
                   onChange={(cpdRef) => patch({ cpdRef })}
                 />
+                <ToggleField
+                  id="cert-cpd-free"
+                  label={t("شهادة CPD مجانية مع هذا المنتج", "CPD certificate is free with this product")}
+                  hint={t(
+                    "يحصل كل من يشتري المنتج على شهادة CPD دون دفع إضافي.",
+                    "Everyone who buys the product gets the CPD certificate at no extra cost.",
+                  )}
+                  checked={cpdFree(draft.cpdPrice)}
+                  onChange={(free) => patch({ cpdPrice: free ? "0" : "" })}
+                />
+                {!cpdFree(draft.cpdPrice) ? (
                 <Field
                   id="cert-cpd-price"
                   type="number"
@@ -353,6 +367,7 @@ function CertificateSettingsEditor({
                   value={draft.cpdPrice}
                   onChange={(cpdPrice) => patch({ cpdPrice })}
                 />
+                ) : null}
               </>
             ) : null}
             <ToggleField
