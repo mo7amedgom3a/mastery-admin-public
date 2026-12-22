@@ -25,6 +25,7 @@ import { DetailAside } from "./components/detail-aside";
 import { OverviewTab } from "./tabs/overview-tab";
 import { ProductClassificationEditor } from "./components/product-classification-editor";
 import { ProductDetailsEditor } from "./components/product-details-editor";
+import { LegacyUrlsEditor } from "./components/legacy-urls-editor";
 import { ContentTab } from "./tabs/content-tab";
 import { ResourcesTab } from "./tabs/resources-tab";
 import { CertificateTab } from "./tabs/certificate-tab";
@@ -321,6 +322,10 @@ export function ProductDetailPage() {
             (productType === "course" || productType === "diploma") && (
               <ProductClassificationEditor key={`classification-${productRef}`} productRef={productRef} data={productData} />
             )}
+
+          {activeTab === "overview" && productData.links.b2c_product_id ? (
+            <LegacyUrlsEditor key={`legacy-urls-${productRef}`} productRef={productRef} />
+          ) : null}
 
           {activeTab === "content" && <ContentTab productRef={productRef} />}
 
