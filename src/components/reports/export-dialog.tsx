@@ -6,6 +6,7 @@ import { SelectField } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { PrintReport } from "@/components/reports/print-report";
 import { ReportEditor } from "@/components/reports/report-editor";
+import { LibraryScopePicker } from "@/components/reports/library-scope-picker";
 import { EXCEL_ROW_LIMIT, PDF_ROW_LIMIT } from "@/lib/export/fetch-all";
 import {
   applyCriteria,
@@ -75,6 +76,7 @@ export function ExportDialog<T>({ open, onOpenChange, source }: { open: boolean;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [editor, setEditor] = useState<Prepared<T> | null>(null);
+  const [libraryScopes, setLibraryScopes] = useState<string[]>([]);
 
   const byKey = useMemo(() => new Map(columns.map((column) => [column.key, column])), [columns]);
   const limit = format === "pdf" ? PDF_ROW_LIMIT : EXCEL_ROW_LIMIT;
@@ -195,6 +197,7 @@ export function ExportDialog<T>({ open, onOpenChange, source }: { open: boolean;
         filename: file,
         title: source.title,
         source: "table_export",
+        scopes: libraryScopes,
         meta: { ...saveMeta, rows: rows.length, columns: picked.map((column) => column.header), filters: meta.filters ?? [] },
       });
       const savedHint = saved ? ` · ${t("حُفظت نسخة في مكتبة التقارير", "A copy was saved to the reports library")}` : "";
@@ -232,6 +235,7 @@ export function ExportDialog<T>({ open, onOpenChange, source }: { open: boolean;
         rows={editor.rows}
         meta={editor.meta}
         saveMeta={editor.saveMeta}
+        libraryScopes={libraryScopes}
       />
     );
   }
@@ -404,6 +408,8 @@ export function ExportDialog<T>({ open, onOpenChange, source }: { open: boolean;
             </span>
           ) : null}
         </section>
+
+        <LibraryScopePicker value={libraryScopes} onChange={setLibraryScopes} />
       </div>
     </Modal>
   );

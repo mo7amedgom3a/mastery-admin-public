@@ -24,6 +24,8 @@ export type ReportEditorProps<T> = {
   meta?: ExportMeta;
   /** Extra context saved with the library copy (range, criteria...). */
   saveMeta?: Record<string, unknown>;
+  /** Permissions an admin needs to open the library copy (SEC-03); empty = all of yours. */
+  libraryScopes?: string[];
 };
 
 /** Report width in CSS px for each orientation (matches `styles/print.css`). */
@@ -35,7 +37,7 @@ const PAPER_WIDTH: Record<PdfOrientation, number> = { portrait: 794, landscape: 
  * are printed, in which column order. Cell values are never editable: the report always shows the real data.
  * The preview is the same `PrintReport` the PDF is rasterised from, scaled to fit.
  */
-export function ReportEditor<T>({ open, onOpenChange, title: initialTitle, filename, columns, initialKeys, rows, meta, saveMeta }: ReportEditorProps<T>) {
+export function ReportEditor<T>({ open, onOpenChange, title: initialTitle, filename, columns, initialKeys, rows, meta, saveMeta, libraryScopes }: ReportEditorProps<T>) {
   const t = useT();
   const lang = useLang();
   const [title, setTitle] = useState(initialTitle);
@@ -124,6 +126,7 @@ export function ReportEditor<T>({ open, onOpenChange, title: initialTitle, filen
         filename: file,
         title: reportProps.title,
         source: "report_editor",
+        scopes: libraryScopes,
         meta: {
           ...saveMeta,
           rows: keptRows.length,
