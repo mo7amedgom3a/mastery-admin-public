@@ -168,7 +168,8 @@ export function ReadmePanel({
         aria-label="README (Markdown)"
         placeholder={TEMPLATE}
         onChange={(e) => update(e.target.value)}
-        style={{ width: "100%", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", lineHeight: 1.7, padding: "var(--space-3)" }}
+        // The UI font, not monospace: monospace fonts space Arabic letters apart and break their joining.
+        style={{ width: "100%", fontFamily: "inherit", fontSize: "14px", lineHeight: 1.8, padding: "var(--space-3)" }}
       />
       {live && elements.length > 0 ? (
         <div style={{ display: "grid", gap: "6px" }}>

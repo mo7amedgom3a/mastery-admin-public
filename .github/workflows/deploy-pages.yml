@@ -9,7 +9,7 @@
 #   secret   CLOUDFLARE_API_TOKEN   Account > Cloudflare Pages: Edit
 #   variable CLOUDFLARE_ACCOUNT_ID
 #   variable VITE_STOREFRONT_ORIGIN storefront the Course Studio / lab previews frame and message
-#                                   (https://landing.emasteryacademy.com); required
+#                                   (https://emasteryacademy.com; landing.* now redirects there); required
 #   variable VITE_QA_LOGIN_ENABLED  "true" shows the QA login button; anything else hides it
 #
 # Runtime config lives on the Pages project, not here: API_PROXY_TARGET (production =
