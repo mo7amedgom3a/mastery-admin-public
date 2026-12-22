@@ -28,10 +28,11 @@ type FormState = {
   oneOffProducts: boolean;
   subscriptionDuration: "once" | "repeating" | "forever";
   subscriptionMonths: string;
+  liveDiplomas: boolean;
 };
 
 /** Product types that together mean "every product except subscriptions". Live diplomas are left
- * out: no coupon ever applies to them (the backend enforces it). */
+ * out: a coupon reaches them only when it lists `live_diploma` or names the live product. */
 const ONE_OFF_TYPES = ["course", "diploma", "package", "bundle", "consultation"] as const;
 
 const toMajor = (minor: number | null | undefined) => (minor == null ? "" : String(minor / 100));
@@ -56,7 +57,8 @@ function initialState(coupon?: Coupon): FormState {
     firstPurchaseOnly: coupon?.first_purchase_only ?? false,
     isActive: coupon?.is_active ?? true,
     subscriptions: (coupon?.product_types ?? []).includes("subscription"),
-    oneOffProducts: (coupon?.product_types ?? []).some((type) => type !== "subscription"),
+    oneOffProducts: (coupon?.product_types ?? []).some((type) => type !== "subscription" && type !== "live_diploma"),
+    liveDiplomas: (coupon?.product_types ?? []).includes("live_diploma"),
     subscriptionDuration: coupon?.subscription_duration ?? "once",
     subscriptionMonths: coupon?.subscription_months != null ? String(coupon.subscription_months) : "3",
   };
@@ -107,8 +109,11 @@ export function CouponForm({
     staleTime: 5 * 60_000,
   });
   const productOptions = (products.data?.items ?? [])
-    .filter((p) => p.product_id && p.product_type !== "live_diploma")
-    .map((p) => ({ value: String(p.product_id), label: p.title ?? p.slug ?? String(p.product_id) }));
+    .filter((p) => p.product_id)
+    .map((p) => {
+      const title = p.title ?? p.slug ?? String(p.product_id);
+      return { value: String(p.product_id), label: p.product_type === "live_diploma" ? `${title} · ${t("مباشر", "live")}` : title };
+    });
   const categoryOptions = (categories.data?.items ?? [])
     .filter((c) => c.category_id)
     .map((c) => ({ value: String(c.category_id), label: c.name ?? String(c.category_id) }));
@@ -154,7 +159,11 @@ export function CouponForm({
       first_purchase_only: form.firstPurchaseOnly,
       is_active: form.isActive,
       customer_id: coupon?.customer_id ?? null,
-      product_types: [...(form.oneOffProducts ? ONE_OFF_TYPES : []), ...(form.subscriptions ? (["subscription"] as const) : [])],
+      product_types: [
+        ...(form.oneOffProducts ? ONE_OFF_TYPES : []),
+        ...(form.liveDiplomas ? (["live_diploma"] as const) : []),
+        ...(form.subscriptions ? (["subscription"] as const) : []),
+      ],
       subscription_duration: form.subscriptionDuration,
       subscription_months: form.subscriptionDuration === "repeating" ? toInt(form.subscriptionMonths) : null,
     });
@@ -228,8 +237,8 @@ export function CouponForm({
         </div>
         <span className="ma-help">
           {t(
-            "بدون اختيار يسري الكوبون على الطلب كله. لا تسري الكوبونات أبداً على الدبلومات المباشرة.",
-            "With nothing selected the coupon applies to the whole order. Coupons never apply to live diplomas.",
+            "بدون اختيار يسري الكوبون على الطلب كله عدا الدبلومات المباشرة. لخصم دبلوم مباشر اختره من قائمة المنتجات أو فعّل «يسري على كل الدبلومات المباشرة».",
+            "With nothing selected the coupon applies to the whole order except live diplomas. To discount a live diploma, pick it in the products list or tick “Valid on every live diploma”.",
           )}
         </span>
       </div>
@@ -240,6 +249,13 @@ export function CouponForm({
         hint={t("الدورات والدبلومات والباقات والاستشارات (عدا الدبلومات المباشرة)", "courses, diplomas, packages, bundles, consultations (not live diplomas)")}
         checked={form.oneOffProducts}
         onChange={set("oneOffProducts")}
+      />
+      <Check
+        id="coupon-live"
+        label={t("يسري على كل الدبلومات المباشرة", "Valid on every live diploma")}
+        hint={t("يُدخله العميل في نافذة الدفع بصفحة الدبلوم", "the customer enters it in the diploma page's pay dialog")}
+        checked={form.liveDiplomas}
+        onChange={set("liveDiplomas")}
       />
       <Check
         id="coupon-subscriptions"

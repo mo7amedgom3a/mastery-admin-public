@@ -269,6 +269,7 @@ export const productPaths = {
   instructors: "admin/catalog/products/{product_ref}/instructors",
   learners: "admin/catalog/products/{product_ref}/learners",
   summary: "admin/catalog/products/{product_ref}/summary",
+  legacyUrls: "admin/catalog/products/{product_ref}/legacy-urls",
   resources: "admin/catalog/products/{product_ref}/resources",
   courses: "admin/catalog/products/{product_ref}/courses",
   package: "admin/catalog/products/{product_ref}/package",
@@ -311,6 +312,7 @@ export const productKeys = {
   facets: (productType?: string) => [...productKeys.all, "facets", productType ?? ""] as const,
   insights: (params: ProductInsightsParams) => [...productKeys.all, "insights", params] as const,
   lists: (name: string, params?: object) => [...productKeys.all, name, params ?? {}] as const,
+  legacyUrls: (productRef: string) => [...productKeys.all, "legacy-urls", productRef] as const,
 };
 
 /** Product ref of a legacy course/package. */
@@ -547,3 +549,24 @@ export const catalogQueries = {
       staleTime: 5 * 60_000,
     }),
 };
+
+/** An old-site link that opens this product now: `url` as staff typed it, `match` as it is compared. */
+export interface LegacyUrl {
+  url: string;
+  match: string;
+}
+
+export interface LegacyUrls {
+  items: LegacyUrl[];
+}
+
+export const legacyUrlsQuery = (productRef: string) =>
+  queryOptions({
+    queryKey: productKeys.legacyUrls(productRef),
+    queryFn: () => apiGet<LegacyUrls>(productPaths.legacyUrls, { path: { product_ref: productRef } }),
+  });
+
+/** Replaces the product's old-site links (`PUT /admin/catalog/products/{ref}/legacy-urls`). */
+export function saveLegacyUrls(productRef: string, urls: string[]): Promise<LegacyUrls> {
+  return apiPut<LegacyUrls>(productPaths.legacyUrls, { path: { product_ref: productRef }, body: { urls } });
+}
