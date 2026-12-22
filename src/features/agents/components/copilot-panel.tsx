@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 
 import { AgentBot } from "@/components/ai/agent-bot";
 import { ChatVisuals } from "@/components/ai/chat-visual";
-import { ChatThread, ReplyActions, Thinking, type ChatTurn } from "@/components/ai/chat-thread";
+import { ChatThread, ReplyActions, SummaryMarker, Thinking, type ChatTurn } from "@/components/ai/chat-thread";
 import { Composer } from "@/components/ai/composer";
 import { Sources } from "@/components/ai/sources";
 import { Suggestions } from "@/components/ai/suggestions";
@@ -382,7 +382,20 @@ export function CopilotPanel() {
     const previous = turn.user;
     return {
       id: turn.id,
-      user: turn.user ? <UserMessage text={turn.user} fresh={isLast && busy} /> : null,
+      user: turn.user ? (
+        <>
+          {turn.summarised ? (
+            <SummaryMarker
+              label={t("تم تلخيص المحادثة السابقة", "Earlier messages were summarised")}
+              hint={t(
+                "يقرأ المساعد ملخصًا للرسائل الأقدم، ويقرأ ما بعد هذا الخط كما هو",
+                "The assistant reads a summary of older messages and everything after this line word for word",
+              )}
+            />
+          ) : null}
+          <UserMessage text={turn.user} fresh={isLast && busy} />
+        </>
+      ) : null,
       reply: turn.agent ? (
         <AgentReply
           item={turn.agent}

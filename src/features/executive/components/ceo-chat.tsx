@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Search } from "lucide-react";
 
 import { AgentBot } from "@/components/ai/agent-bot";
-import { ChatThread, UserBubble, type ChatTurn } from "@/components/ai/chat-thread";
+import { ChatThread, SummaryMarker, UserBubble, type ChatTurn } from "@/components/ai/chat-thread";
 import { Composer } from "@/components/ai/composer";
 import { Suggestions } from "@/components/ai/suggestions";
 import { IconButton } from "@/components/ui/kit";
@@ -238,7 +238,21 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
     const previous = turn.user;
     return {
       id: turn.id,
-      user: turn.user ? <UserBubble text={turn.user} fresh={isLast && busy} /> : null,
+      user: turn.user ? (
+        <>
+          {turn.summarised ? (
+            <SummaryMarker
+              label={lang === "ar" ? "تم تلخيص المحادثة السابقة" : "Earlier messages were summarised"}
+              hint={
+                lang === "ar"
+                  ? "يقرأ الرئيس التنفيذي ملخصًا للرسائل الأقدم، ويقرأ ما بعد هذا الخط كما هو"
+                  : "The CEO reads a summary of older messages and everything after this line word for word"
+              }
+            />
+          ) : null}
+          <UserBubble text={turn.user} fresh={isLast && busy} />
+        </>
+      ) : null,
       reply: turn.agent ? (
         <AgentReply
           item={turn.agent}

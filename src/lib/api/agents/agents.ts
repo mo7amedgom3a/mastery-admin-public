@@ -330,6 +330,8 @@ export type AgentEvent =
   | { type: "suggestions"; specialist: string; items: string[] }
   | { type: "handoff"; from: string; to: string; note?: string | null }
   | { type: "step"; stage: string; status: string; detail?: Record<string, unknown> }
+  /** The older messages were folded into a summary before this turn (memory harness auto-compact). */
+  | { type: "context_compacted"; summary_version: number }
   | ({ type: "final" } & AgentFinal)
   | { type: "error"; code: string; message: string };
 

@@ -49,6 +49,7 @@ export * from "@/lib/api/learning/expert-credentials";
 export * from "@/lib/api/learning/labs";
 export * from "@/lib/api/learning/lab-engines";
 export * from "@/lib/api/learning/lab-ai";
+export * from "@/lib/api/learning/lab-builds";
 export * from "@/lib/api/learning/experts";
 export * from "@/lib/api/learning/instructors";
 
@@ -87,6 +88,7 @@ export * from "@/lib/api/settings/retention";
 export * from "@/lib/api/settings/search-index";
 export * from "@/lib/api/settings/ai-access";
 export * from "@/lib/api/settings/webhooks";
+export * from "@/lib/api/emails/studio";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";

@@ -169,6 +169,7 @@ export const navigation: NavModule[] = [
               { title: { ar: "المحرّكات", en: "Engines" }, href: "/learning/labs/engines", permission: "labs.read" },
               { title: { ar: "الشخصيات", en: "Personas" }, href: "/learning/labs/personas", permission: "labs.read" },
               { title: { ar: "آليات التشغيل والبلوكات", en: "Runtimes & artifacts" }, href: "/learning/labs/runtimes", permission: "labs.read" },
+              { title: { ar: "البناء في الخلفية", en: "Lab builds" }, href: "/learning/labs/builds", permission: "agents.use" },
               { title: { ar: "طلبات المراجعة", en: "Review requests" }, href: "/learning/labs/changes", permission: "labs.read" },
               { title: { ar: "وصول الذكاء الاصطناعي", en: "AI access" }, href: "/learning/labs/ai", permission: "labs.ai" },
             ],
@@ -348,6 +349,23 @@ export const navigation: NavModule[] = [
     ],
   },
   {
+    id: "emails",
+    title: { ar: "الرسائل", en: "E-mails" },
+    icon: "mail",
+    scopes: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send"],
+    sections: [
+      {
+        title: { ar: "استوديو الرسائل", en: "Email studio" },
+        items: [
+          { title: { ar: "أنواع الرسائل", en: "E-mail types" }, href: "/emails", permission: "emails.read" },
+          { title: { ar: "قواعد الإرسال", en: "Sending rules" }, href: "/emails/rules", permission: "emails.read" },
+          { title: { ar: "التصاميم", en: "Layouts" }, href: "/emails/layouts", permission: "emails.read" },
+          { title: { ar: "سجل الإرسال", en: "Sent log" }, href: "/emails/log", permission: "emails.read" },
+        ],
+      },
+    ],
+  },
+  {
     id: "analytics",
     title: { ar: "التقارير", en: "Analytics" },
     icon: "chart",
@@ -441,6 +459,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "وصول الذكاء الاصطناعي", en: "AI access" }, href: "/settings/ai", permission: "ai.use" },
           { title: { ar: "موافقات الوكلاء", en: "Agent approvals" }, href: "/ai/agents/actions", permission: "agents.use" },
           { title: { ar: "سجل تشغيل الوكلاء", en: "Agent run history" }, href: "/ai/agents/runs", permission: "agents.use" },
+          { title: { ar: "ما يتذكّره الوكلاء عنك", en: "Agent memory" }, href: "/ai/agents/memory", permission: "agents.use" },
         ],
       },
     ],
