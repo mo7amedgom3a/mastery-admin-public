@@ -373,7 +373,8 @@ function EditCustomerForm({
   const [fullName, setFullName] = useState(initial.full_name || "");
   const [phone, setPhone] = useState(initial.phone || "");
   const [countryCode, setCountryCode] = useState(initial.country_code || "");
-  const [locale, setLocale] = useState(initial.preferred_locale || "ar");
+  // b2c.locales stores ar-EG / en / en-US: a bare "ar" broke the save (FK_customers_locale).
+  const [locale, setLocale] = useState(initial.preferred_locale?.toLowerCase().startsWith("en") ? "en" : "ar-EG");
   const [currency, setCurrency] = useState(initial.preferred_currency || "USD");
   const [submitted, setSubmitted] = useState(false);
 
@@ -430,7 +431,7 @@ function EditCustomerForm({
             id="customer-locale"
             label={t("اللغة المفضلة", "Preferred locale")}
             options={[
-              ["ar", "العربية"],
+              ["ar-EG", "العربية"],
               ["en", "English"],
             ]}
             value={locale}
