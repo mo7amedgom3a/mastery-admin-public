@@ -59,7 +59,9 @@ export function usePreviewChannel(
   target: PreviewTarget,
 ): PreviewChannel {
   const [nonce, setNonce] = useState(0);
-  const tokenQuery = useQuery({ ...previewTokenQueries.token(target), refetchInterval: PREVIEW_TOKEN_REFRESH_MS });
+  // An unsaved item has no key yet; the API needs one (the framed pages are driven by postMessage anyway).
+  const tokenTarget = target.key.trim() ? target : { kind: target.kind, key: "draft" };
+  const tokenQuery = useQuery({ ...previewTokenQueries.token(tokenTarget), refetchInterval: PREVIEW_TOKEN_REFRESH_MS });
   const token = tokenQuery.data?.token ?? null;
   const url = token ? storefrontPreviewUrl(path, token, nonce) : "about:blank";
   const origin = new URL(STOREFRONT_ORIGIN).origin;
