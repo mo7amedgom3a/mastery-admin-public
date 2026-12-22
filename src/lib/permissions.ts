@@ -121,6 +121,9 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "certificates.issue": ["admin:certificates:issue"],
   "fulfillment.write": ["admin:fulfillment:write"],
   "customers.write": ["admin:customers:write", "admin:customers:create", "admin:customers:update"],
+  // Bulk access grants (SEC-39): need BOTH of these; check each (`useCan("customers.bulk_grant") && useCan("customers.write_full")`).
+  "customers.bulk_grant": ["admin:access:bulk_grant"],
+  "customers.write_full": ["admin:customers:write"],
   "customers.create": ["admin:customers:write", "admin:customers:create"],
   // Give or take a student's points for the study agent.
   "customers.points": ["admin:customers:write", "admin:customers:update"],

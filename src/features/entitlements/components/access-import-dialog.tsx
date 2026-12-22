@@ -13,7 +13,8 @@ import { exportTableToExcel } from "@/lib/export/excel";
 import { parseEmailSheet } from "@/lib/import/email-sheet";
 import { useT } from "@/lib/i18n";
 import { DataTable } from "@/components/ui/data-table";
-import { Badge, Button, ErrorAlert, Field, FormActions, type BadgeDef } from "@/components/ui/kit";
+import { Alert, Badge, Button, ErrorAlert, Field, FormActions, type BadgeDef } from "@/components/ui/kit";
+import { ApiError } from "@/lib/api/client";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 
@@ -153,7 +154,16 @@ export function AccessImportDialog({ productId, productTitle, onClose }: { produ
             onChange={(next) => { setReason(next); setReport(null); }}
             hint={t("يُحفظ مع كل طلب ويظهر في السجل.", "Kept on each order and in the history.")} />
         ) : null}
-        <ErrorAlert error={run.error} />
+        {run.error instanceof ApiError && run.error.status === 403 ? (
+          <Alert kind="danger" title={t("لا تملك صلاحية المنح الجماعي", "You can't grant access in bulk")}>
+            {t(
+              "المنح الجماعي يحتاج صلاحيتي «منح الوصول جماعيًا» (admin:access:bulk_grant) وتعديل العملاء (admin:customers:write). اطلبهما من مسؤول الصلاحيات.",
+              "Bulk grants need both “Bulk access grant” (admin:access:bulk_grant) and customer write (admin:customers:write). Ask an access admin for them.",
+            )}
+          </Alert>
+        ) : (
+          <ErrorAlert error={run.error} />
+        )}
         {summary ? (
           <div className="ma-cell-flex" style={{ gap: "var(--space-2)", flexWrap: "wrap" }} role="status">
             {tiles.map(([key, label]) => (
