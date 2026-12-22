@@ -2,13 +2,14 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { adminAiQueries, approveAdminAiOAuth, denyAdminAiOAuth } from "@/lib/api";
+import { adminAiEmailCodeError, adminAiQueries, approveAdminAiOAuth, denyAdminAiOAuth } from "@/lib/api";
 import { ApiError } from "@/lib/api/client";
 import { useAdminAuth } from "@/lib/auth/store";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, ErrorAlert, Loading } from "@/components/ui/kit";
 
 import { TOKEN_SCOPE_LABEL } from "@/features/learning/labs/ai-model";
+import { EmailCodeStep } from "@/features/settings/components/email-code-step";
 
 const GROUPS_HINT_LIMIT = 40;
 
@@ -35,6 +36,9 @@ export function OAuthConsentPage() {
   const [fullAccess, setFullAccess] = useState(false);
   const [neverExpires, setNeverExpires] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
+  // SEC-04: full access or no end date needs an emailed code.
+  const needsEmailCode = fullAccess || neverExpires;
 
   const defaults = useMemo(() => {
     if (!data) return [];
@@ -54,6 +58,7 @@ export function OAuthConsentPage() {
       capabilities: fullAccess ? [] : capabilities,
       full_access: fullAccess,
       never_expires: neverExpires,
+      email_code: needsEmailCode ? emailCode : null,
     }),
     onSuccess: (decision) => leave(decision.redirect_to),
   });
@@ -241,14 +246,17 @@ export function OAuthConsentPage() {
               </p>
             ) : null}
 
-            {approve.error ? <ErrorAlert error={approve.error} /> : null}
+            {needsEmailCode ? (
+              <EmailCodeStep id="consent-email-code" code={emailCode} onCodeChange={setEmailCode} submitError={approve.error} disabled={busy} />
+            ) : null}
+            {approve.error && !adminAiEmailCodeError(approve.error) ? <ErrorAlert error={approve.error} /> : null}
             {deny.error ? <ErrorAlert error={deny.error} /> : null}
             <div className="ma-cell-flex" style={{ gap: 8, justifyContent: "flex-end" }}>
               <Button kind="ghost" label={t("رفض", "Deny")} disabled={busy} onClick={() => deny.mutate()} />
               <Button
                 kind="primary"
                 label={leaving ? t("جارٍ العودة إلى التطبيق…", "Returning to the app…") : t("السماح والربط", "Allow & connect")}
-                disabled={busy || (!fullAccess && !picked.length)}
+                disabled={busy || (needsEmailCode && !emailCode) || (!fullAccess && !picked.length)}
                 onClick={() => approve.mutate()}
               />
             </div>

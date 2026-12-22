@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { apiDelete, apiGet, apiPost } from "@/lib/api/client";
+import { ApiError, apiDelete, apiGet, apiPost } from "@/lib/api/client";
 import type { PathParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 
 /**
@@ -34,6 +34,8 @@ export type AdminAiTokenInput = Omit<RequestBody<TokenCreateOp>, "days" | "scope
   days?: number | null;
   never_expires?: boolean;
   full_access?: boolean;
+  /** Required with `full_access` or `never_expires` (SEC-04): the code from `POST /admin/ai/tokens/email-code`. */
+  email_code?: string | null;
 };
 export type AdminAiTokenCreated = Omit<SuccessResponse<TokenCreateOp>, "expires_at"> & TokenExtra;
 export type AdminAiScopeGroup = NonNullable<SuccessResponse<ConnectionOp>["scope_catalog"]>[number];
@@ -87,7 +89,30 @@ export type AdminAiOAuthApproveInput = {
   groups?: string[];
   full_access?: boolean;
   never_expires?: boolean;
+  /** Required with `full_access` or `never_expires` (SEC-04). */
+  email_code?: string | null;
 };
+
+/** `POST /admin/ai/tokens/email-code` (202): a code was emailed to the admin, valid for `minutes`. */
+export type AdminAiEmailCodeSent = { sent: boolean; minutes: number };
+
+/** 403 detail codes of a full-access / never-expiring request (SEC-04). */
+export type AdminAiEmailCodeError = "email_code_required" | "email_code_invalid";
+
+/** The SEC-04 email-code error of a token create / OAuth approve, or null for any other error. */
+export function adminAiEmailCodeError(error: unknown): AdminAiEmailCodeError | null {
+  if (!(error instanceof ApiError) || error.status !== 403) return null;
+  const detail = error.details.detail as { code?: unknown } | undefined;
+  const code = detail && typeof detail === "object" ? detail.code : undefined;
+  return code === "email_code_required" || code === "email_code_invalid" ? code : null;
+}
+
+/** Super admin view (`GET /admin/ai/admin-access`): every admin's tokens and connected apps. */
+export type AdminAiTokenOfAdmin = AdminAiToken & { admin_user_id: string };
+export type AdminAiGrantOfAdmin = AdminAiGrant & { admin_user_id: string };
+export type AdminAiAccessOverview = { tokens: AdminAiTokenOfAdmin[]; grants: AdminAiGrantOfAdmin[] };
+export type AdminAiAccessParams = { admin_user_id?: string; active_only?: boolean };
+export type AdminAiRevokeAllResult = { admin_user_id: string; token_epoch: number };
 
 type TokenId = PathParams<TokenRevokeOp>["token_id"];
 
@@ -100,6 +125,11 @@ export const adminAiPaths = {
   oauthRequest: "admin/ai/oauth/requests/{request_id}",
   oauthApprove: "admin/ai/oauth/requests/{request_id}/approve",
   oauthDeny: "admin/ai/oauth/requests/{request_id}/deny",
+  emailCode: "admin/ai/tokens/email-code",
+  adminAccess: "admin/ai/admin-access",
+  adminAccessToken: "admin/ai/admin-access/tokens/{token_id}",
+  adminAccessGrant: "admin/ai/admin-access/grants/{grant_id}",
+  adminAccessRevokeAll: "admin/ai/admin-access/{admin_user_id}/revoke-all",
 } as const;
 
 export const adminAiKeys = {
@@ -108,6 +138,7 @@ export const adminAiKeys = {
   tokens: () => [...adminAiKeys.all, "tokens"] as const,
   grants: () => [...adminAiKeys.all, "grants"] as const,
   oauthRequest: (id: string) => [...adminAiKeys.all, "oauth-request", id] as const,
+  adminAccess: (params?: AdminAiAccessParams) => [...adminAiKeys.all, "admin-access", params ?? {}] as const,
 };
 
 export const adminAiQueries = {
@@ -133,6 +164,11 @@ export const adminAiQueries = {
       queryFn: () => apiGet<AdminAiOAuthRequest>(adminAiPaths.oauthRequest, { path: { request_id: id } }),
       retry: false,
     }),
+  adminAccess: (params: AdminAiAccessParams = {}) =>
+    queryOptions({
+      queryKey: adminAiKeys.adminAccess(params),
+      queryFn: () => apiGet<AdminAiAccessOverview>(adminAiPaths.adminAccess, { query: params }),
+    }),
 };
 
 export function createAdminAiToken(input: AdminAiTokenInput): Promise<AdminAiTokenCreated> {
@@ -153,4 +189,24 @@ export function approveAdminAiOAuth(requestId: string, input: AdminAiOAuthApprov
 
 export function denyAdminAiOAuth(requestId: string): Promise<{ redirect_to: string }> {
   return apiPost<{ redirect_to: string }>(adminAiPaths.oauthDeny, { path: { request_id: requestId } });
+}
+
+/** Emails the signed-in admin a short code for a full-access / never-expiring token or connection (SEC-04). 429 when throttled. */
+export function sendAdminAiEmailCode(): Promise<AdminAiEmailCodeSent> {
+  return apiPost<AdminAiEmailCodeSent>(adminAiPaths.emailCode);
+}
+
+/** Super admin: revoke any admin's AI token. */
+export function revokeAnyAdminAiToken(tokenId: string): Promise<AdminAiTokenOfAdmin> {
+  return apiDelete<AdminAiTokenOfAdmin>(adminAiPaths.adminAccessToken, { path: { token_id: tokenId } });
+}
+
+/** Super admin: disconnect any admin's AI app. */
+export function revokeAnyAdminAiGrant(grantId: string): Promise<AdminAiGrantOfAdmin> {
+  return apiDelete<AdminAiGrantOfAdmin>(adminAiPaths.adminAccessGrant, { path: { grant_id: grantId } });
+}
+
+/** Super admin: end every AI token and connected app of one admin (raises their token epoch). */
+export function revokeAllAdminAiAccess(adminUserId: string): Promise<AdminAiRevokeAllResult> {
+  return apiPost<AdminAiRevokeAllResult>(adminAiPaths.adminAccessRevokeAll, { path: { admin_user_id: adminUserId } });
 }

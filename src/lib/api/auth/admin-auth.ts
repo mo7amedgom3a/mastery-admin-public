@@ -26,6 +26,7 @@ export const authPaths = {
   forgotPassword: "admin/auth/password/forgot",
   passwordLink: "admin/auth/password/link",
   setPassword: "admin/auth/password/set",
+  revokeAllSessions: "admin/auth/sessions/revoke-all",
 } as const;
 
 export const authKeys = {
@@ -69,6 +70,14 @@ export function adminPasswordLink(token: string): Promise<AdminPasswordLinkInfo>
 
 export function adminSetPassword(token: string, password: string): Promise<void> {
   return apiPost(authPaths.setPassword, { body: { token, password } });
+}
+
+/**
+ * Sign out from all devices (204): ends every session of the signed-in admin, this one included, and every AI token
+ * and connected AI app of theirs (SEC-04). The admin cookies are cleared.
+ */
+export function adminRevokeAllSessions(): Promise<void> {
+  return apiPost(authPaths.revokeAllSessions);
 }
 
 export function adminMe(): Promise<AdminProfile> {

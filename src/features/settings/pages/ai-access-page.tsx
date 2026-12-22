@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  adminAiEmailCodeError,
   adminAiKeys,
   adminAiQueries,
   createAdminAiToken,
@@ -22,6 +23,9 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
+
+import { EmailCodeStep } from "../components/email-code-step";
+import { AdminAiAccessPanel } from "../components/admin-ai-access-panel";
 
 const STATUS: Record<string, BadgeDef> = {
   active: { label: { ar: "فعّال", en: "Active" }, tone: "success" },
@@ -123,10 +127,14 @@ export function AiAccessPage() {
   const [pickedGroups, setPickedGroups] = useState<string[]>([]);
   const [days, setDays] = useState("30");
   const [fullAccess, setFullAccess] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
   const [created, setCreated] = useState<AdminAiTokenCreated | null>(null);
   const [revoking, setRevoking] = useState<AdminAiToken | null>(null);
   const [disconnecting, setDisconnecting] = useState<AdminAiGrant | null>(null);
 
+  // SEC-04: full access or no end date needs an emailed code.
+  const needsEmailCode = fullAccess || days === "never";
+  const isSuper = adminScopes.includes("*");
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminAiKeys.tokens() });
   const create = useMutation({
     mutationFn: () => createAdminAiToken({
@@ -137,11 +145,13 @@ export function AiAccessPage() {
       days: days === "never" ? null : Number(days),
       never_expires: days === "never",
       full_access: fullAccess,
+      email_code: needsEmailCode ? emailCode : null,
     }),
     onSuccess: (token) => {
       setCreating(false);
       setName("");
       setFullAccess(false);
+      setEmailCode("");
       setDays("30");
       setPickedScopes([]);
       setPickedCapabilities([]);
@@ -395,7 +405,12 @@ export function AiAccessPage() {
             <Button
               kind="primary"
               label={create.isPending ? t("جارٍ الإنشاء…", "Creating…") : t("إنشاء", "Create")}
-              disabled={create.isPending || !name.trim() || (!fullAccess && !pickedScopes.some((scope) => offeredScopes.includes(scope)))}
+              disabled={
+                create.isPending ||
+                !name.trim() ||
+                (needsEmailCode && !emailCode) ||
+                (!fullAccess && !pickedScopes.some((scope) => offeredScopes.includes(scope)))
+              }
               onClick={() => create.mutate()}
             />
           </>
@@ -498,7 +513,10 @@ export function AiAccessPage() {
             ...(canNever ? [["never", t("بلا انتهاء", "Never expires")] as [string, string]] : []),
           ]}
         />
-        {create.error ? <ErrorAlert error={create.error} /> : null}
+        {needsEmailCode ? (
+          <EmailCodeStep id="token-email-code" code={emailCode} onCodeChange={setEmailCode} submitError={create.error} disabled={create.isPending} />
+        ) : null}
+        {create.error && !adminAiEmailCodeError(create.error) ? <ErrorAlert error={create.error} /> : null}
       </Modal>
 
       <Modal
@@ -534,6 +552,8 @@ export function AiAccessPage() {
         onConfirm={() => disconnecting && disconnect.mutate(disconnecting)}
       />
       {disconnect.error ? <ErrorAlert error={disconnect.error} /> : null}
+
+      {isSuper ? <AdminAiAccessPanel /> : null}
     </>
   );
 }
