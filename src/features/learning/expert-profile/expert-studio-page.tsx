@@ -388,7 +388,7 @@ function ReadmeEditor({ expertKey, onChange }: { expertKey: string; onChange: (m
         aria-label="README (Markdown)"
         placeholder={TEMPLATE}
         onChange={(event) => update(event.target.value)}
-        style={{ width: "100%", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", lineHeight: 1.7, padding: "var(--space-3)" }}
+        style={{ width: "100%", fontFamily: "inherit", fontSize: "14px", lineHeight: 1.8, padding: "var(--space-3)" }}
       />
       <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
         <Button kind="primary" icon="check" disabled={!dirty || save.isPending} label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ README", "Save README")} onClick={() => save.mutate()} />

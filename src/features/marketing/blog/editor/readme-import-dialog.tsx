@@ -226,7 +226,7 @@ export function ReadmeImportDialog({
             value={markdown}
             onChange={(event) => setMarkdown(event.target.value)}
             placeholder={t("اكتب أو الصق نص Markdown هنا…", "Write or paste Markdown here…")}
-            style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "13px", lineHeight: "1.6", unicodeBidi: "plaintext", resize: "vertical" }}
+            style={{ fontFamily: "inherit", fontSize: "14px", lineHeight: "1.8", unicodeBidi: "plaintext", resize: "vertical" }}
             autoFocus
           />
         </div>

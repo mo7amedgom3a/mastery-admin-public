@@ -305,7 +305,7 @@ export function ReadmeBuilderDialog({
             onChange={(e) => setMarkdown(e.target.value)}
             placeholder={t("اكتب أو الصق نص الـ README هنا…", "Write or paste your README text here…")}
             style={{
-              fontFamily: "var(--font-mono, monospace)",
+              fontFamily: "inherit",
               fontSize: "13px",
               lineHeight: "1.6",
               unicodeBidi: "plaintext",
