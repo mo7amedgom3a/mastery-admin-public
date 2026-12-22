@@ -16,6 +16,10 @@ export type ReportFile = {
   created_by?: string | null;
   mine: boolean;
   meta: Record<string, unknown>;
+  /** The permissions needed to open it (SEC-03); null on files saved before they were recorded. */
+  required_scopes?: string[] | null;
+  /** The admin owns it or holds `admin:reports:manage`. */
+  can_delete?: boolean;
 };
 
 export type ReportFilePage = { items: ReportFile[]; total: number };
@@ -44,12 +48,15 @@ export function saveReportFile(input: {
   title: string;
   source: ReportFileSource;
   meta?: Record<string, unknown>;
+  /** Permissions needed to open it (each must be the uploader's, else 422); empty = all the uploader's. */
+  scopes?: string[];
 }): Promise<ReportFile> {
   const form = new FormData();
   form.append("file", input.blob, input.filename);
   form.append("title", input.title.slice(0, 200) || input.filename);
   form.append("source", input.source);
   if (input.meta) form.append("meta", JSON.stringify(input.meta));
+  if (input.scopes?.length) form.append("scopes", JSON.stringify(input.scopes));
   return apiPost("/admin/reports/files", { body: form });
 }
 

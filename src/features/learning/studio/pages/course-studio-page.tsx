@@ -703,7 +703,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
           {showPreview ? (
             <section className="ma-studio__preview" aria-label={t("المعاينة", "Preview")}>
               {base.isError ? <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} /> : null}
-              <PreviewFrame base={liveBase} document={previewDocument} kind={kind} device={device} focusBlockId={focus} />
+              <PreviewFrame productRef={productRef} base={liveBase} document={previewDocument} kind={kind} device={device} focusBlockId={focus} />
             </section>
           ) : null}
         </div>
@@ -738,7 +738,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
           {showPreview ? (
             <section className="ma-studio__preview" aria-label={t("المعاينة", "Preview")}>
               {base.isError ? <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} /> : null}
-              <PreviewFrame base={liveBase} document={previewDocument} kind={kind} device={device} readme={readmeText} focusBlockId={{ id: "about", at: 0 }} />
+              <PreviewFrame productRef={productRef} base={liveBase} document={previewDocument} kind={kind} device={device} readme={readmeText} focusBlockId={{ id: "about", at: 0 }} />
             </section>
           ) : null}
         </div>
@@ -752,7 +752,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
           {showPreview ? (
             <section className="ma-studio__preview" aria-label={t("المعاينة", "Preview")}>
               {base.isError ? <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} /> : null}
-              <PreviewFrame base={liveBase} document={previewDocument} kind={kind} device={device} readme={readmeText} focusBlockId={{ id: "contents", at: 0 }} />
+              <PreviewFrame productRef={productRef} base={liveBase} document={previewDocument} kind={kind} device={device} readme={readmeText} focusBlockId={{ id: "contents", at: 0 }} />
             </section>
           ) : null}
         </div>
@@ -766,7 +766,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
           {showPreview ? (
             <section className="ma-studio__preview" aria-label={t("المعاينة", "Preview")}>
               {base.isError ? <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} /> : null}
-              <PreviewFrame base={liveBase} document={previewDocument} kind={kind} device={device} focusBlockId={{ id: "contents", at: 0 }} />
+              <PreviewFrame productRef={productRef} base={liveBase} document={previewDocument} kind={kind} device={device} focusBlockId={{ id: "contents", at: 0 }} />
             </section>
           ) : null}
         </div>
@@ -791,6 +791,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
                 <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} />
               ) : null}
               <PreviewFrame
+                productRef={productRef}
                 base={liveBase}
                 document={previewDocument}
                 kind={kind}
@@ -823,6 +824,7 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
                 <ErrorAlert error={base.error} title={t("تعذّر تحميل بيانات المعاينة", "Couldn't load preview data")} />
               ) : null}
               <PreviewFrame
+                productRef={productRef}
                 base={liveBase}
                 document={previewDocument}
                 kind={kind}

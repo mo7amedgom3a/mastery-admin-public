@@ -379,7 +379,8 @@ function BuilderBody({
     () => (previewRuntime ? { type: "render", blocks: previewRuntime, page_id: previewPageId || activePage?.id || null } : null),
     [previewRuntime, previewPageId, activePage?.id],
   );
-  const previewChannel = usePreviewChannel("/preview/lab", previewMessage);
+  const previewTarget = useMemo(() => ({ kind: "lab" as const, key: labId }), [labId]);
+  const previewChannel = usePreviewChannel("/preview/lab", previewMessage, previewTarget);
 
   // Issue paths use indices (/pages/0/blocks/2/children/1/props/…); map them back to block ids.
   const paths = useMemo(() => blockPaths(pages), [pages]);
@@ -502,6 +503,7 @@ function BuilderBody({
             url={previewChannel.url}
             ready={previewChannel.ready}
             blocked={previewChannel.blocked}
+            tokenError={previewChannel.tokenError}
             device={previewDevice}
             title={t("معاينة المختبر", "Lab preview")}
             onLoad={previewChannel.notifyLoaded}

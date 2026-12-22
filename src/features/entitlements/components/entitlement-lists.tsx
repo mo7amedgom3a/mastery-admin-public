@@ -62,6 +62,10 @@ export function CustomerEntitlementsCard({ customerRef }: { customerRef: string 
 export function EntitlementDirectory({ productId, productTitle }: { productId?: string; productTitle?: string | null }) {
   const t = useT();
   const canGrant = useCan("customers.write");
+  // SEC-39: a bulk grant needs admin:access:bulk_grant on top of admin:customers:write.
+  const holdsBulkScope = useCan("customers.bulk_grant");
+  const holdsFullWrite = useCan("customers.write_full");
+  const canBulkGrant = holdsBulkScope && holdsFullWrite;
   const [importing, setImporting] = useState(false);
   const statusOptions = useStatusOptions();
   const { columns, dialogs } = useEntitlementColumns({ customer: true, product: !productId });
@@ -106,11 +110,24 @@ export function EntitlementDirectory({ productId, productTitle }: { productId?: 
         searchPlaceholder={t("ابحث بالعميل أو المنتج…", "Search customer or product…")}
         empty={t("لا وصول مطابق.", "No matching access.")}
         toolbar={productId && canGrant ? (
-          <Button icon="upload" label={t("استيراد من Excel", "Import from Excel")} onClick={() => setImporting(true)} />
+          <Button
+            icon="upload"
+            label={t("استيراد من Excel", "Import from Excel")}
+            disabled={!canBulkGrant}
+            title={
+              canBulkGrant
+                ? undefined
+                : t(
+                    "المنح الجماعي يحتاج صلاحيتي «منح الوصول جماعيًا» (admin:access:bulk_grant) وتعديل العملاء (admin:customers:write).",
+                    "Bulk grants need both “Bulk access grant” (admin:access:bulk_grant) and customer write (admin:customers:write).",
+                  )
+            }
+            onClick={() => setImporting(true)}
+          />
         ) : undefined}
       />
       {dialogs}
-      {importing && productId ? <AccessImportDialog productId={productId} productTitle={productTitle} onClose={() => setImporting(false)} /> : null}
+      {importing && productId && canBulkGrant ? <AccessImportDialog productId={productId} productTitle={productTitle} onClose={() => setImporting(false)} /> : null}
     </>
   );
 }

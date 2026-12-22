@@ -47,7 +47,13 @@ export type CopilotAttachment = AttachmentChip & { sourceId?: string };
 export type CopilotCompose = { text: string; send: boolean; nonce: number };
 
 export type ChatItem =
-  | { kind: "user"; id: string; text: string }
+  | {
+      kind: "user";
+      id: string;
+      text: string;
+      /** The earlier messages were folded into a summary: the agent reads them word for word from here on. */
+      summarised?: boolean;
+    }
   | {
       kind: "agent";
       id: string;
@@ -76,10 +82,12 @@ export type ChatItem =
 export type AgentItem = Extract<ChatItem, { kind: "agent" }>;
 
 /** Pairs each message with the reply it started (one chat turn each). */
-export function toTurns(items: ChatItem[]): { id: string; user: string | null; agent: AgentItem | null }[] {
-  const turns: { id: string; user: string | null; agent: AgentItem | null }[] = [];
+export type ChatTurnItem = { id: string; user: string | null; agent: AgentItem | null; summarised?: boolean };
+
+export function toTurns(items: ChatItem[]): ChatTurnItem[] {
+  const turns: ChatTurnItem[] = [];
   for (const item of items) {
-    if (item.kind === "user") turns.push({ id: item.id, user: item.text, agent: null });
+    if (item.kind === "user") turns.push({ id: item.id, user: item.text, agent: null, summarised: item.summarised });
     else if (turns.length && !turns[turns.length - 1].agent) turns[turns.length - 1].agent = item;
     else turns.push({ id: item.id, user: null, agent: item });
   }
@@ -213,7 +221,21 @@ export function itemsFromThread(detail: AgentThreadDetail): ChatItem[] {
         .filter((handoff): handoff is { from: string; to: string } => Boolean(handoff)),
     });
   }
-  return items;
+  return markSummarised(items, detail.runs);
+}
+
+/** The latest turn's memory trace names the first run the agent still reads word for word. */
+function markSummarised(items: ChatItem[], runs: AgentThreadDetail["runs"]): ChatItem[] {
+  let firstKept: string | undefined;
+  for (const run of runs) {
+    for (const step of (run.trace ?? []) as Record<string, unknown>[]) {
+      const memory = step.memory as { first_kept?: unknown } | undefined;
+      if (memory && typeof memory.first_kept === "string") firstKept = memory.first_kept;
+    }
+  }
+  if (!firstKept) return items;
+  const id = `${firstKept}-q`;
+  return items.map((item) => (item.kind === "user" && item.id === id ? { ...item, summarised: true } : item));
 }
 
 /** A new user message and the running agent reply it starts. */
@@ -304,6 +326,17 @@ export function applyAgentEvent(
       return {
         items: patchAgent(items, agentId, (item) => ({ ...item, files: withOutput(item.files, withoutType(event) as AgentFile) })),
       };
+    case "context_compacted": {
+      // The older messages were folded into a summary for this turn: one marker, above this message.
+      const at = items.findIndex((item) => item.id === agentId);
+      const userIndex = at > 0 && items[at - 1].kind === "user" ? at - 1 : -1;
+      if (userIndex < 0) return {};
+      return {
+        items: items.map((item, index) =>
+          item.kind === "user" ? { ...item, summarised: index === userIndex } : item,
+        ),
+      };
+    }
     case "handoff":
       return {
         items: patchAgent(items, agentId, (item) => ({

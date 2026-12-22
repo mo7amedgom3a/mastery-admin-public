@@ -15,7 +15,36 @@ const RISK: Record<AgentAction["risk"], BadgeDef> = {
   publish: { label: { ar: "نشر للعملاء", en: "Customer-visible" }, tone: "info" },
   destructive: { label: { ar: "إنهاء أو أرشفة", en: "Destructive" }, tone: "warning" },
   finance: { label: { ar: "مالي", en: "Money" }, tone: "danger" },
+  write: { label: { ar: "تعديل سجل منشور", en: "Live record edit" }, tone: "info" },
 };
+
+/** Where the proposal came from (`source`). */
+const SOURCE: Record<string, BadgeDef> = {
+  chat: { label: { ar: "من محادثة", en: "From a chat" }, tone: "neutral" },
+  mission: { label: { ar: "مهمة المنظمة", en: "Mission" }, tone: "neutral" },
+  cycle: { label: { ar: "دورة مجدولة", en: "Scheduled cycle" }, tone: "neutral" },
+  trigger: { label: { ar: "وكيل خلفية", en: "Background agent" }, tone: "neutral" },
+  mcp: { label: { ar: "تطبيق ذكاء اصطناعي (MCP)", en: "AI app (MCP)" }, tone: "info" },
+};
+
+const OTHER_ADMIN_BADGE: BadgeDef = { label: { ar: "يحتاج مشرفًا آخر", en: "Needs another admin" }, tone: "warning" };
+
+type FieldChange = { before?: unknown; after?: unknown; length?: number };
+
+/** `preview.changes` of a live-record edit (`{field: {before, after}}`), or null. */
+function changesOf(preview: Record<string, unknown>): [string, FieldChange][] | null {
+  const changes = preview.changes;
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) return null;
+  const rows = Object.entries(changes as Record<string, unknown>).filter(
+    (entry): entry is [string, FieldChange] => typeof entry[1] === "object" && entry[1] !== null,
+  );
+  return rows.length ? rows : null;
+}
+
+function showValue(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "—";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
 
 const STATUS: Record<AgentAction["status"], BadgeDef> = {
   proposed: { label: { ar: "بانتظار موافقتك", en: "Waiting for you" }, tone: "warning" },
@@ -477,7 +506,7 @@ function facts(preview: Record<string, unknown>, t: (ar: string, en: string) => 
 
 function nested(preview: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(preview).filter(([key, value]) =>
-    key !== "warnings" && typeof value === "object" && value !== null));
+    key !== "warnings" && key !== "changes" && typeof value === "object" && value !== null));
 }
 
 /**
@@ -524,6 +553,14 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
   const affects = Array.isArray(preview.affects_admins) ? (preview.affects_admins as unknown[]).map(String) : [];
   const affectsMe = isIam && !!me && affects.some((id) => id.toLowerCase() === me.toLowerCase());
   const needsTwo = isIam && (action.risk === "destructive" || preview.widens_access !== false);
+  // SEC-14: asked for through an AI app over /admin/mcp; the admin who asked cannot approve it. The list does not
+  // say who asked yet (`admin_id` when the API sends it), so a 403 on approve also marks it.
+  const requiresOther = Boolean(action.requires_other_admin);
+  const requester = (action as AgentAction & { admin_id?: string | null }).admin_id ?? null;
+  const [refusedForMe, setRefusedForMe] = useState(false);
+  const iRequested = requiresOther && (refusedForMe || (!!me && !!requester && requester.toLowerCase() === me.toLowerCase()));
+  const changes = changesOf(preview);
+  const viaClient = typeof preview.client === "string" && preview.client ? preview.client : null;
 
   const settle = (next: AgentAction) => {
     updateAction(next);
@@ -552,7 +589,10 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
         toast.error(t("تغيّر السجل منذ المعاينة", "The record changed since the preview"), t("راجع المعاينة الجديدة ثم وافق مجددًا.", "Review the new preview and approve again."));
       else toast.error(t("فشل التنفيذ", "The action failed"), String((decision.action.result as Record<string, unknown> | null)?.error ? JSON.stringify((decision.action.result as Record<string, unknown>).error) : ""));
     },
-    onError: (error) => toast.error(t("لم تتم الموافقة", "Not approved"), errorText(error)),
+    onError: (error) => {
+      if (requiresOther && error instanceof ApiError && error.status === 403) setRefusedForMe(true);
+      toast.error(t("لم تتم الموافقة", "Not approved"), errorText(error));
+    },
   });
   const reject = useMutation({
     mutationFn: () => rejectAgentAction(action.action_id, { reason: reason.trim() || null }),
@@ -581,14 +621,52 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
           <span className="ma-agent-proposal__tool" dir="ltr">{action.tool}</span>
         </div>
         <span className="ma-agent-proposal__badges">
-          <Badge def={RISK[action.risk]} />
+          <Badge def={RISK[action.risk] ?? { label: { ar: action.risk, en: action.risk }, tone: "neutral" }} />
           <Badge def={STATUS[action.status]} />
+          {action.source ? <Badge def={SOURCE[action.source] ?? { label: { ar: action.source, en: action.source }, tone: "neutral" }} /> : null}
+          {requiresOther && open ? <Badge def={OTHER_ADMIN_BADGE} /> : null}
           {needsTwo && action.status === "proposed" ? (
             <Badge def={{ label: { ar: "يحتاج موافقتين", en: "Needs 2 approvers" }, tone: "warning" }} />
           ) : null}
         </span>
       </header>
       {isIam ? <IamChange preview={preview} affectsMe={affectsMe && open} /> : null}
+      {requiresOther && open ? (
+        <p className="ma-agent-proposal__note">
+          {iRequested
+            ? t("طلبتَ هذا عبر تطبيق ذكاء اصطناعي، فيجب أن يعتمده مشرف آخر.", "You asked for this through an AI app, so another admin must approve it.")
+            : t("طُلب عبر تطبيق ذكاء اصطناعي (MCP)؛ لا يعتمده إلا مشرف غير من طلبه.", "Requested through an AI app (MCP); only an admin other than the requester can approve it.")}
+          {viaClient ? <> · <bdi>{viaClient}</bdi></> : null}
+        </p>
+      ) : null}
+      {changes ? (
+        <div className="ma-agent-proposal__text">
+          <span className="ma-agent-proposal__text-label">{t("ما سيتغير", "What changes")}</span>
+          <table className="ma-table" style={{ width: "100%" }}>
+            <thead>
+              <tr>
+                <th scope="col">{t("الحقل", "Field")}</th>
+                <th scope="col">{t("قبل", "Before")}</th>
+                <th scope="col">{t("بعد", "After")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {changes.map(([field, change]) => (
+                <tr key={field}>
+                  <td dir="ltr">{field}</td>
+                  <td dir="auto" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                    <del>{showValue(change.before)}</del>
+                  </td>
+                  <td dir="auto" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                    <ins>{showValue(change.after)}</ins>
+                    {typeof change.length === "number" ? <span className="ma-cell-sub"> ({change.length})</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
 
       {shown.length ? (
         <dl className="ma-agent-proposal__facts">
@@ -736,8 +814,8 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
                 : action.tool === "refunds.approve" ? t("موافقة ودفع الاسترداد", "Approve & pay the refund")
                 : t("موافقة وتنفيذ", "Approve & run")}
               onClick={() => approve.mutate()}
-              disabled={pending || amountInvalid || iApprovedFirst}
-              title={iApprovedFirst ? t("يلزم مسؤول آخر", "Another admin must approve") : undefined}
+              disabled={pending || amountInvalid || iApprovedFirst || iRequested}
+              title={iApprovedFirst || iRequested ? t("يلزم مسؤول آخر", "Another admin must approve") : undefined}
               aria-busy={approve.isPending}
             />
           </footer>

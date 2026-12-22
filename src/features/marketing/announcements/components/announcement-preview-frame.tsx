@@ -9,11 +9,13 @@ import { usePreviewChannel, type PreviewDevice } from "@/features/learning/studi
  * Live preview: the storefront's real announcement bar above the real header (`mastery-front /preview/announcement-bar`).
  * The editor posts the bar in the public API shape — saved items with unsaved edits on top — on every change.
  */
-export function AnnouncementPreviewFrame({ bar }: { bar: Record<string, unknown> }) {
+/** `barId`: the bar the preview token is issued for (SEC-15). */
+export function AnnouncementPreviewFrame({ bar, barId }: { bar: Record<string, unknown>; barId: string }) {
   const t = useT();
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const message = useMemo(() => ({ type: "render", kind: "announcement-bar", bar }), [bar]);
-  const { frameRef, url, ready, blocked, reload, notifyLoaded } = usePreviewChannel("/preview/announcement-bar", message);
+  const target = useMemo(() => ({ kind: "announcement_bar" as const, key: barId || "new" }), [barId]);
+  const { frameRef, url, ready, blocked, reload, notifyLoaded, tokenError } = usePreviewChannel("/preview/announcement-bar", message, target);
 
   return (
     <div className="ma-ann-preview">
@@ -37,6 +39,7 @@ export function AnnouncementPreviewFrame({ bar }: { bar: Record<string, unknown>
         title={t("معاينة شريط الإعلانات", "Announcement bar preview")}
         onLoad={notifyLoaded}
         onRetry={reload}
+        tokenError={tokenError}
       />
     </div>
   );

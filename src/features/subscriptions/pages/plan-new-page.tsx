@@ -235,7 +235,7 @@ export default function SubscriptionPlanNewPage() {
         </div>
 
         <div style={{ position: "sticky", insetBlockStart: "var(--space-4)" }}>
-          <PlanPreviewPanel plan={preview} />
+          <PlanPreviewPanel plan={preview} previewKey="new" />
         </div>
       </form>
     </>

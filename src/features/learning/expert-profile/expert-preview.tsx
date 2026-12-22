@@ -22,7 +22,8 @@ export function ExpertPreview({
 }) {
   const t = useT();
   const message = useMemo(() => ({ type: "render", readme: readme ?? null, blocks: blocks ?? null }), [readme, blocks]);
-  const { frameRef, url, ready, blocked } = usePreviewChannel(`/preview/expert/${encodeURIComponent(expertKey)}`, message);
+  const target = useMemo(() => ({ kind: "expert" as const, key: expertKey }), [expertKey]);
+  const { frameRef, url, ready, blocked, reload, tokenError } = usePreviewChannel(`/preview/expert/${encodeURIComponent(expertKey)}`, message, target);
   return (
     <StorefrontViewport
       frameRef={frameRef}
@@ -30,6 +31,8 @@ export function ExpertPreview({
       ready={ready}
       blocked={blocked}
       device={device}
+      tokenError={tokenError}
+      onRetry={reload}
       title={t("معاينة صفحة المدرّب", "Expert page preview")}
     />
   );

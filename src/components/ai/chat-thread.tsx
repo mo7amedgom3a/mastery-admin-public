@@ -146,6 +146,17 @@ export function UserBubble({ text, fresh }: { text: string; fresh?: boolean }) {
   );
 }
 
+/** A quiet divider: the messages above it were folded into a summary the agent reads instead. */
+export function SummaryMarker({ label, hint }: { label: string; hint: string }) {
+  return (
+    <div role="note" title={hint} className="flex items-center gap-2 text-[12px] text-fg-muted">
+      <span aria-hidden className="h-px flex-1 bg-[var(--border)]" />
+      <span dir="auto" className="shrink-0">{label}</span>
+      <span aria-hidden className="h-px flex-1 bg-[var(--border)]" />
+    </div>
+  );
+}
+
 const iconButton = cn(
   "group/tip relative flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-fg-muted outline-hidden cursor-pointer",
   "transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",

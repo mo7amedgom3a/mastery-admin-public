@@ -132,8 +132,12 @@ const args = new Set(process.argv.slice(2));
 const includeMutations = args.has("--include-mutations");
 const failOnSkip = args.has("--fail-on-skip");
 const apiOrigin = process.env.API_BASE_URL ?? "http://localhost:8000";
-const adminEmail = process.env.API_TEST_ADMIN_EMAIL ?? "admin@masteryacademy.site";
-const adminPassword = process.env.API_TEST_ADMIN_PASSWORD ?? "Admin@12345";
+const adminEmail = process.env.API_TEST_ADMIN_EMAIL ?? "";
+const adminPassword = process.env.API_TEST_ADMIN_PASSWORD ?? "";
+if (!adminEmail || !adminPassword) {
+  console.error("Set API_TEST_ADMIN_EMAIL and API_TEST_ADMIN_PASSWORD (a local dev admin).");
+  process.exit(1);
+}
 /** Milliseconds to wait between requests; raise it if the backend rate-limits (default 120ms). */
 const requestDelayMs = Number(process.env.API_TEST_DELAY_MS ?? 120);
 /** How many times to retry a 429/503 before failing. */

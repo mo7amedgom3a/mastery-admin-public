@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
+  adminRevokeAllSessions,
   activateMfa,
   disableMfa,
   enrollMfa,
@@ -14,6 +15,7 @@ import {
 import { useAdminAuth } from "@/lib/auth/store";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 /** The signed-in admin's own two-factor sign-in (TOTP authenticator app). */
 export default function MySecurityPage() {
@@ -27,6 +29,16 @@ export default function MySecurityPage() {
   const navigate = useNavigate();
   const logout = useAdminAuth((state) => state.logout);
   const refresh = () => queryClient.invalidateQueries({ queryKey: securityKeys.mfa() });
+  const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
+  const signOutAll = useMutation({
+    mutationFn: adminRevokeAllSessions,
+    onSuccess: async () => {
+      setConfirmSignOutAll(false);
+      // The cookies are already cleared; this only resets the session store and the other tabs.
+      await logout().catch(() => undefined);
+      navigate("/login", { replace: true });
+    },
+  });
 
   const enroll = useMutation({ mutationFn: enrollMfa, onSuccess: setEnrollment });
   const activate = useMutation({
@@ -201,6 +213,34 @@ export default function MySecurityPage() {
           </div>
         )}
       </Card>
+
+      <Card title={t("الجلسات", "Sessions")}>
+        <div className="ma-form">
+          <p className="ma-muted">
+            {t(
+              "يُنهي كل جلساتك على كل الأجهزة (وهذه منها)، وكل رموز الذكاء الاصطناعي والتطبيقات المرتبطة باسمك. ستحتاج إلى تسجيل الدخول من جديد.",
+              "Ends all your sessions on every device (this one included), and every AI token and connected AI app of yours. You will need to sign in again.",
+            )}
+          </p>
+          <div>
+            <Button kind="danger" icon="logout" label={t("تسجيل الخروج من كل الأجهزة", "Sign out from all devices")} onClick={() => setConfirmSignOutAll(true)} />
+          </div>
+          <ErrorAlert error={signOutAll.error} />
+        </div>
+      </Card>
+      <ConfirmModal
+        open={confirmSignOutAll}
+        onOpenChange={setConfirmSignOutAll}
+        title={t("تسجيل الخروج من كل الأجهزة", "Sign out from all devices")}
+        message={t(
+          "ستنتهي كل جلساتك فورًا، ويتوقف كل رمز ذكاء اصطناعي وكل تطبيق مرتبط باسمك.",
+          "All your sessions end now, and every AI token and connected app of yours stops working.",
+        )}
+        confirmLabel={t("الخروج من الكل", "Sign out everywhere")}
+        tone="danger"
+        loading={signOutAll.isPending}
+        onConfirm={() => signOutAll.mutate()}
+      />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 
 import type { PreviewKind, StudioDocument } from "@/lib/api";
+import { previewTokenKind } from "@/lib/api/system/preview-tokens";
 import { useT } from "@/lib/i18n";
 
 import { StorefrontViewport } from "./storefront-frame";
@@ -14,6 +15,7 @@ import { usePreviewChannel, type PreviewDevice } from "./use-preview-channel";
 export type { PreviewDevice } from "./use-preview-channel";
 
 export function PreviewFrame({
+  productRef,
   base,
   document,
   kind,
@@ -21,6 +23,8 @@ export function PreviewFrame({
   focusBlockId,
   readme,
 }: {
+  /** The product's ref: the key the preview token is issued for. */
+  productRef: string;
   base: unknown;
   document: StudioDocument;
   kind: PreviewKind;
@@ -35,7 +39,8 @@ export function PreviewFrame({
     () => ({ type: "render", kind, base, document, readme: readme ?? null }),
     [kind, base, document, readme],
   );
-  const { frameRef, url, ready, blocked, post } = usePreviewChannel("/preview/product", message);
+  const target = useMemo(() => ({ kind: previewTokenKind(kind), key: productRef }), [kind, productRef]);
+  const { frameRef, url, ready, blocked, post, reload, tokenError } = usePreviewChannel("/preview/product", message, target);
 
   useEffect(() => {
     if (!ready || !focusBlockId) return;
@@ -44,6 +49,7 @@ export function PreviewFrame({
 
   return (
     <StorefrontViewport frameRef={frameRef} url={url} ready={ready} blocked={blocked} device={device}
+      tokenError={tokenError} onRetry={reload}
       title={t("معاينة صفحة الدورة", "Course page preview")} />
   );
 }

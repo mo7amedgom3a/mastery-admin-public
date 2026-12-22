@@ -102,7 +102,8 @@ export function LabPreviewCard({ detail }: { detail: LabDetail }) {
     };
   }, [supported, lab, detail.definition, scenario, content, pages, pageId, scenarios]);
 
-  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null);
+  const previewTarget = useMemo(() => ({ kind: "lab" as const, key: lab.slug }), [lab.slug]);
+  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null, previewTarget);
 
   return (
     <Card
@@ -149,6 +150,7 @@ export function LabPreviewCard({ detail }: { detail: LabDetail }) {
             url={channel.url}
             ready={channel.ready}
             blocked={channel.blocked}
+            tokenError={channel.tokenError}
             device={device}
             title={t("معاينة المختبر", "Lab preview")}
             onLoad={channel.notifyLoaded}

@@ -25,7 +25,7 @@ npm run dev        # http://localhost:5173 (or any free port)
   runtime variable on the project (production `https://api.v3.emasteryacademy.com`, preview the dev
   API `https://masteryacademy.site`), so the admin cookies stay first-party. `public/_routes.json`
   limits Function invocations to API requests. Build-time `VITE_*` values are set in the workflow.
-- Sign in at `/login` (`admin@masteryacademy.site` / `Admin@12345` in dev). Session store:
+- Sign in at `/login` (a local dev admin; credentials are never kept in this repo). Session store:
   `src/lib/auth/store.ts` (zustand, silent refresh, cross-tab BroadcastChannel).
 
 ## Access management (IAM)

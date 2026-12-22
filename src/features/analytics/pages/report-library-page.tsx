@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
+  ApiError,
   deleteReportFile,
   getReportFileLink,
   listReportFiles,
@@ -71,7 +72,12 @@ export default function ReportLibraryPage() {
     try {
       await downloadReportFile(file.file_id);
     } catch (error) {
-      setDownloadError(error);
+      // 404: the file expired or you may no longer open it (SEC-03).
+      setDownloadError(
+        error instanceof ApiError && error.status === 404
+          ? new Error(t("التقرير غير متاح: انتهت مدته أو لم تعد تملك صلاحية فتحه.", "This report is unavailable: it expired or you may no longer open it."))
+          : error,
+      );
     } finally {
       setDownloading(null);
     }
@@ -92,6 +98,24 @@ export default function ReportLibraryPage() {
     { key: "kind", header: t("الصيغة", "Format"), cell: (row) => <span className="ma-badge ma-badge--neutral">{KIND_LABEL[row.kind] ?? row.kind}</span>, exportValue: (row) => KIND_LABEL[row.kind] ?? row.kind },
     { key: "source", header: t("المصدر", "Source"), cell: (row) => <Badge def={SOURCE_BADGE[row.source]} />, exportValue: (row) => row.source },
     { key: "by", header: t("أنشأه", "Created by"), cell: (row) => (row.mine ? t("أنت", "You") : row.created_by || "—"), exportValue: (row) => row.created_by ?? "" },
+    {
+      key: "scopes",
+      header: t("يراه من يملك", "Visible to holders of"),
+      exportValue: (row) => (row.required_scopes ?? []).join(", "),
+      cell: (row) =>
+        row.required_scopes == null ? (
+          <span className="ma-help">{t("أنت والمشرف العام", "You and super admins")}</span>
+        ) : row.required_scopes.includes("*") ? (
+          <Badge def={{ label: { ar: "المشرف العام فقط", en: "Super admins only" }, tone: "warning" }} />
+        ) : (
+          <span className="ma-cell-flex" style={{ gap: 4, flexWrap: "wrap" }}>
+            {row.required_scopes.slice(0, 4).map((scope) => (
+              <Badge key={scope} def={{ label: { ar: scope, en: scope }, tone: "neutral" }} />
+            ))}
+            {row.required_scopes.length > 4 ? <span className="ma-help" title={row.required_scopes.join(", ")}>+{row.required_scopes.length - 4}</span> : null}
+          </span>
+        ),
+    },
     { key: "size", header: t("الحجم", "Size"), align: "end", cell: (row) => <span className="ma-num">{formatSize(row.size_bytes)}</span>, exportKind: "number", exportValue: (row) => row.size_bytes },
     {
       key: "created",
@@ -122,7 +146,9 @@ export default function ReportLibraryPage() {
             disabled={downloading === row.file_id}
             onClick={() => void download(row)}
           />
-          <Button sm kind="ghost" icon="trash" label={t("حذف", "Delete")} onClick={() => setDeleting(row)} />
+          {row.can_delete ?? row.mine ? (
+            <Button sm kind="ghost" icon="trash" label={t("حذف", "Delete")} onClick={() => setDeleting(row)} />
+          ) : null}
         </span>
       ),
     },

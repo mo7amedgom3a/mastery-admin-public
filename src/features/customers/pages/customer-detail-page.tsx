@@ -38,6 +38,7 @@ import { CustomerQuizAttemptsCard } from "@/features/customers/components/custom
 import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
 import { LmsEmailConfirmationValue } from "@/features/customers/components/lms-email-confirmation";
 import { CustomerActivityCard } from "@/features/observability/components/customer-activity-card";
+import { CustomerEmailsCard } from "@/features/emails/components/customer-emails-card";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
   { value: "active", ar: "تفعيل", en: "Activate" },
@@ -210,6 +211,11 @@ export default function CustomerDetailPage() {
             {!readOnly && profile.customer_id && can("affiliates.read") ? (
               <div className="ma-section-gap">
                 <CustomerReferralsCard customerId={profile.customer_id} />
+              </div>
+            ) : null}
+            {profile.customer_id && can("emails.read") ? (
+              <div className="ma-section-gap">
+                <CustomerEmailsCard customerId={profile.customer_id} />
               </div>
             ) : null}
             {profile.customer_id && canSeeSecurity ? <CustomerRiskCard customerId={profile.customer_id} /> : null}

@@ -18,6 +18,8 @@
 @import "./support-chat.css" layer(components);
 @import "./agents.css" layer(components);
 @import "./executive.css" layer(components);
+/* Email studio: e-mail types, template / layout editors, sent log. */
+@import "./emails.css" layer(components);
 @import "./print.css" layer(components);
 /* QA UI/UX pass (BUG-086–097): unified tables and type, loaded last so it wins within the layer. */
 @import "./qa-uiux.css" layer(components);

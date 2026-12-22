@@ -104,7 +104,11 @@ export type InboundEvent = {
   replay_reason: string;
 };
 
-export type InboundEventDetail = InboundEvent & { payload: Record<string, unknown> };
+export type InboundEventDetail = InboundEvent & {
+  payload: Record<string, unknown>;
+  /** SEC-31: customer personal data was masked in `payload` (the viewer lacks the customer-data scope). */
+  personal_data_hidden?: boolean;
+};
 
 export type InboundEventPage = { items: InboundEvent[]; total: number; limit: number; offset: number };
 

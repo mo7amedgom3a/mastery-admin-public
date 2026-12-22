@@ -587,6 +587,14 @@ export function WebhooksPage() {
               [t("الحالة", "Status"), <Badge key="s" def={INBOUND_STATUS[detail.data.status]} />],
               [t("إعادة المعالجة", "Replay"), detail.data.replay_reason],
             ]} />
+            {detail.data.personal_data_hidden ? (
+              <p className="ma-help" style={{ margin: 0 }} role="note">
+                {t(
+                  "أُخفيت البيانات الشخصية للعميل في هذا الحدث (الاسم والبريد والهاتف والعنوان) لأن صلاحياتك لا تشمل المدفوعات أو بيانات العملاء.",
+                  "The customer's personal data (name, email, phone, address) is hidden in this event because your permissions cover neither payments nor customer data.",
+                )}
+              </p>
+            ) : null}
             <pre dir="ltr" style={{ margin: 0, fontSize: 12, maxHeight: 360, overflow: "auto", background: "var(--fill-soft)", padding: "var(--space-2)", borderRadius: "var(--radius-control)" }}>
               {JSON.stringify(detail.data.payload, null, 2)}
             </pre>

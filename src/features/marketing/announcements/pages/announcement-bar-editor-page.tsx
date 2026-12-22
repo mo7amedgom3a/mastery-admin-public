@@ -489,7 +489,7 @@ function Editor({ bar }: { bar: AnnouncementBarAdmin }) {
 
         <div className="ma-ann-layout__side">
           <Card>
-            <AnnouncementPreviewFrame bar={previewBar} />
+            <AnnouncementPreviewFrame bar={previewBar} barId={String(bar.bar_id)} />
             <p className="ma-help" style={{ marginBlockStart: "var(--space-2)" }}>
               {t(
                 "المعاينة تعرض التعديلات غير المحفوظة. العناصر المخفية (كوبون منتهٍ مثلاً) لا تظهر كما في المتجر.",

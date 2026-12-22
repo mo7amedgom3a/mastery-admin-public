@@ -46,7 +46,16 @@ import SearchIndexPage from "@/features/settings/pages/search-index-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
 import AdminAiAccessPage from "@/features/settings/pages/ai-access-page";
 import WebhooksPage from "@/features/settings/pages/webhooks-page";
+import { EmailTypesPage } from "@/features/emails/pages/email-types-page";
+import { EmailTypePage } from "@/features/emails/pages/email-type-page";
+import { EmailTemplateStudioPage } from "@/features/emails/pages/email-template-studio-page";
+import { EmailLayoutsPage } from "@/features/emails/pages/email-layouts-page";
+import { EmailLayoutStudioPage } from "@/features/emails/pages/email-layout-studio-page";
+import { EmailLogPage } from "@/features/emails/pages/email-log-page";
+import { EmailRulesPage } from "@/features/emails/pages/email-rules-page";
+import { EmailRulePage } from "@/features/emails/pages/email-rule-page";
 import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
+import AgentMemoryPage from "@/features/agents/pages/agent-memory-page";
 import AgentRunsPage from "@/features/agents/pages/agent-runs-page";
 import PartnersPage from "@/features/marketing/pages/partners-page";
 import PartnerNewPage from "@/features/marketing/pages/partner-new-page";
@@ -114,6 +123,8 @@ import LabAnalyticsPage from "@/features/learning/labs/pages/lab-analytics-page"
 import LabAssignmentsPage from "@/features/learning/labs/pages/lab-assignments-page";
 import ChangeRequestsPage from "@/features/learning/labs/pages/change-requests-page";
 import ChangeRequestPage from "@/features/learning/labs/pages/change-request-page";
+import LabBuildsPage from "@/features/learning/labs/builds/lab-builds-page";
+import LabBuildPage from "@/features/learning/labs/builds/lab-build-page";
 import AiAccessPage from "@/features/learning/labs/pages/ai-access-page";
 import OAuthConsentPage from "@/features/settings/pages/oauth-consent-page";
 import AnalyticsSalesPage, {
@@ -216,6 +227,9 @@ export const ROUTER = createBrowserRouter([
       // Publish review requests (AI-authored drafts) and AI access tokens for MCP clients.
       { path: "learning/labs/changes", element: <ChangeRequestsPage /> },
       { path: "learning/labs/changes/:changeRequestId", element: <ChangeRequestPage /> },
+      // Background builds by the labs agent (durable workflow): follow, answer, cancel.
+      { path: "learning/labs/builds", element: <RequireScope permission="agents.use"><LabBuildsPage /></RequireScope> },
+      { path: "learning/labs/builds/:buildId", element: <RequireScope permission="agents.use"><LabBuildPage /></RequireScope> },
       { path: "learning/labs/ai", element: <RequireScope permission="labs.ai"><AiAccessPage /></RequireScope> },
       { path: "learning/labs/:labId", element: <LabDetailPage /> },
       { path: "learning/labs/:labId/edit", element: <LabStudioPage />, handle: { studio: true } },
@@ -381,10 +395,20 @@ export const ROUTER = createBrowserRouter([
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
       { path: "settings/webhooks", element: <RequireScope permission="webhooks.read"><WebhooksPage /></RequireScope> },
+      // Email studio: types, version studio, layouts, sent log.
+      { path: "emails", element: <RequireScope permission="emails.read"><EmailTypesPage /></RequireScope> },
+      { path: "emails/types/:typeKey", element: <RequireScope permission="emails.read"><EmailTypePage /></RequireScope> },
+      { path: "emails/templates/:templateId/studio", element: <RequireScope permission="emails.read"><EmailTemplateStudioPage /></RequireScope>, handle: { studio: true } },
+      { path: "emails/layouts", element: <RequireScope permission="emails.read"><EmailLayoutsPage /></RequireScope> },
+      { path: "emails/layouts/:layoutKey/studio", element: <RequireScope permission="emails.read"><EmailLayoutStudioPage /></RequireScope>, handle: { studio: true } },
+      { path: "emails/log", element: <RequireScope permission="emails.read"><EmailLogPage /></RequireScope> },
+      { path: "emails/rules", element: <RequireScope permission="emails.read"><EmailRulesPage /></RequireScope> },
+      { path: "emails/rules/:ruleId", element: <RequireScope permission="emails.read"><EmailRulePage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },
       { path: "settings/copilot", element: <Navigate to="/ai/agents/actions" replace /> },
       { path: "ai/agents/actions", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },
       { path: "ai/agents/runs", element: <RequireScope permission="agents.use"><AgentRunsPage /></RequireScope> },
+      { path: "ai/agents/memory", element: <RequireScope permission="agents.use"><AgentMemoryPage /></RequireScope> },
 
       // Unknown paths stay in the shell and say so, instead of silently bouncing to the dashboard.
       { path: "*", element: <NotFoundPage /> },
