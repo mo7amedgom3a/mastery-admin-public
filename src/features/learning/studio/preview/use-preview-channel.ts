@@ -64,7 +64,10 @@ export function usePreviewChannel(
   const url = token ? storefrontPreviewUrl(path, token, nonce) : "about:blank";
   const origin = new URL(STOREFRONT_ORIGIN).origin;
   const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
+  // The URL whose page said `ready`: a new URL (first token, refreshed token, retry) is a new page.
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
+  const ready = readyUrl !== null && readyUrl === url;
+  const urlRef = useRef(url);
   // Bumped on every `ready`, so a reloaded frame gets the current draft again.
   const [handshake, setHandshake] = useState(0);
   const [blocked, setBlocked] = useState(false);
@@ -77,7 +80,7 @@ export function usePreviewChannel(
       if (event.origin !== origin || event.data?.source !== "mastery-preview") return;
       if (event.data.type === "ready") {
         readyRef.current = true;
-        setReady(true);
+        setReadyUrl(urlRef.current);
         setHandshake((n) => n + 1);
       }
     };
@@ -85,18 +88,14 @@ export function usePreviewChannel(
     return () => window.removeEventListener("message", onMessage);
   }, [origin]);
 
-  // A new URL (first token, refreshed token, retry) is a new page: wait for its handshake again.
+  // A new URL is a new page: wait for its handshake again.
   useEffect(() => {
+    urlRef.current = url;
     if (!token) return;
     readyRef.current = false;
-    setReady(false);
     const watchdog = window.setTimeout(() => setBlocked(!readyRef.current), 10000);
     return () => window.clearTimeout(watchdog);
-  }, [token, nonce]);
-
-  useEffect(() => {
-    if (tokenQuery.isError) setBlocked(true);
-  }, [tokenQuery.isError]);
+  }, [url, token]);
 
   const post = useCallback(
     (data: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ source: "mastery-studio", ...data }, origin),
@@ -119,7 +118,7 @@ export function usePreviewChannel(
   const refetchToken = tokenQuery.refetch;
   const reload = useCallback(() => {
     readyRef.current = false;
-    setReady(false);
+    setReadyUrl(null);
     setBlocked(false);
     setHandshake(0);
     setNonce((value) => value + 1);
@@ -135,5 +134,14 @@ export function usePreviewChannel(
     frame.current?.contentWindow?.postMessage({ source: "mastery-studio", type: "hello" }, origin);
   }, [origin, token]);
 
-  return { frameRef: frame, url, ready, tokenError: tokenQuery.error, blocked, post, reload, notifyLoaded };
+  return {
+    frameRef: frame,
+    url,
+    ready,
+    tokenError: tokenQuery.error,
+    blocked: blocked || tokenQuery.isError,
+    post,
+    reload,
+    notifyLoaded,
+  };
 }

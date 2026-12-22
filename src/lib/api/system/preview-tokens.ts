@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiPost } from "@/lib/api/client";
+import type { PreviewKind } from "@/lib/api/contract";
 import type { SuccessResponse } from "@/lib/api/operation-types";
 
 type CreatePreviewTokenOp = "create_preview_token_api_v1_admin_preview_tokens_post";
@@ -51,6 +52,12 @@ export const previewTokenQueries = {
       refetchOnWindowFocus: false,
     }),
 };
+
+/** The preview-token kind of a studio product type: courses, diplomas and live diplomas are `product`. */
+export function previewTokenKind(kind: PreviewKind): PreviewTokenKind {
+  if (kind === "package" || kind === "bundle" || kind === "consultation") return kind;
+  return "product";
+}
 
 /** `url` with `token` set as a query parameter (keeps any query it already has). */
 export function withPreviewToken(url: string, token: string): string {

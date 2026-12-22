@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 
 import type { PreviewKind, StudioDocument } from "@/lib/api";
-import type { PreviewTokenKind } from "@/lib/api/system/preview-tokens";
+import { previewTokenKind } from "@/lib/api/system/preview-tokens";
 import { useT } from "@/lib/i18n";
 
 import { StorefrontViewport } from "./storefront-frame";
@@ -13,12 +13,6 @@ import { usePreviewChannel, type PreviewDevice } from "./use-preview-channel";
  */
 
 export type { PreviewDevice } from "./use-preview-channel";
-
-/** The preview-token kind of a studio product type (SEC-15). */
-export function previewTokenKind(kind: PreviewKind): PreviewTokenKind {
-  if (kind === "package" || kind === "bundle" || kind === "consultation") return kind;
-  return "product";
-}
 
 export function PreviewFrame({
   productRef,
