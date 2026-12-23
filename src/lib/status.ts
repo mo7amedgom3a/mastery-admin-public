@@ -261,3 +261,11 @@ export function lmsEmailBadge(confirmed: boolean): BadgeDef {
 }
 
 export const LMS_STOPPED_BADGE: BadgeDef = { label: { ar: "موقوف في المنصة", en: "Stopped in the LMS" }, tone: "warning" };
+
+/** Who took the payment. The gateway is the only payment method stored: card details stay with it. */
+export function paymentProviderLabel(provider: string | null | undefined, lang: "ar" | "en"): string {
+  if (provider === "stripe") return "Stripe";
+  if (provider === "tamara") return lang === "ar" ? "تمارا" : "Tamara";
+  if (provider === "free") return lang === "ar" ? "مجاني" : "Free";
+  return provider || "—";
+}

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { type ReactNode, useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -16,7 +16,7 @@ import { badgeLabel } from "@/lib/export/columns";
 import { useTableExport } from "@/lib/export/use-table-export";
 import type { ExportColumn } from "@/lib/export/types";
 import { ExportActions } from "@/components/reports/export-actions";
-import { initialsOf, orderStatusBadge, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
+import { initialsOf, orderStatusBadge, paymentProviderLabel, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Avatar, Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -27,6 +27,7 @@ import { customerHref, isLegacy, paymentHref, productHref, refParam, refundCaseH
 import { createRefundCase, refundCasesQueries } from "@/lib/api/sales/refund-cases";
 import { useCan } from "@/lib/permissions";
 
+import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
 
 export default function OrderDetailPage() {
@@ -124,9 +125,16 @@ export default function OrderDetailPage() {
                   rows={[
                     [t("حالة المتابعة", "Follow-up status"), <OrderFollowUp key="follow-up" orderRef={data.ref} value={data.follow_up_status} />],
                     [t("الحالة", "Status"), <Badge key="s" def={orderStatusBadge(data.status)} />],
+                    [t("الكوبون", "Coupon"), <OrderCoupon key="coupon" order={data} />],
+                    ...(data.subtotal_minor != null
+                      ? ([[t("قبل الخصم والضريبة", "Before discount and tax"), <span className="ma-num" key="sub">{formatMinor(data.subtotal_minor, data.currency_code)}</span>]] as [string, ReactNode][])
+                      : []),
+                    ...(data.tax_minor
+                      ? ([[t("الضريبة", "Tax"), <span className="ma-num" key="tax">{formatMinor(data.tax_minor, data.currency_code)}</span>]] as [string, ReactNode][])
+                      : []),
                     [t("الإجمالي", "Total"), <span className="ma-num" key="t">{formatMinor(data.amount_minor, data.currency_code)}</span>],
                     [t("حالة الدفع", "Payment status"), <Badge key="p" def={paymentStatusBadge(data.payment_status)} />],
-                    [t("البوابة", "Gateway"), data.payment_provider || "—"],
+                    [t("طريقة الدفع", "Payment method"), paymentProviderLabel(data.payment_provider, lang)],
                     [t("حالة التنفيذ", "Fulfilment"), data.fulfillment_status || "—"],
                     [t("الفواتير", "Invoices"), data.invoice_count],
                   ]}
@@ -158,9 +166,6 @@ export default function OrderDetailPage() {
                     [t("أُنشئ", "Created"), formatDateTime(data.created_at)],
                     [t("تاريخ الطلب", "Placed"), formatDateTime(data.placed_at)],
                     [t("معرّف الطلب", "Order id"), <bdi key="id" className="ma-num">{data.order_id ?? data.legacy_order_id ?? "—"}</bdi>],
-                    ...(data.subtotal_minor != null
-                      ? ([[t("قبل الضريبة", "Subtotal"), formatMinor(data.subtotal_minor, data.currency_code)]] as [string, string][])
-                      : []),
                     ...(data.notes ? ([[t("ملاحظات", "Notes"), data.notes]] as [string, string][]) : []),
                   ]}
                 />

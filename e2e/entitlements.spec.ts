@@ -60,7 +60,7 @@ test.describe.serial("admin entitlement controls", () => {
   });
 
   test("extend, suspend, reinstate and revoke from the customer page", async ({ page, request }) => {
-    await page.goto(`/customers/${encodeURIComponent(seeded!.customerRef)}`);
+    await page.goto(`/customers/${encodeURIComponent(seeded!.customerRef)}?tab=access`);
     await expect(accessRow(page)).toBeVisible();
 
     // Extend by the default 30 days.
@@ -94,7 +94,7 @@ test.describe.serial("admin entitlement controls", () => {
   });
 
   test("the history shows the admin changes", async ({ page }) => {
-    await page.goto(`/customers/${encodeURIComponent(seeded!.customerRef)}`);
+    await page.goto(`/customers/${encodeURIComponent(seeded!.customerRef)}?tab=access`);
     await accessRow(page).getByRole("button", { name: /^(Details|التفاصيل)$/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(/\+30/);

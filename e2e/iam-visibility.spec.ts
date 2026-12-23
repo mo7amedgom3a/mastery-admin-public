@@ -106,7 +106,7 @@ test.describe.serial("IAM: visibility and least privilege per persona", () => {
     const customerRef = await qaCustomerRef(request);
 
     const reader = await pageFor(browser, agent);
-    await reader.goto(`/customers/${encodeURIComponent(customerRef)}`);
+    await reader.goto(`/customers/${encodeURIComponent(customerRef)}?tab=access`);
     await expect(reader.getByRole("heading").first()).toBeVisible();
     await expect(reader.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
     await expect(reader.getByRole("button", { name: "Grant access" })).toHaveCount(0);

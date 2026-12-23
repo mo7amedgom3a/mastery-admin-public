@@ -6245,6 +6245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A customer's orders in full
+         * @description The customer's orders (both systems, newest first), each with its lines, coupon and discount, payment attempts, refunds and invoices: the data of the customer's order export. Legacy orders have the gateway reference only. Requires `admin:orders:read` and `admin:payments:read` (or their write permissions).
+         */
+        get: operations["list_order_transactions_api_v1_admin_orders_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{order_ref}": {
         parameters: {
             query?: never;
@@ -21997,6 +22017,20 @@ export interface components {
              * @enum {string}
              */
             follow_up_status: "new" | "in_progress" | "failure" | "success" | "not_completed";
+            /** Product Titles */
+            product_titles?: string[];
+            /** Subtotal Minor */
+            subtotal_minor?: number | null;
+            /** Discount Minor */
+            discount_minor?: number | null;
+            /** Voucher Minor */
+            voucher_minor?: number | null;
+            /** Tax Minor */
+            tax_minor?: number | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Coupon Name */
+            coupon_name?: string | null;
         };
         /** AdminOrderDetail */
         AdminOrderDetail: {
@@ -22050,16 +22084,26 @@ export interface components {
              * @enum {string}
              */
             follow_up_status: "new" | "in_progress" | "failure" | "success" | "not_completed";
+            /** Product Titles */
+            product_titles?: string[];
+            /** Subtotal Minor */
+            subtotal_minor?: number | null;
+            /** Discount Minor */
+            discount_minor?: number | null;
+            /** Voucher Minor */
+            voucher_minor?: number | null;
+            /** Tax Minor */
+            tax_minor?: number | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Coupon Name */
+            coupon_name?: string | null;
             /** Lines */
             lines?: components["schemas"]["AdminOrderLine"][];
             /** Invoices */
             invoices?: components["schemas"]["OrderInvoice"][];
             /** Transactions */
             transactions?: components["schemas"]["OrderTransaction"][];
-            /** Subtotal Minor */
-            subtotal_minor?: number | null;
-            /** Tax Minor */
-            tax_minor?: number | null;
             /** Notes */
             notes?: string | null;
         };
@@ -22093,6 +22137,20 @@ export interface components {
             legacy_coupon_id?: number | null;
             /** Cohort Id */
             cohort_id?: string | null;
+            /** Discount Minor */
+            discount_minor?: number | null;
+        };
+        /**
+         * AdminOrderTransactions
+         * @description Everything recorded about one order: what was bought, how it was paid and what was given back.
+         */
+        AdminOrderTransactions: {
+            order: components["schemas"]["AdminOrder"];
+            /** Lines */
+            lines?: components["schemas"]["AdminOrderLine"][];
+            payment?: components["schemas"]["AdminPayment"] | null;
+            /** Invoices */
+            invoices?: components["schemas"]["OrderInvoice"][];
         };
         /** AdminOrderPage */
         AdminOrderPage: {
@@ -25037,6 +25095,17 @@ export interface components {
         BackofficePage_AdminOrder_: {
             /** Items */
             items: components["schemas"]["AdminOrder"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** BackofficePage */
+        BackofficePage_AdminOrderTransactions_: {
+            /** Items */
+            items: components["schemas"]["AdminOrderTransactions"][];
             /** Total */
             total: number;
             /** Limit */
@@ -63433,6 +63502,45 @@ export interface operations {
             };
         };
     };
+    list_order_transactions_api_v1_admin_orders_transactions_get: {
+        parameters: {
+            query: {
+                /** @description Only this customer's rows (`b2c:<customer_id>` or `legacy:user:<id>`); covers both systems for an imported account. */
+                customer_ref: string;
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackofficePage_AdminOrderTransactions_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_order_api_v1_admin_orders__order_ref__get: {
         parameters: {
             query?: never;
@@ -63599,6 +63707,10 @@ export interface operations {
             query?: {
                 /** @description Only this B2C customer's payments. */
                 customer_id?: string | null;
+                /** @description Range start (ISO date or date-time, UTC), e.g. `2026-10-01`. */
+                start?: string | null;
+                /** @description Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`. */
+                end?: string | null;
                 /** @description Page size (max items returned). */
                 limit?: number;
                 /** @description Number of items to skip (for paging). */
@@ -63638,6 +63750,10 @@ export interface operations {
             query?: {
                 /** @description Only refunds of this B2C order (`b2c:<order_id>`). */
                 order_ref?: string | null;
+                /** @description Range start (ISO date or date-time, UTC), e.g. `2026-10-01`. */
+                start?: string | null;
+                /** @description Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`. */
+                end?: string | null;
                 /** @description Page size (max items returned). */
                 limit?: number;
                 /** @description Number of items to skip (for paging). */

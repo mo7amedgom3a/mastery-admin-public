@@ -30684,6 +30684,102 @@
         }
       }
     },
+    "/api/v1/admin/orders/transactions": {
+      "get": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "A customer's orders in full",
+        "description": "The customer's orders (both systems, newest first), each with its lines, coupon and discount, payment attempts, refunds and invoices: the data of the customer's order export. Legacy orders have the gateway reference only. Requires `admin:orders:read` and `admin:payments:read` (or their write permissions).",
+        "operationId": "list_order_transactions_api_v1_admin_orders_transactions_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "description": "Only this customer's rows (`b2c:<customer_id>` or `legacy:user:<id>`); covers both systems for an imported account.",
+              "title": "Customer Ref"
+            },
+            "description": "Only this customer's rows (`b2c:<customer_id>` or `legacy:user:<id>`); covers both systems for an imported account."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size (max items returned).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size (max items returned)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of items to skip (for paging).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of items to skip (for paging)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackofficePage_AdminOrderTransactions_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders/{order_ref}": {
       "get": {
         "tags": [
@@ -31167,6 +31263,44 @@
             "description": "Only this B2C customer's payments."
           },
           {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`.",
+              "title": "Start"
+            },
+            "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`.",
+              "title": "End"
+            },
+            "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -31267,6 +31401,44 @@
               "title": "Order Ref"
             },
             "description": "Only refunds of this B2C order (`b2c:<order_id>`)."
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`.",
+              "title": "Start"
+            },
+            "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`.",
+              "title": "End"
+            },
+            "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`."
           },
           {
             "name": "limit",
@@ -100067,6 +100239,79 @@
             ],
             "title": "Follow Up Status",
             "default": "new"
+          },
+          "product_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Titles"
+          },
+          "subtotal_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal Minor"
+          },
+          "discount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Minor"
+          },
+          "voucher_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voucher Minor"
+          },
+          "tax_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Minor"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "coupon_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Name"
           }
         },
         "type": "object",
@@ -100272,6 +100517,79 @@
             "title": "Follow Up Status",
             "default": "new"
           },
+          "product_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Titles"
+          },
+          "subtotal_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtotal Minor"
+          },
+          "discount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Minor"
+          },
+          "voucher_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voucher Minor"
+          },
+          "tax_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Minor"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "coupon_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Name"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/AdminOrderLine"
@@ -100292,28 +100610,6 @@
             },
             "type": "array",
             "title": "Transactions"
-          },
-          "subtotal_minor": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtotal Minor"
-          },
-          "tax_minor": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tax Minor"
           },
           "notes": {
             "anyOf": [
@@ -100469,6 +100765,17 @@
               }
             ],
             "title": "Cohort Id"
+          },
+          "discount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Minor"
           }
         },
         "type": "object",
@@ -100482,6 +100789,43 @@
           "currency_code"
         ],
         "title": "AdminOrderLine"
+      },
+      "AdminOrderTransactions": {
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/AdminOrder"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminPayment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/OrderInvoice"
+            },
+            "type": "array",
+            "title": "Invoices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order"
+        ],
+        "title": "AdminOrderTransactions",
+        "description": "Everything recorded about one order: what was bought, how it was paid and what was given back."
       },
       "AdminOrderPage": {
         "properties": {
@@ -108311,6 +108655,37 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AdminOrder"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "BackofficePage"
+      },
+      "BackofficePage_AdminOrderTransactions_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderTransactions"
             },
             "type": "array",
             "title": "Items"
