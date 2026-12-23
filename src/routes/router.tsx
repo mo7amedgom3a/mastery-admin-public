@@ -13,6 +13,7 @@ import DashboardPage from "@/features/dashboard/pages/dashboard-page";
 import ExecutivePage from "@/features/executive/pages/executive-page";
 import InboxPage from "@/features/dashboard/pages/inbox-page";
 import SalesOverviewPage from "@/features/sales/pages/sales-overview-page";
+import SalesSummaryPage from "@/features/sales/pages/sales-summary-page";
 import OrdersPage from "@/features/sales/pages/orders-page";
 import OrderDetailPage from "@/features/sales/pages/order-detail-page";
 import PaymentsPage from "@/features/sales/pages/payments-page";
@@ -195,6 +196,7 @@ export const ROUTER = createBrowserRouter([
 
       // Sales
       { path: "sales/overview", element: <SalesOverviewPage /> },
+      { path: "sales/summary", element: <SalesSummaryPage /> },
       { path: "sales/orders", element: <OrdersPage /> },
       { path: "sales/orders/:id", element: <OrderDetailPage /> },
       { path: "sales/payments", element: <PaymentsPage /> },
