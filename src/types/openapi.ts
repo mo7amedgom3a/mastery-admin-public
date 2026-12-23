@@ -6254,7 +6254,7 @@ export interface paths {
         };
         /**
          * A customer's orders in full
-         * @description The customer's orders (both systems, newest first), each with its lines, coupon and discount, payment attempts, refunds and invoices: the data of the customer's order export. Legacy orders have the gateway reference only. Requires `admin:orders:read` and `admin:payments:read` (or their write permissions).
+         * @description The customer's orders (both systems, newest first), each with its lines, coupon and discount, payment attempts, refunds and invoices: the data of the customer's order export. Legacy orders have the gateway reference only. Requires `admin:orders:read` or `admin:orders:write`; `payment` is null for an admin without `admin:payments:read` or `admin:payments:refund`.
          */
         get: operations["list_order_transactions_api_v1_admin_orders_transactions_get"];
         put?: never;
