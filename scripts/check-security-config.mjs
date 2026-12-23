@@ -37,6 +37,14 @@ if (storefront.startsWith("https://")) {
   assert.ok(frameSrc.includes(origin), `_headers frame-src does not allow the storefront ${origin}: previews would be blocked`);
 }
 
+// Files upload straight from the browser to R2 with a presigned URL. Blocked here, they fall back to the API, which
+// takes small files only, so a product video could not be uploaded at all.
+const connectSrc = /connect-src ([^;]+);/.exec(headers)?.[1].split(/\s+/) ?? [];
+assert.ok(
+  connectSrc.some((source) => /^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com$/.test(source)),
+  "_headers connect-src does not allow the R2 upload host: direct uploads would be blocked",
+);
+
 if (process.argv.includes("--dist")) {
   assert.ok(existsSync(join(root, "dist")), "dist/ is missing; run npm run build first");
   const distHeaders = read("dist/_headers");

@@ -21,7 +21,8 @@ import {
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/format";
-import { youtubeId } from "@/lib/youtube";
+import { IntroVideoField } from "@/features/learning/components/intro-video-field";
+import { videoFileUrl, youtubeId } from "@/lib/youtube";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, Loading, Alert } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { LiveListingsCard } from "@/features/learning/product-form/live-listings";
@@ -45,7 +46,7 @@ const toCapacity = (text: string): number | null => (text.trim() === "" ? null :
  * A live diploma: its storefront fields, cohorts and — per cohort — sessions, students and the waitlist.
  * Everything is served by `/admin/catalog/live-diplomas/{slug}/...`.
  */
-export function LiveDiplomaTab({ slug }: { slug: string }) {
+export function LiveDiplomaTab({ slug, productRef }: { slug: string; productRef: string }) {
   const t = useT();
   const queryClient = useQueryClient();
   const enabled = Boolean(slug);
@@ -93,11 +94,12 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
 
   const savedVideo = current.marketing?.intro_video_youtube_id;
   const [videoText, setVideoText] = useState<string | null>(null);
-  const video = videoText ?? (typeof savedVideo === "string" && savedVideo ? `https://www.youtube.com/watch?v=${savedVideo}` : "");
-  const videoInvalid = video.trim() !== "" && !youtubeId(video);
+  const savedFile = current.marketing?.intro_video_url;
+  const video = videoText ?? (typeof savedFile === "string" && savedFile ? savedFile : typeof savedVideo === "string" && savedVideo ? `https://www.youtube.com/watch?v=${savedVideo}` : "");
+  const videoInvalid = video.trim() !== "" && !youtubeId(video) && !videoFileUrl(video);
   const setVideo = (value: string) => {
     setVideoText(value);
-    patch({ marketing: { ...current.marketing, intro_video_youtube_id: youtubeId(value) } });
+    patch({ marketing: { ...current.marketing, intro_video_youtube_id: youtubeId(value), intro_video_url: videoFileUrl(value) } });
   };
 
   const unlisted = !current.show_in_live && !current.show_in_diplomas;
@@ -171,11 +173,12 @@ export function LiveDiplomaTab({ slug }: { slug: string }) {
           <Field id="ld-tz" label={t("المنطقة الزمنية", "Timezone")} value={current.timezone_name ?? ""} onChange={(value) => patch({ timezone_name: value })} />
           <Field id="ld-brochure" label={t("رابط البروشور", "Brochure URL")} value={current.brochure_url ?? ""} onChange={(value) => patch({ brochure_url: value || null })} />
           <Field id="ld-image" label={t("رابط الصورة", "Image URL")} value={current.image_url ?? ""} onChange={(value) => patch({ image_url: value || null })} />
-          <Field
+          <IntroVideoField
             id="ld-video"
-            dir="ltr"
-            label={t("الفيديو التعريفي (يوتيوب)", "Intro video (YouTube)")}
+            label={t("الفيديو التعريفي", "Intro video")}
             placeholder="https://www.youtube.com/watch?v=…"
+            hint={t("ارفع فيديو، أو ضع رابط يوتيوب، ثم احفظ.", "Upload a video or enter a YouTube link, then save.")}
+            productRef={productRef}
             value={video}
             onChange={setVideo}
             error={videoInvalid ? t("أدخل رابط فيديو يوتيوب صحيحًا.", "Enter a valid YouTube video link.") : undefined}

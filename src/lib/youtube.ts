@@ -19,7 +19,13 @@ export function youtubeId(value: string | null | undefined): string | null {
   return id && VIDEO_ID.test(id) ? id : null;
 }
 
-/** What an intro video field stores: a YouTube link in its short form, or a Bunny GUID as typed. */
+/** The URL of an uploaded video file (mp4 / webm), else null. The storefront plays only those on our media host. */
+export function videoFileUrl(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim();
+  return /^https:\/\/[^\s?#]+\.(?:mp4|webm)$/i.test(text) ? text : null;
+}
+
+/** What an intro video field stores: a YouTube link in its short form, or a Bunny GUID or uploaded video's URL as it is. */
 export function introVideoValue(value: string): string | null {
   const id = youtubeId(value);
   return id ? `https://www.youtube.com/watch?v=${id}` : value.trim() || null;

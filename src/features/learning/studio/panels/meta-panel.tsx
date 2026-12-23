@@ -29,6 +29,7 @@ import {
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { introVideoValue } from "@/lib/youtube";
+import { IntroVideoField } from "@/features/learning/components/intro-video-field";
 
 import { ExpertPicker } from "./expert-picker";
 
@@ -196,11 +197,13 @@ export function MetaPanel({
         ) : null}
       </ImagePicker>
 
-      <Field
+      <IntroVideoField
         id="studio-video"
-        label={t("فيديو تعريفي (يوتيوب أو Bunny)", "Intro video (YouTube or Bunny)")}
+        label={t("فيديو تعريفي", "Intro video")}
+        placeholder="https://www.youtube.com/watch?v=…"
         disabled={live}
-        hint={live ? t("يُضاف فيديو الدبلوم المباشر من صفحة المنتج، في تبويب «الدبلوم المباشر».", "Add a live diploma's video on the product page, in the Live diploma tab.") : t("رابط فيديو يوتيوب، أو معرّف الفيديو في مكتبة Bunny Stream.", "A YouTube link, or the video's Bunny Stream GUID.")}
+        hint={live ? t("يُضاف فيديو الدبلوم المباشر من صفحة المنتج، في تبويب «الدبلوم المباشر».", "Add a live diploma's video on the product page, in the Live diploma tab.") : t("ارفع فيديو، أو ضع رابط يوتيوب أو معرّف Bunny Stream.", "Upload a video, or enter a YouTube link or a Bunny Stream GUID.")}
+        productRef={productRef}
         value={meta.intro_video_id ?? ""}
         onChange={(value) => set({ intro_video_id: introVideoValue(value) })}
       />

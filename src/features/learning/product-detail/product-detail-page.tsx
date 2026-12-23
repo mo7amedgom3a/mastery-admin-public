@@ -357,7 +357,7 @@ export function ProductDetailPage() {
 
           {activeTab === "availability" && <ConsultationAvailabilityTab data={productData} />}
 
-          {activeTab === "live_diploma" && <LiveDiplomaTab slug={item.slug} />}
+          {activeTab === "live_diploma" && <LiveDiplomaTab slug={item.slug} productRef={productRef} />}
 
           {activeTab === "certificate" && item?.product_id ? (
             <CertificateTab productRef={productRef} productId={item.product_id} productType={productType} />
