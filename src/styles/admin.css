@@ -880,3 +880,9 @@ a.ma-list__title:hover { text-decoration: underline; text-decoration-color: var(
 
 /* Small colour square used to key list rows to chart series. */
 .ma-legend__dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--text-muted); }
+
+/* Intro video: an uploaded file's player, or a link field, with the upload controls under it. */
+.ma-intro-video { display: grid; gap: 8px; min-width: 0; }
+.ma-intro-video__player { display: block; inline-size: 100%; max-block-size: 260px; aspect-ratio: 16 / 9; border-radius: var(--radius-soft); background: #000; }
+.ma-intro-video__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.ma-intro-video__bar progress { flex: 1 1 120px; min-width: 0; }

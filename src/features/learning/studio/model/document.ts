@@ -32,7 +32,7 @@ export const metaSchema = z.object({
   summary: z.string().max(5000).default(""),
   cover: image.nullish(),
   banner: image.extend({ headline: z.string().max(300).default("") }).nullish(),
-  intro_video_id: z.string().max(100).nullish(),
+  intro_video_id: z.string().max(500).nullish(),
   instructors: z
     .array(z.object({ ref: z.string().max(100), display_name: z.string().max(300), avatar_url: z.string().nullish() }))
     .max(50)

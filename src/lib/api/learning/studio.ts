@@ -162,8 +162,44 @@ export async function uploadStudioAssetDirect(product_ref: string, file: File, a
 }
 
 
+export const VIDEO_UPLOAD_TYPES = ["video/mp4", "video/webm"];
+
+/** PUTs a file to its presigned URL, reporting progress (0–1), which `fetch` can't. */
+function putFile(url: string, file: File, headers: Record<string, string>, onProgress?: (done: number) => void, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    request.open("PUT", url);
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+    request.upload.onprogress = (event) => event.lengthComputable && onProgress?.(event.loaded / event.total);
+    request.onload = () =>
+      request.status >= 200 && request.status < 300 ? resolve() : reject(new Error(`Upload failed (${request.status})`));
+    request.onerror = () => reject(new Error("Upload failed: the connection to storage was lost or blocked"));
+    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    request.onloadend = () => signal?.removeEventListener("abort", abort);
+    if (signal?.aborted) return reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", abort);
+    request.send(file);
+  });
+}
+
+/**
+ * Uploads a product video straight to the public bucket with a presigned URL and records it in the product's
+ * files. The returned `url` is permanent. There is no fallback through the API: it takes small files only.
+ */
+export async function uploadStudioVideo(
+  product_ref: string,
+  file: File,
+  { onProgress, signal }: { onProgress?: (done: number) => void; signal?: AbortSignal } = {},
+): Promise<StudioAsset> {
+  const intent = await requestStudioUpload(product_ref, { filename: file.name, content_type: file.type || null, size_bytes: file.size });
+  await putFile(intent.upload_url, file, { "Content-Type": intent.content_type, ...intent.headers }, onProgress, signal);
+  return completeStudioUpload(product_ref, { key: intent.key, filename: file.name, alt_text: null });
+}
+
 /** Uploads a file to the product's assets: presigned PUT straight to storage, with automatic backend fallback. */
 export async function uploadStudioAsset(product_ref: string, file: File, alt_text?: string): Promise<StudioAsset> {
+  if (VIDEO_UPLOAD_TYPES.includes(file.type)) return uploadStudioVideo(product_ref, file);
   try {
     const intent = await requestStudioUpload(product_ref, {
       filename: file.name,
