@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { adminForgotPassword } from "@/lib/api/auth/admin-auth";
 import { useT } from "@/lib/i18n";
@@ -8,7 +8,9 @@ import { Alert, Button, Field } from "@/components/ui/kit";
 /** Public: ask for a reset link. The answer is the same whether or not the email has an account. */
 export default function ForgotPasswordPage() {
   const t = useT();
-  const [email, setEmail] = useState("");
+  // The sign-in page hands over the email typed there.
+  const typed = (useLocation().state as { email?: string } | null)?.email;
+  const [email, setEmail] = useState(typed ?? "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
