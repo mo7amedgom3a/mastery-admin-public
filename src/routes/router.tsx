@@ -23,6 +23,7 @@ import InvoicesPage from "@/features/sales/pages/invoices-page";
 import CouponsPage from "@/features/marketing/pages/coupons-page";
 import CouponNewPage from "@/features/marketing/pages/coupon-new-page";
 import CouponDetailPage from "@/features/marketing/pages/coupon-detail-page";
+import { AdPixelsPage } from "@/features/marketing/pages/ad-pixels-page";
 import { AnnouncementBarEditorPage } from "@/features/marketing/announcements/pages/announcement-bar-editor-page";
 import { AnnouncementBarsPage } from "@/features/marketing/announcements/pages/announcement-bars-page";
 import VouchersPage from "@/features/marketing/pages/vouchers-page";
@@ -334,6 +335,7 @@ export const ROUTER = createBrowserRouter([
       { path: "marketing/commissions/legacy", element: <CommissionsPage /> },
       { path: "marketing/referral-program", element: <ReferralProgramPage /> },
       { path: "marketing/payouts", element: <PayoutsPage /> },
+      { path: "marketing/ad-pixels", element: <RequireScope permission="marketing.read"><AdPixelsPage /></RequireScope> },
       { path: "marketing/announcements", element: <RequireScope permission="marketing.read"><AnnouncementBarsPage /></RequireScope> },
       { path: "marketing/announcements/:barId", element: <RequireScope permission="marketing.read"><AnnouncementBarEditorPage /></RequireScope> },
       { path: "marketing/policies", element: <PoliciesPage /> },

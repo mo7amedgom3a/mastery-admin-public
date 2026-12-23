@@ -37540,6 +37540,165 @@
         }
       }
     },
+    "/api/v1/ad-pixels": {
+      "get": {
+        "tags": [
+          "Ad pixels"
+        ],
+        "summary": "Ad pixels the storefront loads",
+        "operationId": "live_ad_pixels_api_v1_ad_pixels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAdPixelList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-pixels": {
+      "get": {
+        "tags": [
+          "Admin Ad pixels"
+        ],
+        "summary": "Ad pixels, one per platform",
+        "operationId": "list_ad_pixels_api_v1_admin_ad_pixels_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdPixelList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-pixels/{platform}": {
+      "put": {
+        "tags": [
+          "Admin Ad pixels"
+        ],
+        "summary": "Set a platform's pixel",
+        "operationId": "save_ad_pixel_api_v1_admin_ad_pixels__platform__put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "meta",
+                "snapchat",
+                "tiktok",
+                "x",
+                "google_ads"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdPixelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdPixel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/announcements": {
       "get": {
         "tags": [
@@ -142522,6 +142681,17 @@
             "type": "array",
             "title": "Transactions",
             "default": []
+          },
+          "amount_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Usd"
           }
         },
         "type": "object",
@@ -153522,6 +153692,146 @@
           "bars"
         ],
         "title": "PublicBarsOut"
+      },
+      "PublicAdPixel": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "google_ads"
+            ],
+            "title": "Platform"
+          },
+          "pixel_id": {
+            "type": "string",
+            "title": "Pixel Id"
+          },
+          "events": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "pixel_id"
+        ],
+        "title": "PublicAdPixel"
+      },
+      "PublicAdPixelList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdPixel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PublicAdPixelList"
+      },
+      "AdPixel": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "snapchat",
+              "tiktok",
+              "x",
+              "google_ads"
+            ],
+            "title": "Platform"
+          },
+          "pixel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pixel Id"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "default": true
+          },
+          "events": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform"
+        ],
+        "title": "AdPixel"
+      },
+      "AdPixelList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdPixel"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AdPixelList"
+      },
+      "AdPixelUpdate": {
+        "properties": {
+          "pixel_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pixel Id"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "events": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_enabled"
+        ],
+        "title": "AdPixelUpdate"
       },
       "PublicCoupon": {
         "properties": {

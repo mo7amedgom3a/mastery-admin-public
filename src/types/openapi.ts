@@ -7781,6 +7781,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ad-pixels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ad pixels the storefront loads */
+        get: operations["live_ad_pixels_api_v1_ad_pixels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ad-pixels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ad pixels, one per platform */
+        get: operations["list_ad_pixels_api_v1_admin_ad_pixels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ad-pixels/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a platform's pixel */
+        put: operations["save_ad_pixel_api_v1_admin_ad_pixels__platform__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/announcements": {
         parameters: {
             query?: never;
@@ -36810,6 +36861,8 @@ export interface components {
              * @default 0
              */
             tax_minor: number;
+            /** Amount Usd */
+            amount_usd?: number | null;
             /**
              * Lines
              * @default []
@@ -40694,6 +40747,60 @@ export interface components {
             ends_at: string | null;
             /** Items */
             items: components["schemas"]["PublicItem"][];
+        };
+        /** PublicAdPixel */
+        PublicAdPixel: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "meta" | "snapchat" | "tiktok" | "x" | "google_ads";
+            /** Pixel Id */
+            pixel_id: string;
+            /** Events */
+            events?: {
+                [key: string]: string;
+            };
+        };
+        /** PublicAdPixelList */
+        PublicAdPixelList: {
+            /** Items */
+            items: components["schemas"]["PublicAdPixel"][];
+        };
+        /** AdPixel */
+        AdPixel: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "meta" | "snapchat" | "tiktok" | "x" | "google_ads";
+            /** Pixel Id */
+            pixel_id?: string | null;
+            /**
+             * Is Enabled
+             * @default true
+             */
+            is_enabled: boolean;
+            /** Events */
+            events?: {
+                [key: string]: string;
+            };
+        };
+        /** AdPixelList */
+        AdPixelList: {
+            /** Items */
+            items: components["schemas"]["AdPixel"][];
+        };
+        /** AdPixelUpdate */
+        AdPixelUpdate: {
+            /** Pixel Id */
+            pixel_id?: string | null;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Events */
+            events?: {
+                [key: string]: string;
+            };
         };
         /** PublicBarsOut */
         PublicBarsOut: {
@@ -66448,6 +66555,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicBarsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_ad_pixels_api_v1_ad_pixels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAdPixelList"];
+                };
+            };
+        };
+    };
+    list_ad_pixels_api_v1_admin_ad_pixels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdPixelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_ad_pixel_api_v1_admin_ad_pixels__platform__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: "meta" | "snapchat" | "tiktok" | "x" | "google_ads";
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdPixelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdPixel"];
                 };
             };
             /** @description Validation Error */
