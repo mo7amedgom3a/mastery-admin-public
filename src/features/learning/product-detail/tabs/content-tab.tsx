@@ -15,6 +15,7 @@ import { can } from "@/lib/permissions";
 import { useT } from "@/lib/i18n";
 import { dur, longDur } from "../model";
 import { Icon } from "@/components/ui/icon";
+import { LessonFileChips } from "@/features/learning/curriculum";
 
 interface ContentTabProps {
   productRef: string;
@@ -410,6 +411,7 @@ export function ContentTab({ productRef }: ContentTabProps) {
                                       {t("اسم مكرر", "Duplicate")}
                                     </span>
                                   )}
+                                  <LessonFileChips files={l.files} />
                                 </div>
                               </div>
 

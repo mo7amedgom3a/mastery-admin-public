@@ -312,8 +312,9 @@ function StudioWorkspace({ productRef, initial }: { productRef: string; initial:
         units: mappedUnits,
       };
     }
-    // The storefront previews a consultation as its real page, found by the product slug (`consultation-21`).
-    if (payload.kind === "consultation" && !payload.base) {
+    // The storefront previews these as their real page, found by the product slug (`consultation-21`, `course-50`).
+    // A course or diploma has no base when it is not linked to an LMS course.
+    if (["consultation", "course", "diploma"].includes(payload.kind) && !payload.base) {
       const slug = productQuery.data?.product.slug;
       return slug ? { slug } : null;
     }

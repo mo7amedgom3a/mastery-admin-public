@@ -29,6 +29,14 @@ for (const directive of [
   assert.ok(headers.includes(directive), `_headers is missing ${directive}`);
 }
 
+// The Course Studio and lab previews frame the storefront: an origin missing here is a blank preview in production.
+const frameSrc = /frame-src ([^;]+);/.exec(headers)?.[1].split(/\s+/) ?? [];
+const storefront = process.env.VITE_STOREFRONT_ORIGIN || "https://emasteryacademy.com";
+if (storefront.startsWith("https://")) {
+  const { origin } = new URL(storefront);
+  assert.ok(frameSrc.includes(origin), `_headers frame-src does not allow the storefront ${origin}: previews would be blocked`);
+}
+
 if (process.argv.includes("--dist")) {
   assert.ok(existsSync(join(root, "dist")), "dist/ is missing; run npm run build first");
   const distHeaders = read("dist/_headers");

@@ -1,6 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/client";
 
+/** A file the LMS holds for a lesson. Read-only here: the catalog sync copies its details, not the file. */
+export interface LessonFile {
+  file_id: number;
+  kind: "video" | "file";
+  name: string;
+  size_bytes?: number | null;
+  duration?: number | null;
+  video_id?: string | null;
+}
+
 export interface CurriculumLesson {
   id: number;
   unit_id: number;
@@ -15,6 +25,7 @@ export interface CurriculumLesson {
   file_id?: number | null;
   file_name?: string | null;
   asset_url?: string | null;
+  files?: LessonFile[];
 }
 
 export interface CurriculumUnit {
