@@ -8,8 +8,9 @@ import { useT } from "@/lib/i18n";
 import { Alert, Button, Field } from "@/components/ui/kit";
 
 /**
- * The API asks for the second step with a 401 whose detail names it: "emailed" = a code was just sent to
- * the admin's inbox, "required" = a code from their authenticator app.
+ * The API asks for the second step with a 401 whose detail names it: "emailed" = a code goes to the admin's
+ * inbox, "required" = a code from their authenticator app. The API answers "emailed" for a wrong email or password
+ * too (so a guess learns nothing) and sends no code, so the text here must never promise one.
  */
 function mfaState(err: unknown): "emailed" | "required" | "invalid" | null {
   if (!(err instanceof ApiError) || err.status !== 401) return null;
@@ -57,7 +58,7 @@ export default function LoginPage() {
         if (mfa !== "invalid") setEmailed(mfa === "emailed");
         setMfaCode("");
         setResent(resending && mfa === "emailed");
-        setError(mfa === "invalid" ? t("رمز التحقق غير صحيح أو انتهت صلاحيته.", "The code is wrong or expired.") : null);
+        setError(mfa === "invalid" ? t("الرمز أو كلمة المرور غير صحيحة، أو انتهت صلاحية الرمز.", "The code or the password is wrong, or the code expired.") : null);
         return;
       }
       const status = err instanceof ApiError ? err.status : 0;
@@ -115,8 +116,8 @@ export default function LoginPage() {
                 hint={
                   emailed
                     ? t(
-                        `أرسلنا رمزًا من 6 أرقام إلى ${email}. إن لم تجده فابحث في البريد غير المرغوب.`,
-                        `We emailed a 6-digit code to ${email}. If you don't see it, check your spam folder.`,
+                        `إذا كان البريد وكلمة المرور صحيحين فسيصلك خلال دقيقة رمز من 6 أرقام على ${email}.`,
+                        `If the email and password are right, a 6-digit code reaches ${email} within a minute.`,
                       )
                     : t(
                         "أدخل الرمز المكوّن من 6 أرقام، أو أحد رموز الاسترداد (XXXXX-XXXXX) إن فقدت جوالك. كل رمز يعمل مرة واحدة.",
@@ -132,9 +133,18 @@ export default function LoginPage() {
                 onChange={setMfaCode}
               />
               {emailed ? (
-                <button type="button" className="ma-link" disabled={busy} onClick={() => void submit("")}>
-                  {t("إرسال رمز جديد", "Send a new code")}
-                </button>
+                <>
+                  <Alert kind="info" title={t("لم يصلك الرمز؟", "No code?")}>
+                    {t(
+                      "ابحث في البريد غير المرغوب. إن لم تجده فالأغلب أن كلمة المرور غير صحيحة، ولا نرسل رمزًا في هذه الحالة: ",
+                      "Check your spam folder. If it isn't there, the password is most likely wrong, and then we send no code: ",
+                    )}
+                    <Link className="ma-link" to="/forgot-password" state={{ email }}>{t("عيّن كلمة مرور جديدة", "set a new password")}</Link>
+                  </Alert>
+                  <button type="button" className="ma-link" disabled={busy} onClick={() => void submit("")}>
+                    {t("إرسال رمز جديد", "Send a new code")}
+                  </button>
+                </>
               ) : null}
               <button
                 type="button"
@@ -148,11 +158,11 @@ export default function LoginPage() {
                   setResent(false);
                 }}
               >
-                {t("الدخول ببريد آخر", "Use another email")}
+                {t("تعديل البريد أو كلمة المرور", "Change the email or password")}
               </button>
               {resent ? (
-                <Alert kind="success" title={t("أرسلنا رمزًا جديدًا", "New code sent")}>
-                  {t("الرمز السابق لم يعد يعمل.", "The previous code no longer works.")}
+                <Alert kind="success" title={t("طلبنا رمزًا جديدًا", "New code requested")}>
+                  {t("عند وصوله استخدمه وحده؛ الرمز السابق لن يعمل.", "When it arrives, use only that one; the previous code stops working.")}
                 </Alert>
               ) : null}
             </>
@@ -168,7 +178,7 @@ export default function LoginPage() {
             </button>
           ) : null}
           {!qaMode && !codeStep ? (
-            <Link className="ma-link" to="/forgot-password">{t("نسيت كلمة المرور؟", "Forgot password?")}</Link>
+            <Link className="ma-link" to="/forgot-password" state={{ email }}>{t("نسيت كلمة المرور؟", "Forgot password?")}</Link>
           ) : null}
           {error ? <Alert kind="danger" title={t("تعذّر تسجيل الدخول", "Couldn't sign in")}>{error}</Alert> : null}
           <Button
