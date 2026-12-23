@@ -37,7 +37,7 @@ import { toast } from "@/components/ui/toast";
  * history of admin actions. Every write is audited by the API and shows up in the history card.
  */
 
-function useKindLabel() {
+export function useKindLabel() {
   const t = useT();
   return (kind: string) =>
     ({ course: t("دورة", "Course"), diploma: t("دبلوم", "Diploma"), live_diploma: t("دبلوم مباشر", "Live diploma"), package: t("باقة", "Package"), bundle: t("حزمة", "Bundle"), subscription: t("اشتراك", "Subscription") })[kind] ?? kind;
@@ -186,7 +186,8 @@ function cohortLabel(cohort: CustomerGrantCohort, t: ReturnType<typeof useT>) {
   return `${name}${when}${seats}${state}`;
 }
 
-function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; onClose: () => void; onGranted: (rows: CustomerGrant[]) => void }) {
+/** Gives products to a customer without payment: search, pick, say why. */
+export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: string; onClose: () => void; onGranted: (rows: CustomerGrant[]) => void }) {
   const t = useT();
   const kindLabel = useKindLabel();
   const queryClient = useQueryClient();

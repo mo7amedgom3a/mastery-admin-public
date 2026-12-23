@@ -1,0 +1,316 @@
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+
+import {
+  customerAdminKeys,
+  customersQueries,
+  entitlementAdminKeys,
+  listCustomerEntitlements,
+  listCustomerGrants,
+  listOrderTransactions,
+  ordersKeys,
+  revokeCustomerGrant,
+  type AdminEntitlement,
+} from "@/lib/api";
+import { badgeLabel, dateValue } from "@/lib/export/columns";
+import { fetchAllPages } from "@/lib/export/fetch-all";
+import { formatDate, formatMinor } from "@/lib/format";
+import { useLang, useT } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
+import { customerHref, isLegacy, orderHref, productHref, shortRef } from "@/lib/refs";
+import { entitlementStatusBadge, orderStatusBadge, paymentProviderLabel } from "@/lib/status";
+import { AppLink } from "@/components/ui/app-link";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { Badge, Button, Card, Dl, Empty, ErrorAlert, Loading, PageHead } from "@/components/ui/kit";
+import { SearchBox } from "@/components/ui/paged-list";
+import { toast } from "@/components/ui/toast";
+import { GrantModal, useKindLabel } from "@/features/customers/components/customer-management";
+import { useRefreshEntitlements, useSourceLabel } from "@/features/entitlements/components/entitlement-model";
+import { OrderCoupon } from "../components/order-coupon";
+import { RemoveProductDialog } from "../components/remove-product-dialog";
+import { buildSalesSummary, type SummaryRow } from "../sales-summary-rows";
+
+const SEARCH_LIMIT = 10;
+
+/** One simple screen for the sales team: find a customer by email, see what they bought, add or remove a product. */
+export default function SalesSummaryPage() {
+  const t = useT();
+  const canReadCustomers = useCan("customers.read");
+  const [params, setParams] = useSearchParams();
+  const customerRef = params.get("customer");
+  const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const typed = text.trim();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(typed), 350);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
+
+  const searching = search.length >= 3 && !customerRef;
+  const found = useQuery({ ...customersQueries.list({ query: search, limit: SEARCH_LIMIT }), enabled: searching && canReadCustomers });
+  const results = found.data?.items ?? [];
+
+  // A complete email opens its customer at once; so does Enter when only one customer matches.
+  const exact = results.filter((item) => item.email?.toLowerCase() === search.toLowerCase());
+  const match = exact.length === 1 ? exact[0] : submitted === search && results.length === 1 ? results[0] : null;
+  const matchRef = searching && typed === search ? match?.ref : undefined;
+  useEffect(() => {
+    if (matchRef) setParams({ customer: matchRef }, { replace: true });
+  }, [matchRef, setParams]);
+
+  const type = (value: string) => {
+    setText(value);
+    if (customerRef) setParams({}, { replace: true });
+  };
+
+  return (
+    <>
+      <PageHead
+        title={t("الملخص", "Customer summary")}
+        sub={t("ابحث ببريد العميل لترى ما اشتراه وكيف دفع، وأضف له منتجًا أو احذفه.", "Search a customer's email to see what they bought and how they paid, and add or remove a product.")}
+      />
+      {canReadCustomers ? (
+        <SearchBox label={t("بحث عن عميل", "Find a customer")} placeholder={t("بريد العميل أو رقم جواله…", "Customer email or phone…")} value={text} onChange={type}
+          onSubmit={(value) => { setSearch(value.trim()); setSubmitted(value.trim()); }} />
+      ) : (
+        <Empty icon="shield" text={t("تحتاج هذه الصفحة إلى صلاحية عرض العملاء.", "This page needs permission to view customers.")} />
+      )}
+      {customerRef && canReadCustomers ? <CustomerSummary key={customerRef} customerRef={customerRef} /> : null}
+      {!customerRef && canReadCustomers ? (
+        <div className="ma-section-gap">
+          <ErrorAlert error={found.error} />
+          {!searching ? <Empty icon="search" text={t("اكتب بريد العميل للبدء.", "Type a customer's email to start.")} /> : null}
+          {searching && found.isLoading ? <Loading /> : null}
+          {searching && found.isSuccess && !results.length ? <Empty text={t("لا يوجد عميل بهذا البريد أو الرقم.", "No customer with this email or phone.")} /> : null}
+          {searching && results.length && !matchRef ? (
+            <Card title={t("اختر العميل", "Pick the customer")}>
+              <ul className="ma-list">
+                {results.map((item) => (
+                  <li key={item.ref}>
+                    <span className="ma-list__main">
+                      <span className="ma-list__title"><bdi>{item.email ?? "—"}</bdi></span>
+                      <span className="ma-list__sub"><bdi>{item.full_name || "—"}</bdi>{item.phone ? <> · <bdi dir="ltr">{item.phone}</bdi></> : null}</span>
+                    </span>
+                    <Button sm label={t("عرض", "Open")} aria-label={`${t("عرض", "Open")} ${item.email ?? item.full_name ?? ""}`} onClick={() => setParams({ customer: item.ref })} />
+                  </li>
+                ))}
+              </ul>
+              {(found.data?.total ?? 0) > results.length ? <p className="ma-help">{t("هناك نتائج أخرى: اكتب البريد كاملًا.", "There are more results: type the full email.")}</p> : null}
+            </Card>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+type Removing = { title: string; items: AdminEntitlement[] };
+
+function CustomerSummary({ customerRef }: { customerRef: string }) {
+  const t = useT();
+  const lang = useLang();
+  const kindLabel = useKindLabel();
+  const sourceLabel = useSourceLabel();
+  const queryClient = useQueryClient();
+  const refreshAccess = useRefreshEntitlements();
+  const legacyOnly = customerRef.startsWith("legacy:");
+  const canGive = useCan("customers.write") && !legacyOnly;
+  const canEndGivenPlan = useCan("customers.delete");
+  const canRemove = useCan("subscribersManage.manage");
+  const canSeeAccess = useCan("subscribers.read") || canRemove;
+  const [giving, setGiving] = useState(false);
+  const [removing, setRemoving] = useState<Removing | null>(null);
+  const [endingPlan, setEndingPlan] = useState<SummaryRow | null>(null);
+
+  const profile = useQuery(customersQueries.detail(customerRef));
+  const orders = useQuery({
+    queryKey: [...ordersKeys.all, "summary", customerRef],
+    queryFn: () => fetchAllPages((offset, limit) => listOrderTransactions({ customer_ref: customerRef, offset, limit })),
+  });
+  const access = useQuery({
+    queryKey: [...entitlementAdminKeys.all, "summary", customerRef],
+    queryFn: () => fetchAllPages((offset, limit) => listCustomerEntitlements(customerRef, { offset, limit })),
+    enabled: canSeeAccess && !legacyOnly,
+  });
+  const grants = useQuery({ queryKey: customerAdminKeys.grants(customerRef), queryFn: () => listCustomerGrants(customerRef), enabled: !legacyOnly });
+  const { rows, otherAccess } = useMemo(
+    () => buildSalesSummary(orders.data?.items ?? [], access.data?.items ?? [], grants.data ?? []),
+    [orders.data, access.data, grants.data],
+  );
+
+  const refresh = () => {
+    refreshAccess();
+    void queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+  };
+  const endPlan = useMutation({
+    mutationFn: (row: SummaryRow) => revokeCustomerGrant(customerRef, row.grant!.order_id),
+    onSuccess: () => {
+      setEndingPlan(null);
+      toast.success(t("تم إنهاء الاشتراك", "Subscription ended"));
+      refresh();
+    },
+  });
+
+  if (profile.isLoading) return <div className="ma-section-gap"><Loading /></div>;
+  if (profile.error) return <div className="ma-section-gap"><ErrorAlert error={profile.error} /></div>;
+  const customer = profile.data;
+  const email = customer?.email ?? null;
+
+  // A subscription has no access record of its own: a given one shows the grant's state.
+  const statusOf = (row: SummaryRow) => entitlementStatusBadge(row.access?.status ?? row.grant?.status);
+  const methodOf = (row: SummaryRow) => (row.grant ? t("إضافة يدوية", "Added by staff") : paymentProviderLabel(row.order.payment_provider, lang));
+  const dateOf = (row: SummaryRow) => row.order.placed_at ?? row.order.created_at;
+
+  const columns: Column<SummaryRow>[] = [
+    {
+      key: "product",
+      header: t("المنتج", "Product"),
+      exportValue: (row) => row.title,
+      cell: (row) => (
+        <span className="block min-w-28">
+          <span className="ma-cell-main block">
+            {row.productRef ? <AppLink className="ma-link ma-link--plain" to={productHref(row.productRef)}><bdi>{row.title}</bdi></AppLink> : <bdi>{row.title}</bdi>}
+          </span>
+          {row.productType ? <span className="ma-cell-sub block">{kindLabel(row.productType)}</span> : null}
+        </span>
+      ),
+    },
+    {
+      key: "method",
+      header: t("طريقة الدفع", "Payment method"),
+      exportValue: methodOf,
+      cell: (row) => (
+        <span className="block">
+          <span className="ma-cell-main block">{methodOf(row)}</span>
+          {row.grant?.granted_by ? <span className="ma-cell-sub block"><bdi>{row.grant.granted_by}</bdi></span> : null}
+          {row.grant?.reason ? <span className="ma-cell-sub block"><bdi>{row.grant.reason}</bdi></span> : null}
+        </span>
+      ),
+    },
+    {
+      key: "date",
+      header: t("تاريخ الشراء", "Purchase date"),
+      sortable: true,
+      sortValue: dateOf,
+      exportKind: "date",
+      exportValue: (row) => dateValue(dateOf(row)),
+      cell: (row) => (
+        <span className="block">
+          <span className="block whitespace-nowrap">{formatDate(dateOf(row))}</span>
+          <AppLink className="ma-link ma-cell-sub block" to={orderHref(row.order.ref)}>{t("الطلب", "Order")} <bdi>{shortRef(row.order.ref)}</bdi></AppLink>
+        </span>
+      ),
+    },
+    {
+      key: "paid",
+      header: t("المبلغ المدفوع", "Paid"),
+      align: "end",
+      exportKind: "money",
+      exportValue: (row) => row.paidMinor / 100,
+      exportCurrency: (row) => row.order.currency_code,
+      cell: (row) => (
+        <span className="block">
+          <span className="ma-num block">{formatMinor(row.paidMinor, row.order.currency_code)}</span>
+          {row.orderTotalMinor != null ? <span className="ma-cell-sub block">{t("إجمالي الطلب", "Order total")} <bdi className="ma-num">{formatMinor(row.orderTotalMinor, row.order.currency_code)}</bdi></span> : null}
+          {row.order.status === "refunded" || row.order.status === "partially_refunded" ? (
+            <span className="block"><Badge def={orderStatusBadge(row.order.status)} />{row.refundedMinor ? <> <bdi className="ma-num ma-cell-sub">{formatMinor(row.refundedMinor, row.order.currency_code)}</bdi></> : null}</span>
+          ) : null}
+        </span>
+      ),
+    },
+    { key: "coupon", header: t("الكوبون", "Coupon"), exportHeader: t("كود الكوبون", "Coupon code"), exportValue: (row) => row.order.coupon_code ?? row.order.coupon_name, cell: (row) => <OrderCoupon order={row.order} /> },
+    ...(canSeeAccess && !legacyOnly ? [{
+      key: "access",
+      header: t("الوصول", "Access"),
+      exportValue: (row: SummaryRow) => badgeLabel(statusOf(row), lang),
+      cell: (row: SummaryRow) => (statusOf(row) ? <Badge def={statusOf(row)} /> : <span className="ma-cell-sub">—</span>),
+    }] : []),
+    ...((canRemove || canEndGivenPlan) && !legacyOnly ? [{
+      key: "actions",
+      header: "",
+      align: "end" as const,
+      cell: (row: SummaryRow) => {
+        const label = t("حذف", "Remove");
+        if (canRemove && row.removable.length) return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setRemoving({ title: row.title, items: row.removable })} />;
+        if (canEndGivenPlan && row.productType === "subscription" && row.grant?.status === "active") return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setEndingPlan(row)} />;
+        return null;
+      },
+    }] : []),
+  ];
+
+  return (
+    <>
+      <Card className="ma-section-gap" title={<bdi>{customer?.full_name || email || t("عميل", "Customer")}</bdi>}
+        actions={
+          <span className="ma-cell-flex" style={{ gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <Button icon="user" label={t("ملف العميل", "Full profile")} href={customerHref(customerRef)} />
+            {canGive ? <Button kind="primary" icon="plus" label={t("إضافة منتج", "Add a product")} onClick={() => setGiving(true)} /> : null}
+          </span>
+        }>
+        <Dl rows={[
+          [t("البريد الإلكتروني", "Email"), <bdi key="email">{email ?? "—"}</bdi>],
+          [t("رقم الجوال", "Phone"), <bdi key="phone" dir="ltr">{customer?.phone || "—"}</bdi>],
+        ]} />
+        {isLegacy(customer) ? (
+          <p className="ma-help">{t("هذا حساب من النظام القديم لم يُنقل بعد إلى المتجر: يمكن عرض مشترياته فقط، دون إضافة منتجات أو حذفها.", "This account is still on the old system: its purchases can be seen, but products can't be added or removed here.")}</p>
+        ) : null}
+      </Card>
+
+      <Card className="ma-section-gap" title={t("المشتريات والمنتجات المضافة", "Purchases and added products")}>
+        <ErrorAlert error={access.error ?? grants.error} title={t("تعذّر تحميل حالة الوصول", "Couldn't load the access status")} />
+        <DataTable rows={rows} columns={columns} showColumnToggle={false} error={orders.error}
+          loading={orders.isLoading || access.isLoading || grants.isLoading}
+          empty={t("لم يشترِ هذا العميل شيئًا بعد.", "This customer has not bought anything yet.")}
+          exportConfig={{
+            filename: `customer-summary-${shortRef(customerRef).replace("#", "")}`,
+            title: `${t("ملخص العميل", "Customer summary")}: ${email ?? customer?.full_name ?? shortRef(customerRef)}`,
+            pdf: true,
+            extraColumns: [
+              { key: "discount", header: t("خصم الكوبون على الطلب", "Coupon discount on the order"), kind: "money", value: (row) => (row.order.discount_minor == null ? null : row.order.discount_minor / 100), currency: (row) => row.order.currency_code },
+              { key: "order_status", header: t("حالة الطلب", "Order status"), value: (row) => badgeLabel(orderStatusBadge(row.order.status), lang) },
+              { key: "order_id", header: t("رقم الطلب", "Order ID"), value: (row) => String(row.order.legacy_order_id ?? row.order.order_id ?? row.order.ref) },
+              { key: "email", header: t("البريد الإلكتروني", "Email"), value: () => email },
+              { key: "phone", header: t("رقم الجوال", "Phone"), value: () => customer?.phone },
+            ],
+          }} />
+      </Card>
+
+      {otherAccess.length ? (
+        <Card className="ma-section-gap" title={t("وصول من مصادر أخرى", "Access from other sources")}>
+          <p className="ma-help">{t("منتجات يصل إليها العميل دون طلب شراء هنا: من اشتراك، أو منقولة من منصة التعلم.", "Products the customer can open without an order listed above: through a subscription, or carried over from the LMS.")}</p>
+          <DataTable<AdminEntitlement> rows={otherAccess} exportConfig={false} columns={[
+            { key: "product", header: t("المنتج", "Product"), cell: (row) => <AppLink className="ma-link ma-link--plain" to={productHref(`b2c:${row.product_id}`)}><bdi>{row.product_title || row.product_slug || row.product_id.slice(0, 8)}</bdi></AppLink> },
+            { key: "source", header: t("المصدر", "Source"), cell: (row) => sourceLabel(row.source_type) },
+            { key: "starts", header: t("البداية", "Starts"), cell: (row) => <span className="whitespace-nowrap">{formatDate(row.starts_at)}</span> },
+            { key: "status", header: t("الوصول", "Access"), cell: (row) => <Badge def={entitlementStatusBadge(row.status)} /> },
+            {
+              key: "actions", header: "", align: "end",
+              cell: (row) => {
+                const title = row.product_title || row.product_slug || "—";
+                return canRemove && (row.status === "active" || row.status === "suspended")
+                  ? <Button sm kind="ghost" icon="trash" label={t("حذف", "Remove")} aria-label={`${t("حذف", "Remove")} ${title}`} onClick={() => setRemoving({ title, items: [row] })} />
+                  : null;
+              },
+            },
+          ]} />
+        </Card>
+      ) : null}
+
+      {giving ? <GrantModal customerRef={customerRef} onClose={() => setGiving(false)} onGranted={(list) => { queryClient.setQueryData(customerAdminKeys.grants(customerRef), list); refresh(); }} /> : null}
+      {removing ? <RemoveProductDialog {...removing} onClose={() => setRemoving(null)} onChanged={refresh} /> : null}
+      <ConfirmModal
+        open={endingPlan !== null}
+        onOpenChange={(open) => !open && setEndingPlan(null)}
+        title={t("إنهاء الاشتراك الممنوح؟", "End this given subscription?")}
+        message={endingPlan?.title ?? ""}
+        description={endPlan.error ? endPlan.error.message : t("يفقد العميل ما يفتحه الاشتراك فورًا.", "The customer loses what the subscription opens at once.")}
+        confirmLabel={t("إنهاء", "End it")}
+        loading={endPlan.isPending}
+        onConfirm={() => endingPlan && endPlan.mutate(endingPlan)}
+      />
+    </>
+  );
+}
