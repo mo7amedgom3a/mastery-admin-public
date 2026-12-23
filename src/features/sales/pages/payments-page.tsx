@@ -18,6 +18,7 @@ import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Avatar, Badge, Button, PageHead } from "@/components/ui/kit";
 import { type Column } from "@/components/ui/data-table";
+import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
 type Tab = "all" | "failures" | "refunds";
@@ -31,6 +32,9 @@ const TABS: [Tab, string, string][] = [
 export default function PaymentsPage() {
   const t = useT();
   const [tab, setTab] = useState<Tab>("all");
+  // One period for the three tabs, so switching between them keeps it.
+  const [period, setPeriod] = useState<DateRangeValue>(null);
+  const View = tab === "all" ? AllPaymentsList : tab === "failures" ? FailuresList : RefundsList;
 
   return (
     <>
@@ -56,17 +60,23 @@ export default function PaymentsPage() {
       </div>
 
       <div role="tabpanel" id="payments-panel" aria-labelledby={`tab-${tab}`}>
-        {tab === "all" ? <AllPaymentsList /> : tab === "failures" ? <FailuresList /> : <RefundsList />}
+        <View period={period} onPeriod={setPeriod} />
       </div>
     </>
   );
+}
+
+type PeriodProps = { period: DateRangeValue; onPeriod: (period: DateRangeValue) => void };
+
+function describePeriod(t: (ar: string, en?: string) => string, period: DateRangeValue): string[] {
+  return period ? [`${t("الفترة", "Period")}: ${period.from} → ${period.to}`] : [];
 }
 
 const STATUSES = ["succeeded", "pending", "incomplete", "failed", "cancelled", "refunded", "partially_refunded"];
 const PROVIDERS = ["stripe", "tamara", "free"];
 const CURRENCIES = ["USD", "AED", "SAR"];
 
-function AllPaymentsList() {
+function AllPaymentsList({ period, onPeriod }: PeriodProps) {
   const t = useT();
   const lang = useLang();
 
@@ -134,6 +144,8 @@ function AllPaymentsList() {
   return (
     <PagedList
       queryKeyBase={paymentsKeys.list()}
+      scope={period}
+      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
       fetchPage={({ query, offset, limit, filters: selected }) =>
         listPayments({
           source: (selected.source || "all") as "all" | "b2c" | "legacy",
@@ -141,6 +153,8 @@ function AllPaymentsList() {
           status: selected.status || undefined,
           provider: selected.provider || undefined,
           currency_code: selected.currency_code || undefined,
+          start: period?.from,
+          end: period?.to,
           limit,
           offset,
         })
@@ -154,6 +168,7 @@ function AllPaymentsList() {
         title: t("المدفوعات", "Payments"),
         pdf: true,
         fetchSize: 200,
+        describe: () => describePeriod(t, period),
         extraColumns: [
           { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? new Date(row.created_at) : null) },
           { key: "refunded", header: t("المسترد", "Refunded"), kind: "money", value: (row) => (row.refunded_minor ?? 0) / 100, currency: (row) => row.currency_code },
@@ -168,7 +183,7 @@ function paymentStatusLabel(t: (ar: string, en?: string) => string, status: stri
   return badge ? t(badge.label.ar, badge.label.en) : status;
 }
 
-function FailuresList() {
+function FailuresList({ period, onPeriod }: PeriodProps) {
   const t = useT();
   const columns: Column<AdminPaymentFailure>[] = [
     { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
@@ -192,8 +207,10 @@ function FailuresList() {
   return (
     <PagedList
       queryKeyBase={paymentsKeys.failures()}
+      scope={period}
+      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
       fetchPage={({ offset, limit, query, filters: selected }) =>
-        listPaymentFailures({ limit, offset }).then((res) => {
+        listPaymentFailures({ start: period?.from, end: period?.to, limit, offset }).then((res) => {
           let items = res.items;
           if (query) {
             const q = query.toLowerCase();
@@ -209,12 +226,12 @@ function FailuresList() {
       filters={filters}
       searchPlaceholder={t("ابحث برقم الطلب أو البوابة…", "Search order id or gateway…")}
       empty={t("لا مدفوعات فاشلة.", "No failed payments.")}
-      exportConfig={{ filename: "failed-payments", title: t("المدفوعات الفاشلة", "Failed payments"), pdf: true, fetchSize: 200 }}
+      exportConfig={{ filename: "failed-payments", title: t("المدفوعات الفاشلة", "Failed payments"), pdf: true, fetchSize: 200, describe: () => describePeriod(t, period) }}
     />
   );
 }
 
-function RefundsList() {
+function RefundsList({ period, onPeriod }: PeriodProps) {
   const t = useT();
   const columns: Column<AdminRefund>[] = [
     { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
@@ -239,8 +256,10 @@ function RefundsList() {
   return (
     <PagedList
       queryKeyBase={paymentsKeys.refunds()}
+      scope={period}
+      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
       fetchPage={({ offset, limit, query, filters: selected }) =>
-        listRefunds({ limit, offset }).then((res) => {
+        listRefunds({ start: period?.from, end: period?.to, limit, offset }).then((res) => {
           let items = res.items;
           if (query) {
             const q = query.toLowerCase();
@@ -256,7 +275,7 @@ function RefundsList() {
       filters={filters}
       searchPlaceholder={t("ابحث برقم الطلب…", "Search order id…")}
       empty={t("لا استردادات.", "No refunds.")}
-      exportConfig={{ filename: "refunds", title: t("الاستردادات", "Refunds"), pdf: true, fetchSize: 200 }}
+      exportConfig={{ filename: "refunds", title: t("الاستردادات", "Refunds"), pdf: true, fetchSize: 200, describe: () => describePeriod(t, period) }}
     />
   );
 }

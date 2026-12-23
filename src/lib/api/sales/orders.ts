@@ -5,6 +5,7 @@ import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/li
 
 type ListOrdersOp = "search_orders_api_v1_admin_orders_get";
 type GetOrderOp = "get_order_api_v1_admin_orders__order_ref__get";
+type OrderTransactionsOp = "list_order_transactions_api_v1_admin_orders_transactions_get";
 type CancelOrderOp = "cancel_order_api_v1_admin_orders__order_ref__cancel_post";
 
 /** An order of either system: `source` is `b2c` or `legacy`, `ref` addresses it (`b2c:<uuid>` / `legacy:order:<id>`). */
@@ -14,6 +15,8 @@ export type AdminOrderDetail = SuccessResponse<GetOrderOp>;
 export type AdminOrderLine = NonNullable<AdminOrderDetail["lines"]>[number];
 export type AdminOrderInvoice = NonNullable<AdminOrderDetail["invoices"]>[number];
 export type AdminOrderTransaction = NonNullable<AdminOrderDetail["transactions"]>[number];
+/** One order with everything recorded about it: lines, payment attempts, refunds and invoices. */
+export type AdminOrderTransactions = SuccessResponse<OrderTransactionsOp>["items"][number];
 export type AdminOrdersParams = QueryParams<ListOrdersOp>;
 
 type FollowUpOp = "set_order_follow_up_api_v1_admin_orders__order_ref__follow_up_patch";
@@ -28,6 +31,7 @@ export type PaymentStatus = "pending" | "succeeded" | "failed" | "refunded" | "i
 
 export const ordersPaths = {
   orders: "admin/orders",
+  transactions: "admin/orders/transactions",
   order: "admin/orders/{order_ref}",
   cancelOrder: "admin/orders/{order_ref}/cancel",
 } as const;
@@ -41,6 +45,11 @@ export const ordersKeys = {
 /** `GET /admin/orders` — B2C and legacy orders in one page, newest first (`source` filters). */
 export function listOrders(params: AdminOrdersParams = {}): Promise<AdminOrderPage> {
   return apiGet(ordersPaths.orders, { query: params });
+}
+
+/** `GET /admin/orders/transactions` — one customer's orders in full, for exports. */
+export function listOrderTransactions(params: QueryParams<OrderTransactionsOp>): Promise<SuccessResponse<OrderTransactionsOp>> {
+  return apiGet(ordersPaths.transactions, { query: params });
 }
 
 export function getOrder(order_ref: PathParams<GetOrderOp>["order_ref"]): Promise<AdminOrderDetail> {
