@@ -9,10 +9,12 @@ import { SourceBadge } from "@/components/ui/source-badge";
 import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { type Column } from "@/components/ui/data-table";
-import { Avatar, Badge, DateRange, PageHead } from "@/components/ui/kit";
+import { Avatar, Badge, PageHead } from "@/components/ui/kit";
+import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
 import { useCan } from "@/lib/permissions";
+import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
 import { FOLLOW_UP_STAGES } from "../follow-up-stages";
 
@@ -51,8 +53,7 @@ export default function OrdersPage() {
   const t = useT();
   const canMove = useCan("orders.write");
   const lang = useLang();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [period, setPeriod] = useState<DateRangeValue>(null);
 
   const followUpColumns = FOLLOW_UP_STAGES.map((stage) => ({ value: stage.value, label: t(stage.ar, stage.en) }));
   const columns: Column<AdminOrder>[] = [
@@ -102,6 +103,13 @@ export default function OrdersPage() {
       ),
     },
     {
+      key: "coupon",
+      header: t("الكوبون", "Coupon"),
+      exportHeader: t("كود الكوبون", "Coupon code"),
+      exportValue: (row) => row.coupon_code ?? row.coupon_name,
+      cell: (row) => <OrderCoupon order={row} />,
+    },
+    {
       key: "total",
       header: t("الإجمالي", "Total"),
       align: "end",
@@ -147,7 +155,8 @@ export default function OrdersPage() {
       />
 
       <PagedList
-        queryKeyBase={[...ordersKeys.all, { from, to }]}
+        queryKeyBase={ordersKeys.all}
+        scope={period}
         fetchPage={({ query, offset, limit, filters: selected }) =>
           listOrders({
             source: (selected.source || "all") as "all" | "b2c" | "legacy",
@@ -157,14 +166,14 @@ export default function OrdersPage() {
             provider: selected.provider || undefined,
             plan_type: (selected.plan_type || undefined) as "standard" | "full_library" | "choose_x" | undefined,
             audience_type: (selected.audience_type || undefined) as "individual" | "company" | undefined,
-            start: from || undefined,
-            end: to || undefined,
+            start: period?.from,
+            end: period?.to,
             query,
             limit,
             offset,
           })
         }
-        toolbar={<DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} onClear={() => { setFrom(""); setTo(""); }} />}
+        toolbar={<DateRangePicker value={period} onChange={setPeriod} />}
         board={{
           columns: followUpColumns, stageFilterKey: "follow_up_status", canMove,
           getId: (row) => row.ref, getStage: (row) => row.follow_up_status,
@@ -187,8 +196,13 @@ export default function OrdersPage() {
           title: t("الطلبات", "Orders"),
           pdf: true,
           fetchSize: 200,
-          extraColumns: [{ key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? new Date(row.created_at) : null) }],
-          describe: () => (from || to ? [`${t("الفترة", "Period")}: ${from || "…"} → ${to || "…"}`] : []),
+          extraColumns: [
+            { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? new Date(row.created_at) : null) },
+            { key: "products", header: t("المنتجات", "Products"), value: (row) => (row.product_titles ?? []).join(" · ") },
+            { key: "coupon_name", header: t("اسم الكوبون", "Coupon name"), value: (row) => row.coupon_name },
+            { key: "discount", header: t("خصم الكوبون", "Coupon discount"), kind: "money", value: (row) => (row.discount_minor == null ? null : row.discount_minor / 100), currency: (row) => row.currency_code },
+          ],
+          describe: () => (period ? [`${t("الفترة", "Period")}: ${period.from} → ${period.to}`] : []),
         }}
       />
 

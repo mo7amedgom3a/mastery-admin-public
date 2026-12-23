@@ -1,3 +1,5 @@
+import type { Workbook as ExcelWorkbook } from "exceljs";
+
 import type { ExportColumn, ExportMeta, ExportValue } from "./types";
 
 // Brand tokens as Excel ARGB (tokens.css: ink, coral, cream, line).
@@ -24,6 +26,16 @@ export type ExcelExportOptions<T> = {
   download?: boolean;
 };
 
+/** One sheet of a workbook; each sheet has its own columns and rows. */
+export type ExcelSheet<T = unknown> = { name: string; title: string; columns: ExportColumn<T>[]; rows: T[] };
+
+/** Keeps a sheet's row type while putting it in a list of different sheets. */
+export function excelSheet<T>(sheet: ExcelSheet<T>): ExcelSheet {
+  return sheet as unknown as ExcelSheet;
+}
+
+type WorkbookOptions = Pick<ExcelExportOptions<unknown>, "filename" | "rtl" | "generatedAtLabel" | "meta" | "download">;
+
 function cellValue(value: ExportValue): string | number | boolean | Date | null {
   return value === undefined ? null : value;
 }
@@ -32,7 +44,12 @@ function cellValue(value: ExportValue): string | number | boolean | Date | null 
  * Writes a branded `.xlsx` (title band, filter lines, ink header row, frozen header, autofilter), downloads it
  * and returns the same blob so callers can keep a copy in the reports library.
  */
-export async function exportTableToExcel<T>({ filename, sheetName, title, columns, rows, rtl, generatedAtLabel, meta, download = true }: ExcelExportOptions<T>): Promise<Blob> {
+export async function exportTableToExcel<T>({ sheetName, title, columns, rows, ...options }: ExcelExportOptions<T>): Promise<Blob> {
+  return exportSheetsToExcel([excelSheet({ name: sheetName ?? title, title, columns, rows })], options);
+}
+
+/** The same file with several sheets, one table on each. */
+export async function exportSheetsToExcel(sheets: ExcelSheet[], { filename, download = true, ...options }: WorkbookOptions): Promise<Blob> {
   const exceljs = await import("exceljs");
   // ExcelJS is CommonJS; Vite exposes named exports while Node/tsx only exposes the module
   // namespace. Support both so the export logic (and its security tests) runs outside a browser.
@@ -43,9 +60,20 @@ export async function exportTableToExcel<T>({ filename, sheetName, title, column
   const workbook = new Workbook();
   workbook.creator = "Mastery Academy";
   workbook.created = new Date();
+  for (const sheet of sheets) addSheet(workbook, sheet, options);
 
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  if (download) {
+    const { saveAs } = await import("file-saver");
+    saveAs(blob, filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
+  }
+  return blob;
+}
+
+function addSheet(workbook: ExcelWorkbook, { name, title, columns, rows }: ExcelSheet, { rtl, generatedAtLabel, meta }: Omit<WorkbookOptions, "filename" | "download">) {
   // Sheet names: max 31 chars, none of : \ / ? * [ ]
-  const sheet = workbook.addWorksheet((sheetName ?? title).replace(/[:\\/?*[\]]/g, " ").slice(0, 31) || "Sheet1");
+  const sheet = workbook.addWorksheet(name.replace(/[:\\/?*[\]]/g, " ").slice(0, 31) || "Sheet1");
   const lastCol = Math.max(columns.length, 1);
   const textAlign = rtl ? "right" : "left";
 
@@ -110,12 +138,4 @@ export async function exportTableToExcel<T>({ filename, sheetName, title, column
   if (rows.length > 0) {
     sheet.autoFilter = { from: { row: headerRowNumber, column: 1 }, to: { row: headerRowNumber, column: lastCol } };
   }
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  if (download) {
-    const { saveAs } = await import("file-saver");
-    saveAs(blob, filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
-  }
-  return blob;
 }

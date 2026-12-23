@@ -1,5 +1,5 @@
-import { useState, useMemo, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -9,11 +9,13 @@ import {
   updateCustomer,
   type AdminCustomerUpdateRequest,
   type AdminEntitlementRef,
+  type AdminCustomer360,
+  type AdminCustomerDetail,
   type AdminOrderRef,
 } from "@/lib/api";
 import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
-import { useT } from "@/lib/i18n";
-import { customerStatusBadge, entitlementStatusBadge, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
+import { useLang, useT } from "@/lib/i18n";
+import { customerStatusBadge, entitlementStatusBadge, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -21,7 +23,9 @@ import { PageState } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/paged-list";
 import { SelectField } from "@/components/ui/select";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { can, useCan } from "@/lib/permissions";
+import { toast } from "@/components/ui/toast";
+import { OrderCoupon } from "@/features/sales/components/order-coupon";
+import { useCan } from "@/lib/permissions";
 import { CustomerRiskCard } from "@/features/iam/components/security-cards";
 import { isLegacy, productHref } from "@/lib/refs";
 import { CustomerEntitlementsCard } from "@/features/entitlements/components/entitlement-lists";
@@ -85,11 +89,7 @@ export default function CustomerDetailPage() {
   // Legacy accounts not imported yet are read-only: import them to edit (B2C customers only).
   const readOnly = !profile || isLegacy(profile);
   const canWrite = useCan("customers.write");
-  const canSeeSecurity = useCan("security.read");
-  const canSeeActivity = useCan("obsCustomer.read");
   const name = profile?.full_name || profile?.email || id;
-  // The LMS account (= legacy user id): B2C customers carry it as lms_numeric_user_id, legacy accounts as legacy_user_id.
-  const lmsUserId = Number(profile?.lms_numeric_user_id ?? profile?.legacy_user_id) || null;
 
   return (
     <>
@@ -144,87 +144,7 @@ export default function CustomerDetailPage() {
               rewardPoints={customer360.data?.reward_points_balance ?? 0}
             />
 
-            <div className="ma-cols ma-cols--2 ma-section-gap">
-              <Card title={t("الملف الشخصي", "Profile")}>
-                <Dl
-                  rows={[
-                    [t("الاسم", "Name"), profile.full_name || "—"],
-                    [t("البريد", "Email"), <bdi key="e">{profile.email}</bdi>],
-                    [t("الهاتف", "Phone"), <bdi key="p">{profile.phone || "—"}</bdi>],
-                    [t("الدولة", "Country"), profile.country_code || "—"],
-                    [t("العملة المفضلة", "Preferred currency"), profile.preferred_currency || "—"],
-                    [t("اللغة المفضلة", "Preferred locale"), profile.preferred_locale || "—"],
-                  ]}
-                />
-              </Card>
-
-              <Card title={t("الحساب والتعلم", "Account & learning")}>
-                <Dl
-                  rows={[
-                    [t("الحالة", "Status"), <Badge key="s" def={customerStatusBadge(profile.status)} />],
-                    [t("النظام", "System"), <SourceBadge key="src" source={profile.source} />],
-                    [t("معرّف العميل", "Customer id"), <bdi key="id" className="ma-num">{profile.customer_id ?? "—"}</bdi>],
-                    [t("رقم المستخدم القديم", "Legacy user id"), profile.legacy_user_id ?? "—"],
-                    [
-                      t("طلبات النظام القديم", "Legacy orders"),
-                      customer360.data?.legacy_orders_count
-                        ? `${formatNumber(customer360.data.legacy_orders_count)} · ${formatMinor(customer360.data.legacy_paid_minor ?? 0, customer360.data.legacy_currency_code ?? "SAR")}`
-                        : "—",
-                    ],
-                    [t("معرّف LMS", "LMS id"), profile.lms_user_id || "—"],
-                    [t("معرّف LMS الرقمي", "LMS numeric id"), profile.lms_numeric_user_id ?? "—"],
-                    ...(lmsUserId
-                      ? [[t("البريد في المنصة", "E-mail in LMS"), <LmsEmailConfirmationValue key="lms-email" lmsUserId={lmsUserId} />] as [string, ReactNode]]
-                      : []),
-                    [t("أُنشئ", "Created"), formatDateTime(profile.created_at)],
-                    [t("آخر تحديث", "Updated"), formatDateTime(profile.updated_at)],
-                  ]}
-                />
-              </Card>
-            </div>
-
-            {!readOnly && profile.customer_id ? <CustomerDiagnosisPanel customerRef={profile.ref} /> : null}
-
-            {!readOnly ? (
-              <div className="ma-cols ma-cols--2 ma-section-gap">
-                <CustomerAvatarCard customerRef={profile.ref} name={name} />
-                <CustomerNotesCard customerRef={profile.ref} />
-              </div>
-            ) : null}
-
-            {!readOnly ? <CustomerGrantsCard customerRef={profile.ref} /> : null}
-            <RecentOrders orders={customer360.data?.recent_orders} loading={customer360.isLoading} />
-            {!readOnly && profile.customer_id && can("subscribers.read") ? (
-              <CustomerSubscriptionsCard customerId={profile.customer_id} />
-            ) : null}
-            {!readOnly && can("subscribers.read") ? (
-              <CustomerEntitlementsCard customerRef={profile.ref} />
-            ) : (
-              <Entitlements entitlements={customer360.data?.entitlements} loading={customer360.isLoading} />
-            )}
-            {!readOnly && profile.customer_id ? <CustomerQuizAttemptsCard customerRef={profile.ref} /> : null}
-            {!readOnly && profile.customer_id ? (
-              <div className="ma-section-gap">
-                <CustomerPointsCard customerId={profile.customer_id} />
-              </div>
-            ) : null}
-            {!readOnly && profile.customer_id && can("affiliates.read") ? (
-              <div className="ma-section-gap">
-                <CustomerReferralsCard customerId={profile.customer_id} />
-              </div>
-            ) : null}
-            {profile.customer_id && can("emails.read") ? (
-              <div className="ma-section-gap">
-                <CustomerEmailsCard customerId={profile.customer_id} />
-              </div>
-            ) : null}
-            {profile.customer_id && canSeeSecurity ? <CustomerRiskCard customerId={profile.customer_id} /> : null}
-            {profile.customer_id && canSeeActivity ? <CustomerActivityCard customerId={profile.customer_id} /> : null}
-            {!readOnly ? (
-              <div className="ma-section-gap">
-                <CustomerHistoryCard customerRef={profile.ref} />
-              </div>
-            ) : null}
+            <CustomerTabs key={profile.ref} profile={profile} view={customer360.data} loading={customer360.isLoading} />
           </>
         ) : detail.isLoading ? (
           <Loading />
@@ -233,6 +153,152 @@ export default function CustomerDetailPage() {
         )}
       </PageState>
     </>
+  );
+}
+
+type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "emails";
+
+/**
+ * The profile's sections, one at a time. The open one is in the address (`?tab=orders`), so a reload or a shared
+ * link comes back to it. A section loads when first opened and then stays mounted, keeping its filters and drafts.
+ */
+function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail; view?: AdminCustomer360; loading: boolean }) {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const canSeeSubscribers = useCan("subscribers.read");
+  const canSeeAffiliates = useCan("affiliates.read");
+  const canSeeEmails = useCan("emails.read");
+  const canSeeSecurity = useCan("security.read");
+  const canSeeActivity = useCan("obsCustomer.read");
+
+  const ref = profile.ref;
+  const customerId = profile.customer_id;
+  const readOnly = isLegacy(profile);
+  const ownId = readOnly ? null : customerId;
+  const name = profile.full_name || profile.email || ref;
+
+  const tabs: { id: CustomerTab; label: string; show: boolean; content: () => ReactNode }[] = [
+    { id: "diagnosis", label: t("تشخيص مشكلة العميل", "Diagnose a problem"), show: Boolean(ownId), content: () => <CustomerDiagnosisPanel customerRef={ref} /> },
+    {
+      id: "info",
+      label: t("معلومات العميل", "Customer info"),
+      show: true,
+      content: () => (
+        <>
+          <CustomerInfo profile={profile} view={view} />
+          {!readOnly ? (
+            <div className="ma-cols ma-cols--2 ma-section-gap">
+              <CustomerAvatarCard customerRef={ref} name={name} />
+              <CustomerNotesCard customerRef={ref} />
+            </div>
+          ) : null}
+          {ownId && canSeeAffiliates ? <div className="ma-section-gap"><CustomerReferralsCard customerId={ownId} /></div> : null}
+          {!readOnly ? <div className="ma-section-gap"><CustomerHistoryCard customerRef={ref} /></div> : null}
+        </>
+      ),
+    },
+    { id: "orders", label: t("أحدث الطلبات", "Recent orders"), show: true, content: () => <RecentOrders customerRef={ref} name={name} orders={view?.recent_orders} loading={loading} /> },
+    {
+      id: "access",
+      label: t("الوصول إلى المنتجات", "Product access"),
+      show: true,
+      content: () => (
+        <>
+          {!readOnly && canSeeSubscribers ? <CustomerEntitlementsCard customerRef={ref} /> : <Entitlements entitlements={view?.entitlements} loading={loading} />}
+          {!readOnly ? <CustomerGrantsCard customerRef={ref} /> : null}
+          {ownId && canSeeSubscribers ? <CustomerSubscriptionsCard customerId={ownId} /> : null}
+          {ownId ? <CustomerQuizAttemptsCard customerRef={ref} /> : null}
+        </>
+      ),
+    },
+    { id: "points", label: t("نقاط ماستري الذكي", "Study agent points"), show: Boolean(ownId), content: () => (ownId ? <CustomerPointsCard customerId={ownId} /> : null) },
+    { id: "behaviour", label: t("سلوك الحساب (30 يومًا)", "Account behaviour (30 days)"), show: Boolean(customerId) && canSeeSecurity, content: () => (customerId ? <CustomerRiskCard customerId={customerId} /> : null) },
+    { id: "activity", label: t("نشاط العميل (360)", "Customer activity (360)"), show: Boolean(customerId) && canSeeActivity, content: () => (customerId ? <CustomerActivityCard customerId={customerId} /> : null) },
+    { id: "emails", label: t("رسائل البريد", "Emails"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <CustomerEmailsCard customerId={customerId} /> : null) },
+  ];
+  const shown = tabs.filter((tab) => tab.show);
+  const active = (shown.find((tab) => tab.id === params.get("tab")) ?? shown[0]).id;
+  const [opened, setOpened] = useState<CustomerTab[]>([active]);
+  if (!opened.includes(active)) setOpened([...opened, active]);
+
+  // Phones scroll the tab row sideways: keep the open tab in sight, without moving the page.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = row.current;
+    const tab = list?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+    if (!list || !tab) return;
+    const box = list.getBoundingClientRect();
+    list.scrollLeft += tab.left + tab.width / 2 - (box.left + box.width / 2);
+  }, [active, shown.length]);
+
+  const open = (id: CustomerTab) =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set("tab", id);
+      return next;
+    }, { replace: true, preventScrollReset: true });
+
+  return (
+    <div className="ma-section-gap">
+      <div ref={row} className="ma-pagetabs ma-pagetabs--wrap" role="tablist" aria-label={t("أقسام ملف العميل", "Customer profile sections")}>
+        {shown.map((tab) => (
+          <button key={tab.id} type="button" role="tab" id={`customer-tab-${tab.id}`} aria-selected={tab.id === active} aria-controls={`customer-panel-${tab.id}`} onClick={() => open(tab.id)}>
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {shown.map((tab) => (
+        <div key={tab.id} role="tabpanel" id={`customer-panel-${tab.id}`} aria-labelledby={`customer-tab-${tab.id}`} hidden={tab.id !== active}>
+          {opened.includes(tab.id) ? tab.content() : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CustomerInfo({ profile, view }: { profile: AdminCustomerDetail; view?: AdminCustomer360 }) {
+  const t = useT();
+  // The LMS account (= legacy user id): B2C customers carry it as lms_numeric_user_id, legacy accounts as legacy_user_id.
+  const lmsUserId = Number(profile.lms_numeric_user_id ?? profile.legacy_user_id) || null;
+  return (
+    <div className="ma-cols ma-cols--2">
+      <Card title={t("الملف الشخصي", "Profile")}>
+        <Dl
+          rows={[
+            [t("الاسم", "Name"), profile.full_name || "—"],
+            [t("البريد", "Email"), <bdi key="e">{profile.email}</bdi>],
+            [t("الهاتف", "Phone"), <bdi key="p">{profile.phone || "—"}</bdi>],
+            [t("الدولة", "Country"), profile.country_code || "—"],
+            [t("العملة المفضلة", "Preferred currency"), profile.preferred_currency || "—"],
+            [t("اللغة المفضلة", "Preferred locale"), profile.preferred_locale || "—"],
+          ]}
+        />
+      </Card>
+
+      <Card title={t("الحساب والتعلم", "Account & learning")}>
+        <Dl
+          rows={[
+            [t("الحالة", "Status"), <Badge key="s" def={customerStatusBadge(profile.status)} />],
+            [t("النظام", "System"), <SourceBadge key="src" source={profile.source} />],
+            [t("معرّف العميل", "Customer id"), <bdi key="id" className="ma-num">{profile.customer_id ?? "—"}</bdi>],
+            [t("رقم المستخدم القديم", "Legacy user id"), profile.legacy_user_id ?? "—"],
+            [
+              t("طلبات النظام القديم", "Legacy orders"),
+              view?.legacy_orders_count
+                ? `${formatNumber(view.legacy_orders_count)} · ${formatMinor(view.legacy_paid_minor ?? 0, view.legacy_currency_code ?? "SAR")}`
+                : "—",
+            ],
+            [t("معرّف LMS", "LMS id"), profile.lms_user_id || "—"],
+            [t("معرّف LMS الرقمي", "LMS numeric id"), profile.lms_numeric_user_id ?? "—"],
+            ...(lmsUserId
+              ? [[t("البريد في المنصة", "E-mail in LMS"), <LmsEmailConfirmationValue key="lms-email" lmsUserId={lmsUserId} />] as [string, ReactNode]]
+              : []),
+            [t("أُنشئ", "Created"), formatDateTime(profile.created_at)],
+            [t("آخر تحديث", "Updated"), formatDateTime(profile.updated_at)],
+          ]}
+        />
+      </Card>
+    </div>
   );
 }
 
@@ -263,8 +329,21 @@ function OrderStatus360({
   );
 }
 
-function RecentOrders({ orders, loading }: { orders?: AdminOrderRef[]; loading: boolean }) {
+/** The statuses an order can have, for the filter. */
+const ORDER_STATUSES = ["paid", "pending_payment", "payment_failed", "partially_refunded", "refunded", "cancelled", "expired"];
+
+function RecentOrders({ customerRef, name, orders, loading }: { customerRef: string; name: string; orders?: AdminOrderRef[]; loading: boolean }) {
   const t = useT();
+  const lang = useLang();
+  const canReadOrders = useCan("orders.read");
+  const canReadPayments = useCan("payments.read");
+  // Every order of the customer, not only the latest ones listed here.
+  const exportAll = useMutation({
+    mutationFn: async () => (await import("@/features/sales/order-transactions-export")).exportCustomerOrders({ customerRef, name, lang }),
+    onSuccess: ({ orders: count, saved }) =>
+      toast.success(t("تم التصدير", "Export ready"), `${formatNumber(count)} ${t("طلب", "orders")}${saved ? ` · ${t("حُفظت نسخة في مكتبة التقارير", "A copy was saved to the reports library")}` : ""}`),
+    onError: (error) => toast.error(t("تعذّر التصدير", "Export failed"), error.message),
+  });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -272,7 +351,7 @@ function RecentOrders({ orders, loading }: { orders?: AdminOrderRef[]; loading: 
   const filtered = useMemo(() => {
     return raw.filter((row) => {
       const q = search.toLowerCase();
-      const matchSearch = !search || row.ref.toLowerCase().includes(q);
+      const matchSearch = !search || row.ref.toLowerCase().includes(q) || [...(row.product_titles ?? []), row.coupon_code, row.coupon_name].some((text) => text?.toLowerCase().includes(q));
       const matchStatus = statusFilter === "all" || row.status === statusFilter;
       return matchSearch && matchStatus;
     });
@@ -284,38 +363,67 @@ function RecentOrders({ orders, loading }: { orders?: AdminOrderRef[]; loading: 
       header: t("الطلب", "Order"),
       cell: (row) => (
         <AppLink to={`/sales/orders/${encodeURIComponent(row.ref)}`} className="ma-link ma-link--plain">
-          <bdi>#{row.legacy_order_id ?? row.order_id?.slice(0, 8)}</bdi>
+          <span className="ma-cell-main block"><bdi>#{row.legacy_order_id ?? row.order_id?.slice(0, 8)}</bdi></span>
+          <span className="ma-cell-sub block">{formatDateTime(row.created_at)}</span>
         </AppLink>
       ),
     },
+    { key: "products", header: t("المنتج", "Product"), cell: (row) => <OrderProducts titles={row.product_titles ?? []} /> },
+    { key: "coupon", header: t("الكوبون", "Coupon"), cell: (row) => <OrderCoupon order={row} /> },
     { key: "source", header: t("النظام", "System"), cell: (row) => <SourceBadge source={row.source} /> },
     { key: "status", header: t("الحالة", "Status"), cell: (row) => <Badge def={orderStatusBadge(row.status)} /> },
     { key: "payment", header: t("الدفع", "Payment"), cell: (row) => <Badge def={paymentStatusBadge(row.payment_status)} /> },
+    { key: "method", header: t("طريقة الدفع", "Payment method"), cell: (row) => paymentProviderLabel(row.payment_provider, lang) },
     { key: "total", header: t("الإجمالي", "Total"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span> },
-    { key: "when", header: t("التاريخ", "When"), cell: (row) => formatDateTime(row.created_at) },
   ];
 
   const toolbar = (
     <>
-      <SearchBox placeholder={t("ابحث برقم الطلب…", "Search order id…")} value={search} onChange={setSearch} />
+      <SearchBox placeholder={t("ابحث برقم الطلب أو المنتج أو الكوبون…", "Search order id, product or coupon…")} value={search} onChange={setSearch} />
       <SelectField
         label={t("الحالة", "Status")}
         value={statusFilter}
         onChange={setStatusFilter}
         options={[
           { value: "all", label: t("كل الحالات", "All states") },
-          { value: "completed", label: t("مكتمل", "Completed") },
-          { value: "pending", label: t("قيد الانتظار", "Pending") },
-          { value: "cancelled", label: t("ملغي", "Cancelled") },
+          ...ORDER_STATUSES.map((value) => {
+            const label = orderStatusBadge(value)?.label;
+            return { value, label: label ? t(label.ar, label.en) : value };
+          }),
         ]}
       />
     </>
   );
 
   return (
-    <Card title={t("أحدث الطلبات", "Recent orders")} className="ma-section-gap">
+    <Card
+      title={t("أحدث الطلبات", "Recent orders")}
+      className="ma-section-gap"
+      actions={canReadOrders && canReadPayments && raw.length ? (
+        <Button
+          kind="soft"
+          icon={exportAll.isPending ? "refresh" : "download"}
+          label={exportAll.isPending ? t("جارٍ التصدير…", "Exporting…") : t("تصدير كل الطلبات بالتفاصيل", "Export all orders with details")}
+          disabled={exportAll.isPending}
+          onClick={() => exportAll.mutate()}
+        />
+      ) : undefined}
+    >
       <DataTable rows={filtered} columns={columns} toolbar={toolbar} loading={loading} empty={t("لا طلبات مطابقة.", "No matching orders.")} />
     </Card>
+  );
+}
+
+/** What an order bought: the first two titles, then how many more. */
+function OrderProducts({ titles }: { titles: string[] }) {
+  const t = useT();
+  if (!titles.length) return "—";
+  const more = titles.length - 2;
+  return (
+    <span className="block min-w-28" title={titles.join("\n")}>
+      {titles.slice(0, 2).map((title, index) => <span key={index} className="ma-cell-main block"><bdi>{title}</bdi></span>)}
+      {more > 0 ? <span className="ma-cell-sub block">{t(`+ ${formatNumber(more)} أخرى`, `+ ${formatNumber(more)} more`)}</span> : null}
+    </span>
   );
 }
 

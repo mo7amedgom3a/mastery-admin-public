@@ -93,7 +93,9 @@ const PROMO_DELETE = ["admin:promotions:write", "admin:promotions:delete", "admi
  */
 const ACTION_SCOPE: Record<string, string[]> = {
   "studyLimits.write": ["admin:learning_paths:manage"],
+  "orders.read": ["admin:orders:read", "admin:orders:write"],
   "orders.write": ["admin:orders:write"],
+  "payments.read": ["admin:payments:read", "admin:payments:refund"],
   "payments.refund": ["admin:payments:refund"],
   "refunds.write": ["admin:payments:refund"],
   "refunds.create": ["admin:payments:refund"],

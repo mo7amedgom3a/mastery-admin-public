@@ -32,6 +32,8 @@ export type ListFilter = {
 export type PagedListProps<T> = {
   /** Stable query key prefix for this list (e.g. `["iam", "admin-users"]`). */
   queryKeyBase: readonly unknown[];
+  /** Request values owned by the page (e.g. the toolbar's date range): part of the query, and a change goes back to page 1. */
+  scope?: unknown;
   fetchPage: (params: {
     query?: string;
     offset: number;
@@ -85,6 +87,7 @@ export type PagedListProps<T> = {
 /** A searchable, filterable, paginated table backed by a B2C `Page<T>` endpoint. */
 export function PagedList<T>({
   queryKeyBase,
+  scope,
   fetchPage,
   columns,
   board,
@@ -109,6 +112,13 @@ export function PagedList<T>({
   const [order, setOrder] = useState<SortState | undefined>(sort?.initial);
   const [pageSize, setPageSize] = usePageSize(queryKeyBase, defaultPageSize, maxPageSize);
 
+  const scopeKey = JSON.stringify(scope ?? null);
+  const [shownScope, setShownScope] = useState(scopeKey);
+  if (shownScope !== scopeKey) {
+    setShownScope(scopeKey);
+    setOffset(0);
+  }
+
   const changeSort = (next: SortState) => {
     setOrder(next);
     setOffset(0);
@@ -116,7 +126,7 @@ export function PagedList<T>({
 
   const result = useQuery({
     enabled: !board || view === "table",
-    queryKey: [...queryKeyBase, { search, offset, pageSize, values, multiValues, order }],
+    queryKey: [...queryKeyBase, { search, offset, pageSize, values, multiValues, order, scope }],
     queryFn: () =>
       fetchPage({ query: search || undefined, offset, limit: pageSize, filters: values, multi: multiValues, sort: order }),
     ...(refreshOnFocus ? { staleTime: 0, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
@@ -207,7 +217,7 @@ export function PagedList<T>({
       {board ? <div className="ma-board-toolbar"><ViewToggle value={view} onChange={setView} />{controls}</div> : null}
       {board && view === "board" ? <KanbanBoard {...board}
         visibleStage={values[board.stageFilterKey] || undefined}
-        queryKey={[...queryKeyBase, "board", { search, values, multiValues, order }]}
+        queryKey={[...queryKeyBase, "board", { search, values, multiValues, order, scope }]}
         fetchPage={(stage, offset) => fetchPage({ query: search || undefined, offset, limit: 25,
           filters: { ...values, [board.stageFilterKey]: stage }, multi: multiValues, sort: order })}
       /> : (

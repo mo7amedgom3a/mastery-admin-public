@@ -54,7 +54,7 @@ test.describe.serial("admin subscription lifecycle", () => {
 
   test("the customer page lists the subscription", async ({ page, request }) => {
     const ref = await qaCustomerRef(request);
-    await page.goto(`/customers/${ref}`);
+    await page.goto(`/customers/${ref}?tab=access`);
     const card = page.locator("section.ma-panel").filter({ has: page.getByRole("heading", { name: /^(Subscriptions|الاشتراكات)$/ }) });
     await expect(card.locator(`a[href="/subscriptions/subscribers/${seeded!.subscriptionId}"]`).first()).toBeVisible();
   });
