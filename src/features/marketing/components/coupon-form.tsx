@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { listCategories, listProducts, type Coupon, type CouponInput } from "@/lib/api";
+import { listCategories, type Coupon, type CouponInput } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Button, ErrorAlert, Field, FormActions } from "@/components/ui/kit";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { CouponProductPicker } from "@/features/marketing/components/coupon-product-picker";
 
 type FormState = {
   code: string;
@@ -98,22 +99,11 @@ export function CouponForm({
   // Reports and customers already know a used code at its value.
   const locked = Boolean(coupon && coupon.stats.redemptions + coupon.stats.reserved > 0);
 
-  const products = useQuery({
-    queryKey: ["marketing", "coupons", "product-options"],
-    queryFn: () => listProducts({ source: "b2c", limit: 200 }),
-    staleTime: 5 * 60_000,
-  });
   const categories = useQuery({
     queryKey: ["marketing", "coupons", "category-options"],
     queryFn: () => listCategories({ limit: 200 }),
     staleTime: 5 * 60_000,
   });
-  const productOptions = (products.data?.items ?? [])
-    .filter((p) => p.product_id)
-    .map((p) => {
-      const title = p.title ?? p.slug ?? String(p.product_id);
-      return { value: String(p.product_id), label: p.product_type === "live_diploma" ? `${title} · ${t("مباشر", "live")}` : title };
-    });
   const categoryOptions = (categories.data?.items ?? [])
     .filter((c) => c.category_id)
     .map((c) => ({ value: String(c.category_id), label: c.name ?? String(c.category_id) }));
@@ -231,8 +221,8 @@ export function CouponForm({
 
       <div className="ma-field">
         <span className="ma-label">{t("يسري على", "Applies to")}</span>
+        <CouponProductPicker selected={form.productIds} onChange={set("productIds")} />
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-          <MultiSelect label={t("كل المنتجات", "All products")} options={productOptions} selected={form.productIds} onChange={set("productIds")} searchPlaceholder={t("ابحث عن منتج…", "Search products…")} />
           <MultiSelect label={t("كل الفئات", "All categories")} options={categoryOptions} selected={form.categoryIds} onChange={set("categoryIds")} searchPlaceholder={t("ابحث عن فئة…", "Search categories…")} />
         </div>
         <span className="ma-help">
