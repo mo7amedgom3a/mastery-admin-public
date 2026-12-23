@@ -19,6 +19,7 @@ import { Button, Card, Empty, ErrorAlert, Loading } from "@/components/ui/kit";
 import { useT } from "@/lib/i18n";
 import { formatDurationSeconds, formatHumanDuration } from "@/lib/format";
 import type { CurriculumLesson, CurriculumUnit } from "@/lib/api";
+import { LessonFileChips } from "./lesson-file-chips";
 
 export interface CurriculumViewProps {
   units: CurriculumUnit[];
@@ -627,6 +628,8 @@ export function CurriculumView({
                                     <ExternalLink size={10} aria-hidden />
                                   </a>
                                 ) : null}
+
+                                <LessonFileChips files={lesson.files} />
                               </div>
 
                               {/* Lesson Actions */}

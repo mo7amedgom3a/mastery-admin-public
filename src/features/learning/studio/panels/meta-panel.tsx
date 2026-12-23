@@ -19,15 +19,18 @@ import { ErrorAlert, Field } from "@/components/ui/kit";
 import { ReactPhotoEditor } from "react-photo-editor";
 import {
   getAdminInstructor,
-  listAdminInstructors,
+  getExpertProfile,
   studioKeys,
   uploadStudioAsset,
   type AdminInstructor,
+  type ExpertProfileRow,
   type StudioAsset,
   type StudioMeta,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { introVideoValue } from "@/lib/youtube";
+
+import { ExpertPicker } from "./expert-picker";
 
 type Instructor = NonNullable<StudioMeta["instructors"]>[number];
 
@@ -42,6 +45,37 @@ const TRAINER_REF = /^legacy:trainer:(\d+)$/;
 function legacyTrainerId(ref: string): number | null {
   const match = TRAINER_REF.exec(ref);
   return match ? Number(match[1]) : null;
+}
+
+/** The `b2c:<instructor_id>` ref of an expert who is not a legacy trainer. */
+function b2cInstructorId(ref: string): string | null {
+  return ref.startsWith("b2c:") ? ref.slice(4) : null;
+}
+
+/** Studio ref of an expert: legacy trainers keep their legacy ref (publishing links the LMS course by it). */
+function expertRef(expert: ExpertProfileRow): string {
+  return expert.legacy_trainer_id != null ? `legacy:trainer:${expert.legacy_trainer_id}` : `b2c:${expert.instructor_id}`;
+}
+
+/** What an instructor card shows, from the legacy trainer or the B2C profile. */
+type InstructorDetail = Pick<
+  AdminInstructor,
+  "email" | "phone" | "city" | "nationality" | "specialization" | "years_of_experience" | "bio"
+>;
+
+async function loadInstructorDetail(ref: string): Promise<InstructorDetail> {
+  const trainerId = legacyTrainerId(ref);
+  if (trainerId !== null) return getAdminInstructor(trainerId);
+  const profile = await getExpertProfile(b2cInstructorId(ref) ?? ref);
+  return {
+    email: null,
+    phone: null,
+    nationality: null,
+    city: profile.city ?? null,
+    specialization: profile.specialized ?? profile.headline ?? null,
+    years_of_experience: profile.years_of_experience,
+    bio: profile.short_bio ?? profile.bio,
+  };
 }
 
 /** Plain text of a trainer bio (the legacy fields are HTML). */
@@ -352,14 +386,8 @@ function InstructorsEditor({
   onChange: (value: Instructor[]) => void;
 }) {
   const t = useT();
-  const [query, setQuery] = useState("");
   const [dragging, setDragging] = useState<number | null>(null);
   const detailsById = new Map(details.map((item) => [item.legacy_trainer_id, item]));
-  const search = useQuery({
-    queryKey: ["learning", "studio", "instructor-search", query],
-    queryFn: () => listAdminInstructors({ query: query || undefined, limit: 8 }),
-    enabled: query.trim().length >= 2,
-  });
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= value.length || from === to) return;
@@ -380,7 +408,17 @@ function InstructorsEditor({
         avatar_url: item.avatar?.startsWith("https://") ? item.avatar : null,
       },
     ]);
-    setQuery("");
+  };
+
+  const pickExpert = (expert: ExpertProfileRow) => {
+    onChange([
+      ...value,
+      {
+        ref: expertRef(expert),
+        display_name: expert.name,
+        avatar_url: expert.avatar_url?.startsWith("https://") ? expert.avatar_url : null,
+      },
+    ]);
   };
 
   const hasRef = (item: AdminInstructor) =>
@@ -440,35 +478,13 @@ function InstructorsEditor({
         </div>
       ) : null}
 
-      <input
-        className="ma-input"
-        placeholder={t("ابحث عن مدرب لإضافته…", "Search an instructor to add…")}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
+      <ExpertPicker
+        isSelected={(expert) => {
+          const ref = expertRef(expert);
+          return value.some((item) => item.ref === ref || b2cInstructorId(item.ref)?.toLowerCase() === expert.instructor_id.toLowerCase());
+        }}
+        onPick={pickExpert}
       />
-      {search.data?.items.length ? (
-        <ul className="ma-studio-suggest">
-          {search.data.items
-            .filter((item) => !hasRef(item))
-            .map((item) => (
-              <li key={item.legacy_trainer_id}>
-                <button
-                  type="button"
-                  onClick={() => add(item)}
-                  style={{ display: "flex", alignItems: "center", gap: 8 }}
-                >
-                  <span className="ma-sblock__avatar ma-sblock__avatar--sm">
-                    {item.avatar ? <img src={item.avatar} alt="" /> : <UserRound size={14} aria-hidden />}
-                  </span>
-                  <span style={{ display: "grid", gap: 2, textAlign: "start", minWidth: 0 }}>
-                    <span>{item.name}</span>
-                    <TrainerSubtitle detail={item} />
-                  </span>
-                </button>
-              </li>
-            ))}
-        </ul>
-      ) : null}
     </div>
   );
 }
@@ -521,16 +537,16 @@ function InstructorRow({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const trainerId = legacyTrainerId(item.ref);
+  const hasProfile = legacyTrainerId(item.ref) !== null || b2cInstructorId(item.ref) !== null;
   // A trainer added from search may not be on the product yet; load their full card on demand.
   const fallback = useQuery({
-    queryKey: ["learning", "studio", "instructor-detail", trainerId],
-    queryFn: () => getAdminInstructor(trainerId as number),
-    enabled: open && trainerId !== null && !detail,
+    queryKey: ["learning", "studio", "instructor-detail", item.ref],
+    queryFn: () => loadInstructorDetail(item.ref),
+    enabled: open && hasProfile && !detail,
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const data = detail ?? fallback.data;
+  const data: InstructorDetail | undefined = detail ?? fallback.data;
   const bio = plainText(data?.bio);
   const subtitle = data ? detailsLine(data) : null;
 
@@ -657,7 +673,7 @@ function DetailItem({ icon, label, value }: { icon: React.ReactNode; label: stri
   );
 }
 
-function detailsLine(detail: AdminInstructor): string | null {
+function detailsLine(detail: InstructorDetail): string | null {
   const years = yearsLabel(detail.years_of_experience);
   const contact = detail.email ?? detail.phone ?? null;
   const parts = [detail.specialization, years ? `${years}` : null, contact].filter(Boolean);

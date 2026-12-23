@@ -55,6 +55,9 @@ jobs:
             *) echo "::error::Set the repository variable VITE_STOREFRONT_ORIGIN (https://…)"; exit 1 ;;
           esac
 
+      - name: Check that the CSP lets previews frame the storefront
+        run: node scripts/check-security-config.mjs
+
       - run: npm ci
 
       - name: Type-check and build

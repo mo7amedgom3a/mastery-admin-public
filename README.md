@@ -20,7 +20,7 @@ npm run dev        # http://localhost:5173 (or any free port)
   https://admin.emasteryacademy.com (custom domain; https://mastery-admin.pages.dev also works). A push to `prod` builds and deploys it
   (`.github/workflows/deploy-pages.yml`); other branches deploy as previews only via
   `workflow_dispatch`, and pull requests only build. Release by fast-forwarding `prod` to `main`.
-  Manual: `VITE_STOREFRONT_ORIGIN=https://landing.emasteryacademy.com npm run build && npx wrangler pages deploy dist --project-name mastery-admin --branch prod`.
+  Manual: `VITE_STOREFRONT_ORIGIN=https://emasteryacademy.com npm run build && npx wrangler pages deploy dist --project-name mastery-admin --branch prod`.
   The Pages Function in `functions/api/[[path]].js` proxies `/api/*` to `API_PROXY_TARGET`, a
   runtime variable on the project (production `https://api.v3.emasteryacademy.com`, preview the dev
   API `https://masteryacademy.site`), so the admin cookies stay first-party. `public/_routes.json`
