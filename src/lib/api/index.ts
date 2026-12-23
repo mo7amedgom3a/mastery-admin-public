@@ -71,6 +71,7 @@ export * from "@/lib/api/marketing/referrals";
 export * from "@/lib/api/marketing/content";
 export * from "@/lib/api/marketing/blog";
 export * from "@/lib/api/marketing/announcements";
+export * from "@/lib/api/marketing/ad-pixels";
 
 // Analytics & reporting
 export * from "@/lib/api/analytics/reports";

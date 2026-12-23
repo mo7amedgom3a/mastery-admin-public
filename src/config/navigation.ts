@@ -321,6 +321,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "طلبات الصرف (النظام القديم)", en: "Legacy payout requests" }, href: "/marketing/payouts", permission: "affiliates.read", badge: "payouts" },
           { title: { ar: "سياسة البرنامج", en: "Program policy" }, href: "/marketing/policies", permission: "affiliates.read" },
           { title: { ar: "أشرطة الإعلانات", en: "Announcement bars" }, href: "/marketing/announcements", permission: "marketing.read" },
+          { title: { ar: "بكسلات الإعلانات", en: "Ad pixels" }, href: "/marketing/ad-pixels", permission: "marketing.read" },
         ],
       },
       {
