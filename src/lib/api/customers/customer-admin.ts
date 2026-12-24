@@ -54,8 +54,9 @@ export function grantCustomerAccessBatch(ref: string, product_ids: string[], rea
   return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason, cohorts, subscription_days } });
 }
 
-export function revokeCustomerGrant(ref: string, order_id: string): Promise<CustomerGrant[]> {
-  return apiDelete(`${base}/grants/{order_id}`, { path: { customer_ref: ref, order_id } });
+/** Ends access given by an admin (a given subscription too). `reason` is kept in the history. */
+export function revokeCustomerGrant(ref: string, order_id: string, reason?: string): Promise<CustomerGrant[]> {
+  return apiDelete(`${base}/grants/{order_id}`, { path: { customer_ref: ref, order_id }, query: { reason } });
 }
 
 export function getCustomerAvatar(ref: string): Promise<CustomerAvatar> {

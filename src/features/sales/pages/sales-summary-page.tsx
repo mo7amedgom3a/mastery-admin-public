@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -10,7 +10,6 @@ import {
   listCustomerGrants,
   listOrderTransactions,
   ordersKeys,
-  revokeCustomerGrant,
   type AdminEntitlement,
 } from "@/lib/api";
 import { badgeLabel, dateValue } from "@/lib/export/columns";
@@ -21,15 +20,14 @@ import { useCan } from "@/lib/permissions";
 import { customerHref, isLegacy, orderHref, productHref, shortRef } from "@/lib/refs";
 import { entitlementStatusBadge, orderStatusBadge, paymentProviderLabel } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
-import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Loading, PageHead } from "@/components/ui/kit";
 import { SearchBox } from "@/components/ui/paged-list";
-import { toast } from "@/components/ui/toast";
 import { GrantModal, useKindLabel } from "@/features/customers/components/customer-management";
+import { ScheduledAccessCard } from "@/features/customers/components/scheduled-access-card";
 import { useRefreshEntitlements, useSourceLabel } from "@/features/entitlements/components/entitlement-model";
 import { OrderCoupon } from "../components/order-coupon";
-import { RemoveProductDialog } from "../components/remove-product-dialog";
+import { RemoveProductDialog, type ProductRemoval } from "../components/remove-product-dialog";
 import { buildSalesSummary, type SummaryRow } from "../sales-summary-rows";
 
 const SEARCH_LIMIT = 10;
@@ -107,8 +105,6 @@ export default function SalesSummaryPage() {
   );
 }
 
-type Removing = { title: string; items: AdminEntitlement[] };
-
 function CustomerSummary({ customerRef }: { customerRef: string }) {
   const t = useT();
   const lang = useLang();
@@ -117,22 +113,21 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
   const queryClient = useQueryClient();
   const refreshAccess = useRefreshEntitlements();
   const legacyOnly = customerRef.startsWith("legacy:");
-  const canGive = useCan("customers.write") && !legacyOnly;
-  const canEndGivenPlan = useCan("customers.delete");
+  const canGive = useCan("customers.grant") && !legacyOnly;
+  const canEndGivenPlan = useCan("customers.revoke_grant");
   const canRemove = useCan("subscribersManage.manage");
   const canSeeAccess = useCan("subscribers.read") || canRemove;
   const [giving, setGiving] = useState(false);
-  const [removing, setRemoving] = useState<Removing | null>(null);
-  const [endingPlan, setEndingPlan] = useState<SummaryRow | null>(null);
+  const [removing, setRemoving] = useState<ProductRemoval | null>(null);
 
   const profile = useQuery(customersQueries.detail(customerRef));
   const orders = useQuery({
     queryKey: [...ordersKeys.all, "summary", customerRef],
-    queryFn: () => fetchAllPages((offset, limit) => listOrderTransactions({ customer_ref: customerRef, offset, limit })),
+    queryFn: ({ signal }) => fetchAllPages((offset, limit) => { signal.throwIfAborted(); return listOrderTransactions({ customer_ref: customerRef, offset, limit }); }),
   });
   const access = useQuery({
     queryKey: [...entitlementAdminKeys.all, "summary", customerRef],
-    queryFn: () => fetchAllPages((offset, limit) => listCustomerEntitlements(customerRef, { offset, limit })),
+    queryFn: ({ signal }) => fetchAllPages((offset, limit) => { signal.throwIfAborted(); return listCustomerEntitlements(customerRef, { offset, limit }); }),
     enabled: canSeeAccess && !legacyOnly,
   });
   const grants = useQuery({ queryKey: customerAdminKeys.grants(customerRef), queryFn: () => listCustomerGrants(customerRef), enabled: !legacyOnly });
@@ -143,17 +138,8 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
 
   const refresh = () => {
     refreshAccess();
-    void queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+    void queryClient.cancelQueries({ queryKey: ordersKeys.all }).then(() => queryClient.invalidateQueries({ queryKey: ordersKeys.all }));
   };
-  const endPlan = useMutation({
-    mutationFn: (row: SummaryRow) => revokeCustomerGrant(customerRef, row.grant!.order_id),
-    onSuccess: () => {
-      setEndingPlan(null);
-      toast.success(t("تم إنهاء الاشتراك", "Subscription ended"));
-      refresh();
-    },
-  });
-
   if (profile.isLoading) return <div className="ma-section-gap"><Loading /></div>;
   if (profile.error) return <div className="ma-section-gap"><ErrorAlert error={profile.error} /></div>;
   const customer = profile.data;
@@ -234,8 +220,8 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
       align: "end" as const,
       cell: (row: SummaryRow) => {
         const label = t("حذف", "Remove");
-        if (canRemove && row.removable.length) return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setRemoving({ title: row.title, items: row.removable })} />;
-        if (canEndGivenPlan && row.productType === "subscription" && row.grant?.status === "active") return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setEndingPlan(row)} />;
+        if (canRemove && row.productId && row.removable.length) return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setRemoving({ title: row.title, productId: row.productId!, items: row.removable })} />;
+        if (canEndGivenPlan && row.productId && row.productType === "subscription" && row.grant?.status === "active") return <Button sm kind="ghost" icon="trash" label={label} aria-label={`${label} ${row.title}`} onClick={() => setRemoving({ title: row.title, productId: row.productId!, items: [], givenPlanOrderId: row.grant!.order_id })} />;
         return null;
       },
     }] : []),
@@ -258,6 +244,8 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
           <p className="ma-help">{t("هذا حساب من النظام القديم لم يُنقل بعد إلى المتجر: يمكن عرض مشترياته فقط، دون إضافة منتجات أو حذفها.", "This account is still on the old system: its purchases can be seen, but products can't be added or removed here.")}</p>
         ) : null}
       </Card>
+
+      {legacyOnly ? null : <ScheduledAccessCard customerRef={customerRef} />}
 
       <Card className="ma-section-gap" title={t("المشتريات والمنتجات المضافة", "Purchases and added products")}>
         <ErrorAlert error={access.error ?? grants.error} title={t("تعذّر تحميل حالة الوصول", "Couldn't load the access status")} />
@@ -291,7 +279,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
               cell: (row) => {
                 const title = row.product_title || row.product_slug || "—";
                 return canRemove && (row.status === "active" || row.status === "suspended")
-                  ? <Button sm kind="ghost" icon="trash" label={t("حذف", "Remove")} aria-label={`${t("حذف", "Remove")} ${title}`} onClick={() => setRemoving({ title, items: [row] })} />
+                  ? <Button sm kind="ghost" icon="trash" label={t("حذف", "Remove")} aria-label={`${t("حذف", "Remove")} ${title}`} onClick={() => setRemoving({ title, productId: row.product_id, items: [row] })} />
                   : null;
               },
             },
@@ -300,17 +288,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
       ) : null}
 
       {giving ? <GrantModal customerRef={customerRef} onClose={() => setGiving(false)} onGranted={(list) => { queryClient.setQueryData(customerAdminKeys.grants(customerRef), list); refresh(); }} /> : null}
-      {removing ? <RemoveProductDialog {...removing} onClose={() => setRemoving(null)} onChanged={refresh} /> : null}
-      <ConfirmModal
-        open={endingPlan !== null}
-        onOpenChange={(open) => !open && setEndingPlan(null)}
-        title={t("إنهاء الاشتراك الممنوح؟", "End this given subscription?")}
-        message={endingPlan?.title ?? ""}
-        description={endPlan.error ? endPlan.error.message : t("يفقد العميل ما يفتحه الاشتراك فورًا.", "The customer loses what the subscription opens at once.")}
-        confirmLabel={t("إنهاء", "End it")}
-        loading={endPlan.isPending}
-        onConfirm={() => endingPlan && endPlan.mutate(endingPlan)}
-      />
+      {removing ? <RemoveProductDialog {...removing} customerRef={customerRef} onClose={() => setRemoving(null)} onChanged={refresh} /> : null}
     </>
   );
 }

@@ -6,8 +6,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const ID = "00000000-0000-0000-0000-000000000009";
 const AT = "2026-12-20T10:00:00Z";
-/** What the sales team's policy holds today: no payments permission, no customer delete. */
-const SALES = ["admin:customers:read", "admin:customers:create", "admin:customers:update", "admin:entitlements:read", "admin:entitlements:manage", "admin:orders:read", "admin:catalog:read"];
+/** What the sales team's policy holds for this page: it gives and takes back products, but can't edit or create customers. */
+const SALES = ["admin:customers:read", "admin:entitlements:read", "admin:entitlements:manage", "admin:orders:read", "admin:catalog:read"];
 
 const uuid = (n: number) => `${String(n).padStart(8, "0")}-0000-0000-0000-000000000000`;
 type Line = { id: number; type: string; title: string; total: number; discount?: number };
@@ -44,10 +44,34 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
   const grants = [grant(3, 104, "Gift diploma", "diploma"), grant(5, 106, "Gift plan", "subscription")];
   const page_ = <T,>(items: T[]) => ({ items, total: items.length, limit: 100, offset: 0 });
 
+  let changes: Record<string, unknown>[] = [];
+  const change = (n: number, action: string, body: Record<string, unknown>, product: string, title: string) => ({ change_id: uuid(n), action, product_id: product, title, slug: "x", product_type: "course", run_at: body.run_at, reason: body.reason, status: "pending", message: null, entitlement_ids: body.entitlement_ids ?? [], order_id: body.order_id ?? null, created_by_name: "Test Admin", created_at: AT, finished_at: null });
+
   await page.route("**/api/v1/**", (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = decodeURIComponent(url.pathname.replace("/api/v1/", ""));
+    if (path.includes("/scheduled-access")) {
+      if (request.method() === "GET") return route.fulfill({ json: changes });
+      if (request.method() === "DELETE") {
+        changes = changes.filter((item) => !path.endsWith(String(item.change_id)));
+        writes.push({ path, body: null });
+        return route.fulfill({ json: changes });
+      }
+      const body = request.postDataJSON();
+      writes.push({ path, body });
+      if (path.endsWith("/removals")) {
+        changes = [change(301, "revoke", body, body.product_id, "Removed one"), ...changes];
+        return route.fulfill({ status: 201, json: changes });
+      }
+      changes = [change(302, "grant", body, body.product_ids[0], "New course"), ...changes];
+      return route.fulfill({ status: 201, json: { scheduled: body.product_ids, skipped: [], changes } });
+    }
+    if (request.method() === "DELETE" && path.includes("/grants/")) {
+      writes.push({ path, body: url.searchParams.get("reason") });
+      grants.find((item) => path.endsWith(item.order_id))!.status = "revoked";
+      return route.fulfill({ json: grants });
+    }
     if (request.method() !== "GET" && path !== "admin/me" && request.headers()["content-type"]?.includes("json")) writes.push({ path, body: request.postDataJSON() });
     if (path === "admin/me") return route.fulfill({ json: { admin_user_id: ID, email: "admin@example.test", full_name: "Test Admin", status: "active", scopes } });
     if (path === "admin/customers") {
@@ -127,6 +151,27 @@ test("a product is added from the page and appears in the list", async ({ page }
   expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/grants/batch`, body: { product_ids: [uuid(110)], reason: "Bank transfer" } }]);
 });
 
+test("a product added while the access list is still loading can be removed at once", async ({ page }) => {
+  await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
+  let release = () => {};
+  const added = new Promise<void>((resolve) => { release = resolve; });
+  let first = true;
+  await page.route("**/entitlements?**", async (route) => {
+    if (!first) return route.fallback();
+    first = false;
+    await added; // the first answer was read before the product was added
+    await route.fulfill({ json: { items: [], total: 0, limit: 100, offset: 0 } }).catch(() => undefined);
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Add a product" }).click();
+  await page.getByRole("checkbox", { name: /New course/ }).check();
+  await page.getByRole("textbox", { name: "Reason" }).fill("Bank transfer");
+  await page.getByRole("button", { name: "Grant access", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  release();
+  await expect(rowOf(page, "New course").getByRole("button", { name: "Remove New course" })).toBeVisible();
+});
+
 test("removing a package also removes what is inside it, and nothing else", async ({ page }) => {
   const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
   await page.getByRole("button", { name: "Remove HR package" }).click();
@@ -140,6 +185,75 @@ test("removing a package also removes what is inside it, and nothing else", asyn
   await expect(rowOf(page, "Excel")).toContainText("Active");
   await expect(page.getByRole("button", { name: "Remove HR package" })).toHaveCount(0);
   expect(writes).toEqual([202, 203].map((n) => ({ path: `admin/entitlements/${uuid(n)}/revoke`, body: { reason: "Bought by mistake" } })));
+});
+
+/** The day `days` from today, at its start here: what the page sends for a chosen date. */
+function startOfDay(days: number) {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() + days);
+  return day;
+}
+const scheduled = (page: Page) => page.locator("section", { has: page.getByRole("heading", { name: "Scheduled changes" }) }).locator("tbody tr");
+
+test("a product is added after a week, and the schedule can be cancelled", async ({ page }) => {
+  const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
+  await expect(bought(page)).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Scheduled changes" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add a product" }).click();
+  await page.getByRole("checkbox", { name: /New course/ }).check();
+  await page.getByRole("combobox", { name: "When to add" }).click();
+  await page.getByRole("option", { name: "After a week" }).click();
+  await page.getByRole("textbox", { name: "Reason" }).fill("Pays next week");
+  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+  await expect(scheduled(page)).toHaveText([/New course.*Add.*Waiting/s]);
+  await expect(bought(page)).toHaveCount(5);
+  expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/scheduled-access/grants`, body: { product_ids: [uuid(110)], reason: "Pays next week", run_at: startOfDay(7).toISOString() } }]);
+
+  await page.getByRole("button", { name: "Cancel schedule New course" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel schedule" }).click();
+  await expect(page.getByRole("heading", { name: "Scheduled changes" })).toHaveCount(0);
+  expect(writes[1].path).toBe(`admin/customers/b2c:${ID}/scheduled-access/${uuid(302)}`);
+});
+
+test("a product is removed on a chosen date, with what is inside it", async ({ page }) => {
+  const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
+  await page.getByRole("button", { name: "Remove HR package" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Reason" }).fill("Trial ends");
+  await dialog.getByRole("combobox", { name: "When to remove" }).click();
+  await page.getByRole("option", { name: "On a date I choose" }).click();
+  const button = dialog.getByRole("button", { name: "Schedule removal" });
+  await expect(button).toBeDisabled();
+  const day = startOfDay(12);
+  const typed = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  await dialog.getByLabel(/^Date/).fill(typed(startOfDay(0)));
+  await expect(button).toBeDisabled();
+  await dialog.getByLabel(/^Date/).fill(typed(day));
+  await expect(dialog).toContainText("keeps the access until that day");
+  await button.click();
+  await expect(scheduled(page)).toHaveCount(1);
+  await expect(rowOf(page, "HR package")).toContainText("Active");
+  expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/scheduled-access/removals`, body: { product_id: uuid(102), entitlement_ids: [uuid(202), uuid(203)], reason: "Trial ends", run_at: day.toISOString() } }]);
+});
+
+test("a subscription given by staff is removed now or later", async ({ page }) => {
+  const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
+  await page.getByRole("button", { name: "Remove Gift plan" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Reason" }).fill("Trial ends");
+  await dialog.getByRole("combobox", { name: "When to remove" }).click();
+  await page.getByRole("option", { name: "After a month" }).click();
+  await dialog.getByRole("button", { name: "Schedule removal" }).click();
+  await expect(scheduled(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove Gift plan" }).click();
+  await dialog.getByRole("textbox", { name: "Reason" }).fill("Asked to stop");
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(rowOf(page, "Gift plan")).toContainText("Revoked");
+  expect(writes).toMatchObject([
+    { path: `admin/customers/b2c:${ID}/scheduled-access/removals`, body: { product_id: uuid(106), entitlement_ids: [], order_id: uuid(5), run_at: startOfDay(30).toISOString() } },
+    { path: `admin/customers/b2c:${ID}/grants/${uuid(5)}`, body: "Asked to stop" },
+  ]);
 });
 
 test("the page follows the permissions, and an old-system account is read only", async ({ page }) => {

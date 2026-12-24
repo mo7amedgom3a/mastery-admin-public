@@ -27433,6 +27433,25 @@
             }
           },
           {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kept in the customer's history.",
+              "title": "Reason"
+            },
+            "description": "Kept in the customer's history."
+          },
+          {
             "name": "b2c_admin_access_token",
             "in": "cookie",
             "required": false,
@@ -27462,6 +27481,319 @@
                     "$ref": "#/components/schemas/AccessGrant"
                   },
                   "title": "Response Revoke Grant Api V1 Admin Customers  Customer Ref  Grants  Order Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access": {
+      "get": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Access changes scheduled for a customer",
+        "operationId": "list_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledAccessChange"
+                  },
+                  "title": "Response List Scheduled Access Api V1 Admin Customers  Customer Ref  Scheduled Access Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/grants": {
+      "post": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Give products on a later date",
+        "description": "Each product is given on `run_at` as `POST /grants` does it now. One that could not be given now (already owned, not grantable), or is already scheduled, is skipped with its reason. Audited.",
+        "operationId": "schedule_grants_api_v1_admin_customers__customer_ref__scheduled_access_grants_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleGrantsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleGrantsResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/removals": {
+      "post": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Remove a product on a later date",
+        "description": "The access ends on `run_at`, as revoking it does now. Nothing is refunded. Audited.",
+        "operationId": "schedule_removal_api_v1_admin_customers__customer_ref__scheduled_access_removals_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRemovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledAccessChange"
+                  },
+                  "title": "Response Schedule Removal Api V1 Admin Customers  Customer Ref  Scheduled Access Removals Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/{change_id}": {
+      "delete": {
+        "tags": [
+          "Admin customers"
+        ],
+        "summary": "Cancel a scheduled access change",
+        "description": "Only while it is still pending (409 afterwards). Audited.",
+        "operationId": "cancel_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access__change_id__delete",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "`b2c:<uuid>` (legacy accounts must be imported first).",
+              "title": "Customer Ref"
+            },
+            "description": "`b2c:<uuid>` (legacy accounts must be imported first)."
+          },
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledAccessChange"
+                  },
+                  "title": "Response Cancel Scheduled Access Api V1 Admin Customers  Customer Ref  Scheduled Access  Change Id  Delete"
                 }
               }
             }
@@ -121712,12 +122044,13 @@
                 "diploma",
                 "package",
                 "bundle",
-                "consultation"
+                "consultation",
+                "live_diploma"
               ]
             },
             "type": "array",
             "title": "Product Types",
-            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas."
+            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. Live diplomas are discounted only by a coupon listing `live_diploma` here or naming the live product in product_ids."
           },
           "subscription_duration": {
             "type": "string",
@@ -121929,12 +122262,13 @@
                 "diploma",
                 "package",
                 "bundle",
-                "consultation"
+                "consultation",
+                "live_diploma"
               ]
             },
             "type": "array",
             "title": "Product Types",
-            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas."
+            "description": "Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. Live diplomas are discounted only by a coupon listing `live_diploma` here or naming the live product in product_ids."
           },
           "subscription_duration": {
             "type": "string",
@@ -179695,6 +180029,301 @@
         ],
         "title": "SubscriptionFaqOut",
         "description": "One question about the subscriptions with its answer, in the requested language."
+      },
+      "ScheduleGrantsRequest": {
+        "properties": {
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Product Ids"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At",
+            "description": "When to give them; in the future, at most two years ahead."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          },
+          "cohorts": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Cohorts",
+            "description": "Live diploma product id → cohort id. One left out gets the cohort that is open on the day, else the latest."
+          },
+          "subscription_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1095.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Days",
+            "description": "For a subscription plan: how many days it runs."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ids",
+          "run_at",
+          "reason"
+        ],
+        "title": "ScheduleGrantsRequest"
+      },
+      "ScheduleGrantsResult": {
+        "properties": {
+          "scheduled": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Scheduled",
+            "description": "Products that will be given."
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedSchedule"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledAccessChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scheduled",
+          "skipped",
+          "changes"
+        ],
+        "title": "ScheduleGrantsResult"
+      },
+      "ScheduleRemovalRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "description": "The product shown to staff (for a package, the package)."
+          },
+          "entitlement_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Entitlement Ids",
+            "description": "The access that ends."
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "Instead of ids: the order of a given subscription."
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At",
+            "description": "When it ends; in the future, at most two years ahead."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "run_at",
+          "reason"
+        ],
+        "title": "ScheduleRemovalRequest"
+      },
+      "ScheduledAccessChange": {
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "grant",
+              "revoke"
+            ],
+            "title": "Action"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Run At",
+            "description": "When it is carried out (UTC)."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Why it failed."
+          },
+          "entitlement_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Entitlement Ids",
+            "description": "Removals: the access that ends."
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "Removals: the given subscription's order. Grants: the order made when it was carried out."
+          },
+          "created_by_name": {
+            "type": "string",
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change_id",
+          "action",
+          "product_id",
+          "slug",
+          "product_type",
+          "run_at",
+          "reason",
+          "status",
+          "created_by_name",
+          "created_at"
+        ],
+        "title": "ScheduledAccessChange"
+      },
+      "SkippedSchedule": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reason"
+        ],
+        "title": "SkippedSchedule"
       }
     },
     "securitySchemes": {

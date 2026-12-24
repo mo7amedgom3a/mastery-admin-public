@@ -20,7 +20,8 @@ export function useSourceLabel() {
 export function useRefreshEntitlements() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: entitlementAdminKeys.all });
+    // A first load still running is not restarted by an invalidation, and would show the access from before the change: stop it first.
+    void queryClient.cancelQueries({ queryKey: entitlementAdminKeys.all }).then(() => queryClient.invalidateQueries({ queryKey: entitlementAdminKeys.all }));
     queryClient.invalidateQueries({ queryKey: customerAdminKeys.all });
     queryClient.invalidateQueries({ queryKey: customersKeys.all });
   };

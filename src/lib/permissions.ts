@@ -129,6 +129,9 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "customers.create": ["admin:customers:write", "admin:customers:create"],
   // Give or take a student's points for the study agent.
   "customers.points": ["admin:customers:write", "admin:customers:update"],
+  // Give a product without payment, and take a given one back ("Grant & revoke access" is enough).
+  "customers.grant": ["admin:customers:write", "admin:customers:create", "admin:entitlements:manage"],
+  "customers.revoke_grant": ["admin:customers:write", "admin:customers:delete", "admin:entitlements:manage"],
   "customers.delete": ["admin:customers:write", "admin:customers:delete"],
   "consultations.create": ["admin:consultations:write", "admin:consultations:create"],
   "consultations.delete": ["admin:consultations:write", "admin:consultations:delete"],

@@ -13,16 +13,21 @@ import {
   listCustomerHistory,
   listCustomerNotes,
   revokeCustomerGrant,
+  scheduledAccessKey,
+  scheduleGrants,
   uploadCustomerAvatar,
   type CustomerGrant,
   type CustomerGrantCohort,
   type CustomerGrantOption,
 } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { productHref } from "@/lib/refs";
 import { useCan } from "@/lib/permissions";
 import { initialsOf } from "@/lib/status";
+import { NOW, chosenDate, isReady, runAt, type When } from "../schedule-date";
+import { ScheduledAccessCard } from "./scheduled-access-card";
+import { WhenField } from "./when-field";
 import { AppLink } from "@/components/ui/app-link";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable } from "@/components/ui/data-table";
@@ -101,7 +106,8 @@ const grantStatus = (status: string) =>
 /** Access given without payment (zero-total admin orders): grant a product, or revoke a grant. */
 export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
   const t = useT();
-  const canWrite = useCan("customers.write");
+  const canGive = useCan("customers.grant");
+  const canRevoke = useCan("customers.revoke_grant");
   const kindLabel = useKindLabel();
   const queryClient = useQueryClient();
   const refresh = useRefreshCustomer(customerRef);
@@ -122,10 +128,12 @@ export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
   });
 
   return (
+    <>
+    <ScheduledAccessCard customerRef={customerRef} />
     <Card
       title={t("وصول ممنوح من الإدارة", "Access given by admins")}
       className="ma-section-gap"
-      actions={canWrite ? <Button kind="primary" icon="plus" label={t("منح وصول", "Grant access")} onClick={() => setGranting(true)} /> : undefined}
+      actions={canGive ? <Button kind="primary" icon="plus" label={t("منح وصول", "Grant access")} onClick={() => setGranting(true)} /> : undefined}
     >
       <ErrorAlert error={grants.error ?? revoke.error} />
       <DataTable
@@ -152,7 +160,7 @@ export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
             header: "",
             align: "end",
             cell: (row) =>
-              canWrite && row.status === "active" ? <Button sm kind="ghost" icon="trash" label={t("سحب", "Revoke")} onClick={() => setRevoking(row)} /> : null,
+              canRevoke && row.status === "active" ? <Button sm kind="ghost" icon="trash" label={t("سحب", "Revoke")} onClick={() => setRevoking(row)} /> : null,
           },
         ]}
       />
@@ -168,6 +176,7 @@ export function CustomerGrantsCard({ customerRef }: { customerRef: string }) {
         onConfirm={() => revoking && revoke.mutate(revoking)}
       />
     </Card>
+    </>
   );
 }
 
@@ -198,6 +207,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
   // Live diploma product id → the cohort picked for it (default: the one the backend marks current).
   const [cohorts, setCohorts] = useState<Record<string, string>>({});
   const [duration, setDuration] = useState<SubscriptionDuration>("plan");
+  const [when, setWhen] = useState<When>(NOW);
   const [reason, setReason] = useState("");
   const [skipped, setSkipped] = useState<{ title: string; reason: string }[]>([]);
   useEffect(() => {
@@ -224,14 +234,29 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
     });
   };
   const pickedCohorts = Object.fromEntries(Object.entries(cohorts).filter(([productId]) => picked.has(productId)));
+  const later = when.choice !== "now";
   const grant = useMutation({
-    mutationFn: () => grantCustomerAccessBatch(customerRef, [...picked.keys()], reason.trim(), pickedCohorts,
-      duration === "plan" ? undefined : Number(duration)),
+    mutationFn: async () => {
+      const product_ids = [...picked.keys()];
+      const subscription_days = duration === "plan" ? undefined : Number(duration);
+      const run_at = runAt(when);
+      if (run_at) {
+        const { changes, scheduled, skipped } = await scheduleGrants(customerRef, { product_ids, run_at, reason: reason.trim(), cohorts: pickedCohorts, subscription_days });
+        queryClient.setQueryData(scheduledAccessKey(customerRef), changes);
+        return { given: scheduled.length, skipped, date: `${chosenDate(when)}T00:00:00` };
+      }
+      const { grants, granted, skipped } = await grantCustomerAccessBatch(customerRef, product_ids, reason.trim(), pickedCohorts, subscription_days);
+      onGranted(grants);
+      return { given: granted.length, skipped, date: null };
+    },
     onSuccess: (result) => {
-      onGranted(result.grants);
       // "لديه وصول" flags changed for what was just granted.
       void queryClient.invalidateQueries({ queryKey: [...customerAdminKeys.all, "grant-options", customerRef] });
-      if (result.granted.length) toast.success(t(`تم منح الوصول لـ ${result.granted.length} منتج`, `Access granted to ${result.granted.length} product(s)`));
+      if (result.given) {
+        toast.success(result.date
+          ? t(`سيُضاف ${result.given} منتج في ${formatDate(result.date)}`, `${result.given} product(s) will be added on ${formatDate(result.date)}`)
+          : t(`تم منح الوصول لـ ${result.given} منتج`, `Access granted to ${result.given} product(s)`));
+      }
       const missed = result.skipped.map((item) => ({ title: picked.get(item.product_id)?.title || picked.get(item.product_id)?.slug || item.product_id, reason: item.reason }));
       if (missed.length) {
         // Keep the dialog open on what was not given, so the admin sees why.
@@ -248,8 +273,8 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
     <Modal open onOpenChange={(open) => !open && onClose()} size="lg" title={t("منح وصول بدون دفع", "Grant access without payment")}
       footer={
         <FormActions>
-          <Button kind="primary" icon="check" disabled={count === 0 || reason.trim().length < 3 || grant.isPending}
-            label={grant.isPending ? t("جارٍ المنح…", "Granting…") : count > 1 ? t(`منح الوصول (${count})`, `Grant access (${count})`) : t("منح الوصول", "Grant access")}
+          <Button kind="primary" icon="check" disabled={count === 0 || reason.trim().length < 3 || !isReady(when) || grant.isPending}
+            label={grant.isPending ? t("جارٍ الحفظ…", "Saving…") : later ? (count > 1 ? t(`جدولة الإضافة (${count})`, `Schedule (${count})`) : t("جدولة الإضافة", "Schedule")) : count > 1 ? t(`منح الوصول (${count})`, `Grant access (${count})`) : t("منح الوصول", "Grant access")}
             onClick={() => { setSkipped([]); grant.mutate(); }} />
           <Button kind="ghost" label={t("إلغاء", "Cancel")} onClick={onClose} />
         </FormActions>
@@ -327,6 +352,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
             </li>
           ) : null}
         </ul>
+        <WhenField label={t("موعد الإضافة", "When to add")} value={when} onChange={setWhen} />
         <Field id="grant-reason" type="textarea" rows={2} required label={t("السبب", "Reason")} value={reason} onChange={setReason}
           hint={t("يُحفظ مع كل طلب ويظهر في السجل، مثل «تعويض عن مشكلة تقنية».", "Kept on each order and in the history, e.g. “compensation for a technical issue”.")} />
       </div>
@@ -377,6 +403,9 @@ const ACTIONS: Record<string, [string, string]> = {
   "customer.status_changed": ["تغيير الحالة", "Status changed"],
   "customer.access_granted": ["منح وصول", "Access granted"],
   "customer.access_revoked": ["سحب وصول", "Access revoked"],
+  "customer.access_grant_scheduled": ["جدولة إضافة منتج", "Product addition scheduled"],
+  "customer.access_removal_scheduled": ["جدولة حذف منتج", "Product removal scheduled"],
+  "customer.access_schedule_cancelled": ["إلغاء جدولة", "Schedule cancelled"],
   "customer.avatar_updated": ["تحديث الصورة", "Photo updated"],
 };
 

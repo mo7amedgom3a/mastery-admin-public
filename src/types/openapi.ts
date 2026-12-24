@@ -5652,6 +5652,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Access changes scheduled for a customer */
+        get: operations["list_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give products on a later date
+         * @description Each product is given on `run_at` as `POST /grants` does it now. One that could not be given now (already owned, not grantable), or is already scheduled, is skipped with its reason. Audited.
+         */
+        post: operations["schedule_grants_api_v1_admin_customers__customer_ref__scheduled_access_grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a product on a later date
+         * @description The access ends on `run_at`, as revoking it does now. Nothing is refunded. Audited.
+         */
+        post: operations["schedule_removal_api_v1_admin_customers__customer_ref__scheduled_access_removals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{customer_ref}/scheduled-access/{change_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled access change
+         * @description Only while it is still pending (409 afterwards). Audited.
+         */
+        delete: operations["cancel_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access__change_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/{customer_ref}/avatar": {
         parameters: {
             query?: never;
@@ -22014,71 +22091,6 @@ export interface components {
             /** Offset */
             offset: number;
         };
-        /** AdminSubscriptionFaqItem */
-        AdminSubscriptionFaqItem: {
-            /** Faq Id */
-            faq_id?: string | null;
-            /** Question Ar */
-            question_ar: string;
-            /** Answer Ar */
-            answer_ar: string;
-            /** Question En */
-            question_en?: string | null;
-            /** Answer En */
-            answer_en?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-        };
-        /** AdminSubscriptionFaqsOut */
-        AdminSubscriptionFaqsOut: {
-            /** Faqs */
-            faqs: components["schemas"]["AdminSubscriptionFaqItem"][];
-            /**
-             * Is Default
-             * @description True while nothing was saved: these are the built-in questions.
-             */
-            is_default: boolean;
-            /** Placeholders */
-            placeholders: components["schemas"]["FaqPlaceholderOut"][];
-            /**
-             * Preview
-             * @description The Arabic questions as the storefront shows them now.
-             */
-            preview: components["schemas"]["SubscriptionFaqOut"][];
-        };
-        /** FaqPlaceholderOut */
-        FaqPlaceholderOut: {
-            /**
-             * Token
-             * @description Written in a question or answer as {{token}}.
-             */
-            token: string;
-            /** Meaning */
-            meaning: string;
-            /**
-             * Value
-             * @description What it shows now; null when no published plan gives it a value.
-             */
-            value?: string | null;
-        };
-        /** ReplaceSubscriptionFaqsRequest */
-        ReplaceSubscriptionFaqsRequest: {
-            /** Faqs */
-            faqs?: components["schemas"]["AdminSubscriptionFaqItem"][];
-        };
-        /**
-         * SubscriptionFaqOut
-         * @description One question about the subscriptions with its answer, in the requested language.
-         */
-        SubscriptionFaqOut: {
-            /** Question */
-            question: string;
-            /** Answer */
-            answer: string;
-        };
         /**
          * AdminOnboardingContactOut
          * @description Admin view of the onboarding contact: also who last edited it (SEC-49: admin endpoints only).
@@ -29543,7 +29555,7 @@ export interface components {
             customer_id?: string | null;
             /**
              * Product Types
-             * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas.
+             * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. Live diplomas are discounted only by a coupon listing `live_diploma` here or naming the live product in product_ids.
              */
             product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation" | "live_diploma")[];
             /**
@@ -29624,7 +29636,7 @@ export interface components {
             customer_id?: string | null;
             /**
              * Product Types
-             * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. No coupon ever applies to live diplomas.
+             * @description Valid on every product of these types. `subscription` covers every subscription plan; the one-off types (course, diploma, …) leave subscriptions out. Live diplomas are discounted only by a coupon listing `live_diploma` here or naming the live product in product_ids.
              */
             product_types?: ("subscription" | "course" | "diploma" | "package" | "bundle" | "consultation" | "live_diploma")[];
             /**
@@ -36950,8 +36962,6 @@ export interface components {
              * @default 0
              */
             tax_minor: number;
-            /** Amount Usd */
-            amount_usd?: number | null;
             /**
              * Lines
              * @default []
@@ -36967,6 +36977,8 @@ export interface components {
              * @default []
              */
             transactions: components["schemas"]["OrderTransactionResponse"][];
+            /** Amount Usd */
+            amount_usd?: number | null;
         };
         /** OrderFollowUpUpdate */
         OrderFollowUpUpdate: {
@@ -40837,6 +40849,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["PublicItem"][];
         };
+        /** PublicBarsOut */
+        PublicBarsOut: {
+            /** Bars */
+            bars: components["schemas"]["PublicBar"][];
+        };
         /** PublicAdPixel */
         PublicAdPixel: {
             /**
@@ -40890,11 +40907,6 @@ export interface components {
             events?: {
                 [key: string]: string;
             };
-        };
-        /** PublicBarsOut */
-        PublicBarsOut: {
-            /** Bars */
-            bars: components["schemas"]["PublicBar"][];
         };
         /** PublicCoupon */
         PublicCoupon: {
@@ -50217,6 +50229,206 @@ export interface components {
             created_at: string;
             /** Attachments */
             attachments?: components["schemas"]["AttachmentResponse"][];
+        };
+        /** AdminSubscriptionFaqItem */
+        AdminSubscriptionFaqItem: {
+            /** Faq Id */
+            faq_id?: string | null;
+            /** Question Ar */
+            question_ar: string;
+            /** Answer Ar */
+            answer_ar: string;
+            /** Question En */
+            question_en?: string | null;
+            /** Answer En */
+            answer_en?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** AdminSubscriptionFaqsOut */
+        AdminSubscriptionFaqsOut: {
+            /** Faqs */
+            faqs: components["schemas"]["AdminSubscriptionFaqItem"][];
+            /**
+             * Is Default
+             * @description True while nothing was saved: these are the built-in questions.
+             */
+            is_default: boolean;
+            /** Placeholders */
+            placeholders: components["schemas"]["FaqPlaceholderOut"][];
+            /**
+             * Preview
+             * @description The Arabic questions as the storefront shows them now.
+             */
+            preview: components["schemas"]["SubscriptionFaqOut"][];
+        };
+        /** FaqPlaceholderOut */
+        FaqPlaceholderOut: {
+            /**
+             * Token
+             * @description Written in a question or answer as {{token}}.
+             */
+            token: string;
+            /** Meaning */
+            meaning: string;
+            /**
+             * Value
+             * @description What it shows now; null when no published plan gives it a value.
+             */
+            value?: string | null;
+        };
+        /** ReplaceSubscriptionFaqsRequest */
+        ReplaceSubscriptionFaqsRequest: {
+            /** Faqs */
+            faqs?: components["schemas"]["AdminSubscriptionFaqItem"][];
+        };
+        /**
+         * SubscriptionFaqOut
+         * @description One question about the subscriptions with its answer, in the requested language.
+         */
+        SubscriptionFaqOut: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** ScheduleGrantsRequest */
+        ScheduleGrantsRequest: {
+            /** Product Ids */
+            product_ids: string[];
+            /**
+             * Run At
+             * Format: date-time
+             * @description When to give them; in the future, at most two years ahead.
+             */
+            run_at: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Cohorts
+             * @description Live diploma product id → cohort id. One left out gets the cohort that is open on the day, else the latest.
+             */
+            cohorts?: {
+                [key: string]: string;
+            };
+            /**
+             * Subscription Days
+             * @description For a subscription plan: how many days it runs.
+             */
+            subscription_days?: number | null;
+        };
+        /** ScheduleGrantsResult */
+        ScheduleGrantsResult: {
+            /**
+             * Scheduled
+             * @description Products that will be given.
+             */
+            scheduled: string[];
+            /** Skipped */
+            skipped: components["schemas"]["SkippedSchedule"][];
+            /** Changes */
+            changes: components["schemas"]["ScheduledAccessChange"][];
+        };
+        /** ScheduleRemovalRequest */
+        ScheduleRemovalRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             * @description The product shown to staff (for a package, the package).
+             */
+            product_id: string;
+            /**
+             * Entitlement Ids
+             * @description The access that ends.
+             */
+            entitlement_ids?: string[];
+            /**
+             * Order Id
+             * @description Instead of ids: the order of a given subscription.
+             */
+            order_id?: string | null;
+            /**
+             * Run At
+             * Format: date-time
+             * @description When it ends; in the future, at most two years ahead.
+             */
+            run_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ScheduledAccessChange */
+        ScheduledAccessChange: {
+            /**
+             * Change Id
+             * Format: uuid
+             */
+            change_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "grant" | "revoke";
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title?: string | null;
+            /** Slug */
+            slug: string;
+            /** Product Type */
+            product_type: string;
+            /**
+             * Run At
+             * Format: date-time
+             * @description When it is carried out (UTC).
+             */
+            run_at: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "failed" | "cancelled";
+            /**
+             * Message
+             * @description Why it failed.
+             */
+            message?: string | null;
+            /**
+             * Entitlement Ids
+             * @description Removals: the access that ends.
+             */
+            entitlement_ids?: string[];
+            /**
+             * Order Id
+             * @description Removals: the given subscription's order. Grants: the order made when it was carried out.
+             */
+            order_id?: string | null;
+            /** Created By Name */
+            created_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** SkippedSchedule */
+        SkippedSchedule: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
         };
     };
     responses: never;
@@ -62331,7 +62543,10 @@ export interface operations {
     };
     revoke_grant_api_v1_admin_customers__customer_ref__grants__order_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Kept in the customer's history. */
+                reason?: string | null;
+            };
             header?: never;
             path: {
                 /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
@@ -62352,6 +62567,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessGrant"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledAccessChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_grants_api_v1_admin_customers__customer_ref__scheduled_access_grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleGrantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleGrantsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_removal_api_v1_admin_customers__customer_ref__scheduled_access_removals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleRemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledAccessChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_access_api_v1_admin_customers__customer_ref__scheduled_access__change_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `b2c:<uuid>` (legacy accounts must be imported first). */
+                customer_ref: string;
+                change_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledAccessChange"][];
                 };
             };
             /** @description Validation Error */
