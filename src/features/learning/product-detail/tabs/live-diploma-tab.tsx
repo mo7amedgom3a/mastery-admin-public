@@ -31,6 +31,9 @@ import { AttachLmsCohortCard } from "../components/attach-lms-cohort-card";
 import { deviceZone, toIso, toLocalInput } from "../components/cohort-dates";
 import { CohortStatusBadge, EnrollmentActions, EnrollmentDates } from "../components/cohort-enrollment";
 
+/** Empty, or the numeric id of a course in the LMS. */
+const isLmsId = (text: string) => /^\d*$/.test(text.trim());
+
 /** Seats field text → capacity; an empty field means no seat limit (null). */
 const toCapacity = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
@@ -209,7 +212,7 @@ export function LiveDiplomaTab({ slug, productRef }: { slug: string; productRef:
   );
 }
 
-const NEW_COHORT = { number: "", starts: "", ends: "", weeks: "", seats: "", opens: "", closes: "" };
+const NEW_COHORT = { number: "", starts: "", ends: "", weeks: "", seats: "", opens: "", closes: "", lms: "" };
 
 function CohortsCard({
   slug,
@@ -243,6 +246,7 @@ function CohortsCard({
         timezone_name: "Asia/Riyadh",
         weeks_count: Number(draft.weeks || 1),
         seat_capacity: toCapacity(draft.seats),
+        lms_reference_id: draft.lms.trim() || null,
       };
       return createCohort(slug, body);
     },
@@ -301,6 +305,7 @@ function CohortsCard({
           <Field id="c-num" label={t("الرقم", "Number")} value={draft.number} onChange={(v) => setDraft((d) => ({ ...d, number: v }))} />
           <Field id="c-weeks" label={t("عدد الأسابيع", "Weeks")} value={draft.weeks} onChange={(v) => setDraft((d) => ({ ...d, weeks: v }))} />
           <Field id="c-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={draft.seats} onChange={(v) => setDraft((d) => ({ ...d, seats: v }))} />
+          <Field id="c-lms" dir="ltr" label={t("رقم دورة LMS", "LMS course id")} hint={t("رقم دورة هذه الدفعة في LMS. مطلوب قبل فتح التسجيل.", "This cohort's course in the LMS. Needed before registration opens.")} value={draft.lms} onChange={(v) => setDraft((d) => ({ ...d, lms: v }))} />
           <Field id="c-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
           <Field id="c-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
           <Field id="c-opens" type="datetime-local" label={t("يفتح التسجيل", "Registration opens")} hint={t("اختياري: يفتح التسجيل تلقائيًا ويصل بريد لقائمة الانتظار.", "Optional: opens by itself and e-mails the waitlist.")} value={draft.opens} onChange={(v) => setDraft((d) => ({ ...d, opens: v }))} />
@@ -309,7 +314,7 @@ function CohortsCard({
         <Button
           kind="primary"
           label={t("إضافة دفعة", "Add cohort")}
-          disabled={create.isPending || !draft.starts || !draft.ends}
+          disabled={create.isPending || !draft.starts || !draft.ends || !isLmsId(draft.lms) || (Boolean(draft.opens) && !draft.lms.trim())}
           onClick={() => create.mutate()}
         />
       </Card>
@@ -357,7 +362,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
 
   return (
     <Card title={t(`الدفعة #${cohort?.cohort_number ?? ""}`, `Cohort #${cohort?.cohort_number ?? ""}`)}>
-      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}`} slug={slug} cohort={cohort} /> : null}
+      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}:${cohort.lms_reference_id}`} slug={slug} cohort={cohort} /> : null}
       <ErrorAlert error={createSession.error || removeSession.error} title={t("تعذّر تحديث الجلسات", "Couldn't update sessions")} />
 
       <Card title={t("الجلسات", "Sessions")}>
@@ -409,6 +414,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
     closes: toLocalInput(cohort.enrollment_closes_at),
     weeks: String(cohort.weeks_count),
     seats: cohort.seat_capacity == null ? "" : String(cohort.seat_capacity),
+    lms: cohort.lms_reference_id ?? "",
     status: cohort.status as CohortWrite["status"],
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -425,6 +431,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
         timezone_name: cohort.timezone_name,
         weeks_count: Number(form.weeks || 1),
         seat_capacity: toCapacity(form.seats),
+        lms_reference_id: form.lms.trim() || null,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) });
@@ -443,6 +450,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
         <Field id="e-closes" type="datetime-local" label={t("يغلق التسجيل", "Enrollment closes")} hint={t("اختياري", "Optional")} value={form.closes} onChange={(v) => set({ closes: v })} />
         <Field id="e-weeks" type="number" label={t("عدد الأسابيع", "Weeks")} value={form.weeks} onChange={(v) => set({ weeks: v })} />
         <Field id="e-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={form.seats} onChange={(v) => set({ seats: v })} />
+        <Field id="e-lms" dir="ltr" label={t("رقم دورة LMS", "LMS course id")} hint={t("رقم دورة هذه الدفعة في LMS. مطلوب قبل فتح التسجيل.", "This cohort's course in the LMS. Needed before registration opens.")} value={form.lms} onChange={(v) => set({ lms: v })} />
         <Field
           id="e-status"
           label={t("الحالة", "Status")}
@@ -456,7 +464,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
           ]}
         />
       </div>
-      <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ الدفعة", "Save cohort")} disabled={save.isPending || !form.starts || !form.ends || !form.number} onClick={() => save.mutate()} />
+      <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ الدفعة", "Save cohort")} disabled={save.isPending || !form.starts || !form.ends || !form.number || !isLmsId(form.lms) || (form.status === "open" && !form.lms.trim())} onClick={() => save.mutate()} />
       {save.isSuccess ? <Alert kind="success" title={t("تم حفظ الدفعة.", "Cohort saved.")} /> : null}
     </Card>
   );

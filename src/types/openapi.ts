@@ -27408,6 +27408,12 @@ export interface components {
             extension_enabled: boolean;
             /** Extension Price */
             extension_price: number | null;
+            /**
+             * Sold Separately
+             * @description Never part of a subscription (full library or Choose-X).
+             * @default false
+             */
+            sold_separately: boolean;
             /** Categories */
             categories: string[];
             /** Prices */
@@ -28529,6 +28535,11 @@ export interface components {
              * @description Seat limit; null = no seat limit (sells while open).
              */
             seat_capacity: number | null;
+            /**
+             * Lms Reference Id
+             * @description The cohort's course id in the LMS. Needed before registration opens. Left out of an update, the saved id stays.
+             */
+            lms_reference_id?: string | null;
         };
         /** CollectionResponse */
         CollectionResponse: {
@@ -48659,6 +48670,11 @@ export interface components {
             skill_ids?: string[] | null;
             /** Keywords */
             keywords?: string[] | null;
+            /**
+             * Sold Separately
+             * @description Never part of a subscription (full library or Choose-X).
+             */
+            sold_separately?: boolean | null;
             /**
              * Extension Enabled
              * @description Customers can buy more access time.

@@ -232,6 +232,12 @@ export function OverviewTab({
                   : t("غير مفعّل", "Disabled")}
               </dd>
             </div>
+            {b2c?.sold_separately ? (
+              <div>
+                <dt>{t("الاشتراكات", "Subscriptions")}</dt>
+                <dd>{t("يُباع منفرداً", "Sold separately")}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>{t("المجالات والتصنيفات", "Fields & categories")}</dt>
               <dd>
