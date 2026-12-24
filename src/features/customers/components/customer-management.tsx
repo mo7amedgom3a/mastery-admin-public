@@ -25,8 +25,9 @@ import { useT } from "@/lib/i18n";
 import { productHref } from "@/lib/refs";
 import { useCan } from "@/lib/permissions";
 import { initialsOf } from "@/lib/status";
-import { NOW, chosenDate, isReady, runAt, type When } from "../schedule-date";
+import { DEFAULT_LENGTH, NOW, accessUntil, chosenDate, isEndReady, isReady, runAt, type Until, type When } from "../schedule-date";
 import { ScheduledAccessCard } from "./scheduled-access-card";
+import { UntilField } from "./until-field";
 import { WhenField } from "./when-field";
 import { AppLink } from "@/components/ui/app-link";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -208,6 +209,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
   const [cohorts, setCohorts] = useState<Record<string, string>>({});
   const [duration, setDuration] = useState<SubscriptionDuration>("plan");
   const [when, setWhen] = useState<When>(NOW);
+  const [until, setUntil] = useState<Until>(DEFAULT_LENGTH);
   const [reason, setReason] = useState("");
   const [skipped, setSkipped] = useState<{ title: string; reason: string }[]>([]);
   useEffect(() => {
@@ -238,14 +240,15 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
   const grant = useMutation({
     mutationFn: async () => {
       const product_ids = [...picked.keys()];
-      const subscription_days = duration === "plan" ? undefined : Number(duration);
+      const access_until = accessUntil(until);
+      const subscription_days = access_until || duration === "plan" ? undefined : Number(duration);
       const run_at = runAt(when);
       if (run_at) {
-        const { changes, scheduled, skipped } = await scheduleGrants(customerRef, { product_ids, run_at, reason: reason.trim(), cohorts: pickedCohorts, subscription_days });
+        const { changes, scheduled, skipped } = await scheduleGrants(customerRef, { product_ids, run_at, reason: reason.trim(), cohorts: pickedCohorts, subscription_days, access_until });
         queryClient.setQueryData(scheduledAccessKey(customerRef), changes);
         return { given: scheduled.length, skipped, date: `${chosenDate(when)}T00:00:00` };
       }
-      const { grants, granted, skipped } = await grantCustomerAccessBatch(customerRef, product_ids, reason.trim(), pickedCohorts, subscription_days);
+      const { grants, granted, skipped } = await grantCustomerAccessBatch(customerRef, product_ids, reason.trim(), pickedCohorts, subscription_days, access_until);
       onGranted(grants);
       return { given: granted.length, skipped, date: null };
     },
@@ -273,7 +276,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
     <Modal open onOpenChange={(open) => !open && onClose()} size="lg" title={t("منح وصول بدون دفع", "Grant access without payment")}
       footer={
         <FormActions>
-          <Button kind="primary" icon="check" disabled={count === 0 || reason.trim().length < 3 || !isReady(when) || grant.isPending}
+          <Button kind="primary" icon="check" disabled={count === 0 || reason.trim().length < 3 || !isReady(when) || !isEndReady(until, when) || grant.isPending}
             label={grant.isPending ? t("جارٍ الحفظ…", "Saving…") : later ? (count > 1 ? t(`جدولة الإضافة (${count})`, `Schedule (${count})`) : t("جدولة الإضافة", "Schedule")) : count > 1 ? t(`منح الوصول (${count})`, `Grant access (${count})`) : t("منح الوصول", "Grant access")}
             onClick={() => { setSkipped([]); grant.mutate(); }} />
           <Button kind="ghost" label={t("إلغاء", "Cancel")} onClick={onClose} />
@@ -312,7 +315,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
             onChange={(cohortId) => setCohorts((map) => ({ ...map, [option.product_id]: cohortId }))}
             options={option.cohorts!.map((cohort) => ({ value: cohort.cohort_id, label: cohortLabel(cohort, t) }))} />
         ))}
-        {[...picked.values()].some((option) => option.product_type === "subscription") ? (
+        {until.choice === "default" && [...picked.values()].some((option) => option.product_type === "subscription") ? (
           <div className="grid gap-1">
             <SelectField<SubscriptionDuration> showLabel fullWidth label={t("مدة الاشتراك", "Subscription length")} value={duration} onChange={setDuration}
               options={SUBSCRIPTION_DURATIONS.map((value) => ({
@@ -353,6 +356,7 @@ export function GrantModal({ customerRef, onClose, onGranted }: { customerRef: s
           ) : null}
         </ul>
         <WhenField label={t("موعد الإضافة", "When to add")} value={when} onChange={setWhen} />
+        <UntilField start={when} value={until} onChange={setUntil} />
         <Field id="grant-reason" type="textarea" rows={2} required label={t("السبب", "Reason")} value={reason} onChange={setReason}
           hint={t("يُحفظ مع كل طلب ويظهر في السجل، مثل «تعويض عن مشكلة تقنية».", "Kept on each order and in the history, e.g. “compensation for a technical issue”.")} />
       </div>
