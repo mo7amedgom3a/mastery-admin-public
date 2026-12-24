@@ -372,7 +372,7 @@ export const navigation: NavModule[] = [
     id: "analytics",
     title: { ar: "التقارير", en: "Analytics" },
     icon: "chart",
-    scopes: ["admin:analytics:read", "admin:orders:read", "admin:operations:read"],
+    scopes: ["admin:analytics:read", "admin:orders:read", "admin:operations:read", "admin:customers:read"],
     sections: [
       {
         title: { ar: "التقارير", en: "Reports" },
@@ -395,6 +395,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "المسار التحويلي", en: "Conversion funnel" }, href: "/analytics/funnels", permission: "reports.sales" },
           { title: { ar: "تحليلات PostHog", en: "PostHog analytics" }, href: "/analytics/posthog", permission: "reports.sales" },
           { title: { ar: "مخطط السلوك", en: "Behavior map" }, href: "/analytics/behavior-map", permission: "reports.sales" },
+          { title: { ar: "محادثات الذكاء الاصطناعي", en: "AI chats" }, href: "/analytics/ai", permission: "customers.read" },
         ],
       },
     ],

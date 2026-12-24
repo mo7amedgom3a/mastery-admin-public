@@ -60,3 +60,31 @@ export function previousRange(from: string, to: string): { from: string; to: str
   return { from: toDay(prevStart), to: toDay(prevEnd) };
 }
 
+/**
+ * The business day is Riyadh's (UTC+3 all year), whatever the clock of the computer in use. A sale at 01:00 in
+ * Riyadh is stored under the UTC day before, so a day is sent to the API as exact instants, not as a UTC date.
+ */
+const RIYADH_MS = 3 * 3_600_000;
+
+export const riyadhToday = (now = new Date()): string => new Date(now.getTime() + RIYADH_MS).toISOString().slice(0, 10);
+
+/** The time of day in Riyadh, e.g. `1:05 AM`. */
+export function riyadhTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en", { timeStyle: "short", timeZone: "Asia/Riyadh" }).format(new Date(iso));
+}
+
+/** The last `days` Riyadh days, today included. */
+export function riyadhRange(days: number, now = new Date()): { from: string; to: string } {
+  const to = riyadhToday(now);
+  return { from: riyadhToday(new Date(now.getTime() - (days - 1) * DAY_MS)), to };
+}
+
+/** The instants a range of Riyadh days starts and ends at, both included; `{}` without a range. */
+export function riyadhBounds(range: { from: string; to: string } | null): { start?: string; end?: string } {
+  if (!range) return {};
+  return {
+    start: new Date(`${range.from}T00:00:00+03:00`).toISOString(),
+    end: new Date(`${range.to}T23:59:59.999+03:00`).toISOString(),
+  };
+}
