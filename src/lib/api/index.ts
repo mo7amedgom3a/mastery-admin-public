@@ -78,6 +78,7 @@ export * from "@/lib/api/marketing/ad-pixels";
 export * from "@/lib/api/analytics/reports";
 export * from "@/lib/api/analytics/behavior";
 export * from "@/lib/api/analytics/customer-posthog";
+export * from "@/lib/api/analytics/ai-chats";
 export * from "@/lib/api/analytics/report-library";
 export * from "@/lib/api/analytics/resource-reports";
 

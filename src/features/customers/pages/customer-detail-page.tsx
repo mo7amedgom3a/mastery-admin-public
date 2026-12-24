@@ -13,6 +13,7 @@ import {
   type AdminCustomerDetail,
   type AdminOrderRef,
 } from "@/lib/api";
+import { riyadhRange } from "@/lib/dates";
 import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { customerStatusBadge, entitlementStatusBadge, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
@@ -37,6 +38,7 @@ import {
   CustomerNotesCard,
 } from "@/features/customers/components/customer-management";
 import { CustomerPointsCard } from "@/features/customers/components/customer-points-card";
+import { AiChatsList } from "@/features/ai-insights/components/ai-chats-list";
 import { CustomerPosthogCard } from "@/features/customers/components/customer-posthog-card";
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
@@ -157,7 +159,7 @@ export default function CustomerDetailPage() {
   );
 }
 
-type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "sessions" | "emails";
+type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "sessions" | "chats" | "emails";
 
 /**
  * The profile's sections, one at a time. The open one is in the address (`?tab=orders`), so a reload or a shared
@@ -171,6 +173,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
   const canSeeEmails = useCan("emails.read");
   const canSeeSecurity = useCan("security.read");
   const canSeeActivity = useCan("obsCustomer.read");
+  const canSeeChats = useCan("customers.read");
 
   const ref = profile.ref;
   const customerId = profile.customer_id;
@@ -216,6 +219,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
     { id: "behaviour", label: t("سلوك الحساب (30 يومًا)", "Account behaviour (30 days)"), show: Boolean(customerId) && canSeeSecurity, content: () => (customerId ? <CustomerRiskCard customerId={customerId} /> : null) },
     { id: "activity", label: t("نشاط العميل (360)", "Customer activity (360)"), show: Boolean(customerId) && canSeeActivity, content: () => (customerId ? <CustomerActivityCard customerId={customerId} /> : null) },
     { id: "sessions", label: t("الجلسات والجهاز", "Sessions and device"), show: Boolean(ownId) && canSeeActivity, content: () => (ownId ? <CustomerPosthogCard customerId={ownId} /> : null) },
+    { id: "chats", label: t("محادثات الذكاء", "AI chats"), show: Boolean(ownId) && canSeeChats, content: () => (ownId ? <CustomerChats customerId={ownId} /> : null) },
     { id: "emails", label: t("رسائل البريد", "Emails"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <CustomerEmailsCard customerId={customerId} /> : null) },
   ];
   const shown = tabs.filter((tab) => tab.show);
@@ -256,6 +260,12 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
       ))}
     </div>
   );
+}
+
+/** The customer's chats with the AI assistants, over the longest period the API takes. */
+function CustomerChats({ customerId }: { customerId: string }) {
+  const { from, to } = riyadhRange(366);
+  return <AiChatsList period={{ start: from, end: to }} customerId={customerId} />;
 }
 
 function CustomerInfo({ profile, view }: { profile: AdminCustomerDetail; view?: AdminCustomer360 }) {

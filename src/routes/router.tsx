@@ -144,6 +144,8 @@ import BehaviorOverviewPage from "@/features/analytics/pages/behavior-page";
 import FunnelsPage from "@/features/analytics/pages/funnels-page";
 import PostHogAnalyticsPage from "@/features/analytics/pages/posthog-page";
 import BehaviorMapPage from "@/features/analytics/pages/behavior-map-page";
+import AiChatsPage from "@/features/ai-insights/pages/ai-chats-page";
+import AiChatPage from "@/features/ai-insights/pages/ai-chat-page";
 import ReportLibraryPage from "@/features/analytics/pages/report-library-page";
 import ResourcesReportPage from "@/features/analytics/pages/resources-report-page";
 import SearchPage from "@/features/dashboard/pages/search-page";
@@ -363,6 +365,8 @@ export const ROUTER = createBrowserRouter([
       { path: "analytics/funnels", element: <FunnelsPage /> },
       { path: "analytics/posthog", element: <PostHogAnalyticsPage /> },
       { path: "analytics/behavior-map", element: <BehaviorMapPage /> },
+      { path: "analytics/ai", element: <RequireScope permission="customers.read"><AiChatsPage /></RequireScope> },
+      { path: "analytics/ai/:agent/:id", element: <RequireScope permission="customers.read"><AiChatPage /></RequireScope> },
 
       // Access management (IAM)
       { path: "access", element: <Navigate to="/access/users" replace /> },

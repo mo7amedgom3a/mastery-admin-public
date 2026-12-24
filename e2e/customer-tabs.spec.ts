@@ -152,7 +152,7 @@ test("tabs follow the account and the admin's permissions", async ({ page }) => 
 test("Arabic: every tab is in sight on desktop, and a phone scrolls them sideways", async ({ page }) => {
   await open(page, "/customers/:ref?tab=orders", { lang: "ar" });
   const list = page.getByRole("tablist", { name: "أقسام ملف العميل" });
-  await expect(list.getByRole("tab")).toHaveCount(9);
+  await expect(list.getByRole("tab")).toHaveCount(10);
   await expect(page.getByRole("columnheader", { name: "طريقة الدفع" })).toBeVisible();
   expect(await list.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("ar-desktop.png"), fullPage: true });
