@@ -97,6 +97,7 @@ import StudyBillingPage from "@/features/subscriptions/pages/study-billing-page"
 import StudyUsagePage from "@/features/subscriptions/pages/study-usage-page";
 import StudyFilesPage from "@/features/subscriptions/pages/study-files-page";
 import OnboardingContactPage from "@/features/subscriptions/pages/onboarding-contact-page";
+import SubscriptionFaqsPage from "@/features/subscriptions/pages/faqs-page";
 import CompanyInsightsPage from "@/features/subscriptions/pages/company-insights-page";
 import ConsultationDetailPage from "@/features/learning/pages/consultation-detail-page";
 import ConsultantsPage from "@/features/learning/pages/consultants-page";
@@ -307,6 +308,7 @@ export const ROUTER = createBrowserRouter([
       { path: "subscriptions/team-leads/:id", element: <TeamLeadDetailPage /> },
       { path: "subscriptions/company-insights", element: <CompanyInsightsPage /> },
       { path: "subscriptions/onboarding-contact", element: <OnboardingContactPage /> },
+      { path: "subscriptions/faqs", element: <SubscriptionFaqsPage /> },
       { path: "subscriptions/study-limits", element: <StudyLimitsPage /> },
       { path: "subscriptions/study-usage", element: <StudyUsagePage /> },
       { path: "subscriptions/study-usage/billing", element: <StudyBillingPage /> },

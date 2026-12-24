@@ -18253,6 +18253,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/subscriptions/faqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subscription questions and answers
+         * @description The questions shown on the storefront's plans pages and read by the advisor, with the placeholders an answer can use and what each shows now. Requires `admin:catalog:read`.
+         */
+        get: operations["admin_get_subscription_faqs_api_v1_admin_subscriptions_faqs_get"];
+        /**
+         * Replace the subscription questions and answers
+         * @description Saves the list in the order given. An empty list restores the built-in questions. Requires `admin:catalog:write`.
+         */
+        put: operations["admin_replace_subscription_faqs_api_v1_admin_subscriptions_faqs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/subscriptions/customer-subscriptions": {
         parameters: {
             query?: never;
@@ -21989,6 +22013,71 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** AdminSubscriptionFaqItem */
+        AdminSubscriptionFaqItem: {
+            /** Faq Id */
+            faq_id?: string | null;
+            /** Question Ar */
+            question_ar: string;
+            /** Answer Ar */
+            answer_ar: string;
+            /** Question En */
+            question_en?: string | null;
+            /** Answer En */
+            answer_en?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** AdminSubscriptionFaqsOut */
+        AdminSubscriptionFaqsOut: {
+            /** Faqs */
+            faqs: components["schemas"]["AdminSubscriptionFaqItem"][];
+            /**
+             * Is Default
+             * @description True while nothing was saved: these are the built-in questions.
+             */
+            is_default: boolean;
+            /** Placeholders */
+            placeholders: components["schemas"]["FaqPlaceholderOut"][];
+            /**
+             * Preview
+             * @description The Arabic questions as the storefront shows them now.
+             */
+            preview: components["schemas"]["SubscriptionFaqOut"][];
+        };
+        /** FaqPlaceholderOut */
+        FaqPlaceholderOut: {
+            /**
+             * Token
+             * @description Written in a question or answer as {{token}}.
+             */
+            token: string;
+            /** Meaning */
+            meaning: string;
+            /**
+             * Value
+             * @description What it shows now; null when no published plan gives it a value.
+             */
+            value?: string | null;
+        };
+        /** ReplaceSubscriptionFaqsRequest */
+        ReplaceSubscriptionFaqsRequest: {
+            /** Faqs */
+            faqs?: components["schemas"]["AdminSubscriptionFaqItem"][];
+        };
+        /**
+         * SubscriptionFaqOut
+         * @description One question about the subscriptions with its answer, in the requested language.
+         */
+        SubscriptionFaqOut: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
         };
         /**
          * AdminOnboardingContactOut
@@ -89492,6 +89581,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOnboardingContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_subscription_faqs_api_v1_admin_subscriptions_faqs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubscriptionFaqsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_replace_subscription_faqs_api_v1_admin_subscriptions_faqs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceSubscriptionFaqsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubscriptionFaqsOut"];
                 };
             };
             /** @description Validation Error */

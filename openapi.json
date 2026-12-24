@@ -86050,6 +86050,128 @@
         }
       }
     },
+    "/api/v1/admin/subscriptions/faqs": {
+      "get": {
+        "tags": [
+          "Admin Subscriptions"
+        ],
+        "summary": "Subscription questions and answers",
+        "description": "The questions shown on the storefront's plans pages and read by the advisor, with the placeholders an answer can use and what each shows now. Requires `admin:catalog:read`.",
+        "operationId": "admin_get_subscription_faqs_api_v1_admin_subscriptions_faqs_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubscriptionFaqsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin Subscriptions"
+        ],
+        "summary": "Replace the subscription questions and answers",
+        "description": "Saves the list in the order given. An empty list restores the built-in questions. Requires `admin:catalog:write`.",
+        "operationId": "admin_replace_subscription_faqs_api_v1_admin_subscriptions_faqs_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceSubscriptionFaqsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubscriptionFaqsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/subscriptions/customer-subscriptions": {
       "get": {
         "tags": [
@@ -179407,6 +179529,172 @@
           "created_at"
         ],
         "title": "MessageResponse"
+      },
+      "AdminSubscriptionFaqItem": {
+        "properties": {
+          "faq_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faq Id"
+          },
+          "question_ar": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question Ar"
+          },
+          "answer_ar": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer Ar"
+          },
+          "question_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question En"
+          },
+          "answer_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer En"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_ar",
+          "answer_ar"
+        ],
+        "title": "AdminSubscriptionFaqItem"
+      },
+      "AdminSubscriptionFaqsOut": {
+        "properties": {
+          "faqs": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSubscriptionFaqItem"
+            },
+            "type": "array",
+            "title": "Faqs"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "True while nothing was saved: these are the built-in questions."
+          },
+          "placeholders": {
+            "items": {
+              "$ref": "#/components/schemas/FaqPlaceholderOut"
+            },
+            "type": "array",
+            "title": "Placeholders"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionFaqOut"
+            },
+            "type": "array",
+            "title": "Preview",
+            "description": "The Arabic questions as the storefront shows them now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "faqs",
+          "is_default",
+          "placeholders",
+          "preview"
+        ],
+        "title": "AdminSubscriptionFaqsOut"
+      },
+      "FaqPlaceholderOut": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Written in a question or answer as {{token}}."
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "What it shows now; null when no published plan gives it a value."
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "meaning"
+        ],
+        "title": "FaqPlaceholderOut"
+      },
+      "ReplaceSubscriptionFaqsRequest": {
+        "properties": {
+          "faqs": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSubscriptionFaqItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Faqs"
+          }
+        },
+        "type": "object",
+        "title": "ReplaceSubscriptionFaqsRequest"
+      },
+      "SubscriptionFaqOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "SubscriptionFaqOut",
+        "description": "One question about the subscriptions with its answer, in the requested language."
       }
     },
     "securitySchemes": {

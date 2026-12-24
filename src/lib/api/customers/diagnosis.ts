@@ -117,12 +117,60 @@ export type CustomerCommerce = {
   errors?: Record<string, string>;
 };
 
+/** What the LMS says about one enrollment: the course's own state and the learner's progress. */
+export type LmsCourseState = {
+  course_active?: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  added_via?: "staff" | "order";
+  progress_pct?: number | null;
+  last_progress_at?: string | null;
+  staff_issued_certificate?: boolean;
+  has_certificate?: boolean;
+};
+
+export type LmsEnrollmentRow = LmsCourseState & {
+  lms_course_id: number;
+  title: string | null;
+  is_diploma: boolean;
+  enrolled_at?: string | null;
+  expires_at?: string | null;
+  active: boolean;
+};
+
+export type LmsAccount = {
+  lms_user_id: number;
+  email: string | null;
+  email_masked: string;
+  phone: string | null;
+  full_name: string | null;
+  email_confirmed: boolean;
+  stopped: boolean;
+  can_sign_in: boolean;
+  trainee_id: number | null;
+  trainee_active: boolean | null;
+  created_at?: string | null;
+  last_signin_at?: string | null;
+  enrollments: number;
+};
+
+/** Another LMS account of the same person (same phone, or the same email on another user). */
+export type LmsTwinAccount = LmsAccount & {
+  matched_by: "phone" | "email" | "both" | null;
+  customer_ref: string | null;
+  active_courses: number;
+  courses: LmsEnrollmentRow[];
+};
+
 export type CustomerLmsCheck = {
   checked: boolean;
   lms_user_id: number | null;
   error?: string;
-  enrollments: { lms_course_id: number; title: string | null; is_diploma: boolean; enrolled_at?: string | null; expires_at?: string | null; active: boolean }[];
+  accounts_error?: string;
+  account?: LmsAccount | null;
+  enrollments: LmsEnrollmentRow[];
   withdrawn: number[];
+  twins?: LmsTwinAccount[];
   mismatches?: { product_id: string; title: string | null; lms_course_id: number; problem: string }[];
 };
 
