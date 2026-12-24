@@ -40,6 +40,8 @@ export function ProductDetailsEditor({ productRef, data }: { productRef: string;
   const b2c = data.b2c;
   const productId = data.links.b2c_product_id;
 
+  // Live diplomas, bundles and consultations are never in a subscription: no choice to make.
+  const isSubscriptionKind = ["course", "diploma", "package"].includes(b2c?.product.product_type ?? "");
   const activePrice = b2c?.prices.find((price) => !price.valid_to && !price.country_code);
   const [shortDescription, setShortDescription] = useState(b2c?.short_description ?? "");
   const [price, setPrice] = useState(activePrice ? String(activePrice.amount) : "");
@@ -53,6 +55,7 @@ export function ProductDetailsEditor({ productRef, data }: { productRef: string;
     cpdEligible: Boolean(b2c?.cpd_eligible),
   });
   const [extensionEnabled, setExtensionEnabled] = useState(Boolean(b2c?.extension_enabled));
+  const [soldSeparately, setSoldSeparately] = useState(Boolean(b2c?.sold_separately));
   const [extensionDays, setExtensionDays] = useState(String(b2c?.extension_duration_days ?? 90));
   const [extensionPrice, setExtensionPrice] = useState(b2c?.extension_price != null ? String(b2c.extension_price) : "");
 
@@ -71,6 +74,7 @@ export function ProductDetailsEditor({ productRef, data }: { productRef: string;
         short_description: optional(shortDescription),
         ...generalInfoPayload(general),
         extension_enabled: extensionEnabled,
+        ...(isSubscriptionKind ? { sold_separately: soldSeparately } : {}),
         ...(extensionEnabled ? { extension_duration_days: extensionDaysValue, extension_price: parsePrice(extensionPrice) } : {}),
       });
       if (productId && amount !== null && priceChanged) {
@@ -124,6 +128,16 @@ export function ProductDetailsEditor({ productRef, data }: { productRef: string;
         info={general}
         onChange={(patch) => setGeneral((prev) => ({ ...prev, ...patch }))}
       />
+      {isSubscriptionKind ? (
+        <Card title={t("الاشتراكات", "Subscriptions")}>
+          <ToggleField
+            id="details-sold-separately"
+            label={t("يُباع منفرداً، ولا يدخل في أي اشتراك", "Sold separately, never part of a subscription")}
+            checked={soldSeparately}
+            onChange={setSoldSeparately}
+          />
+        </Card>
+      ) : null}
       <Card title={t("تمديد الوصول", "Access extension")}>
         <div className="ma-form">
           <ToggleField
