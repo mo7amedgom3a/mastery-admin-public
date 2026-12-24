@@ -37,6 +37,7 @@ import {
   CustomerNotesCard,
 } from "@/features/customers/components/customer-management";
 import { CustomerPointsCard } from "@/features/customers/components/customer-points-card";
+import { CustomerPosthogCard } from "@/features/customers/components/customer-posthog-card";
 import { CustomerReferralsCard } from "@/features/customers/components/customer-referrals-card";
 import { CustomerQuizAttemptsCard } from "@/features/customers/components/customer-quiz-attempts-card";
 import { CustomerDiagnosisPanel } from "@/features/customers/components/customer-diagnosis-panel";
@@ -156,7 +157,7 @@ export default function CustomerDetailPage() {
   );
 }
 
-type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "emails";
+type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "sessions" | "emails";
 
 /**
  * The profile's sections, one at a time. The open one is in the address (`?tab=orders`), so a reload or a shared
@@ -214,6 +215,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
     { id: "points", label: t("نقاط ماستري الذكي", "Study agent points"), show: Boolean(ownId), content: () => (ownId ? <CustomerPointsCard customerId={ownId} /> : null) },
     { id: "behaviour", label: t("سلوك الحساب (30 يومًا)", "Account behaviour (30 days)"), show: Boolean(customerId) && canSeeSecurity, content: () => (customerId ? <CustomerRiskCard customerId={customerId} /> : null) },
     { id: "activity", label: t("نشاط العميل (360)", "Customer activity (360)"), show: Boolean(customerId) && canSeeActivity, content: () => (customerId ? <CustomerActivityCard customerId={customerId} /> : null) },
+    { id: "sessions", label: t("الجلسات والجهاز", "Sessions and device"), show: Boolean(ownId) && canSeeActivity, content: () => (ownId ? <CustomerPosthogCard customerId={ownId} /> : null) },
     { id: "emails", label: t("رسائل البريد", "Emails"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <CustomerEmailsCard customerId={customerId} /> : null) },
   ];
   const shown = tabs.filter((tab) => tab.show);
