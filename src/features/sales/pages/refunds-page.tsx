@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { listRefundCases, refundCaseKeys, refundCasesQueries, type RefundCase } from "@/lib/api";
+import { riyadhBounds } from "@/lib/dates";
 import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -14,6 +15,7 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartToo
 import { type Column } from "@/components/ui/data-table";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 import { PageState } from "@/components/ui/primitives";
+import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 
 const DAYS = 30;
 /** Approved but not settled at the gateway yet. */
@@ -22,6 +24,7 @@ const IN_FLIGHT = ["processing", "pending", "requires_action", "needs_reconcilia
 export default function RefundsPage() {
   const t = useT();
   const lang = useLang();
+  const [period, setPeriod] = useSalesPeriod();
   const stats = useQuery(refundCasesQueries.stats(DAYS));
   const counts = stats.data?.status_counts ?? {};
   const points = useMemo(() => stats.data?.points ?? [], [stats.data]);
@@ -176,8 +179,10 @@ export default function RefundsPage() {
       <div className="ma-section-gap">
         <PagedList
           queryKeyBase={refundCaseKeys.list()}
+          scope={period}
+          toolbar={<SalesPeriodFilter label={t("استردادات اليوم", "Today's refunds")} value={period} onChange={setPeriod} />}
           fetchPage={({ query, offset, limit, filters: selected }) =>
-            listRefundCases({ q: query, status: selected.status || undefined, offset, limit })
+            listRefundCases({ q: query, status: selected.status || undefined, ...riyadhBounds(period), offset, limit })
           }
           columns={columns}
           filters={filters}

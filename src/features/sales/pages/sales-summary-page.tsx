@@ -28,6 +28,7 @@ import { ScheduledAccessCard } from "@/features/customers/components/scheduled-a
 import { useRefreshEntitlements, useSourceLabel } from "@/features/entitlements/components/entitlement-model";
 import { OrderCoupon } from "../components/order-coupon";
 import { RemoveProductDialog, type ProductRemoval } from "../components/remove-product-dialog";
+import { TodaySales } from "../components/today-sales";
 import { buildSalesSummary, type SummaryRow } from "../sales-summary-rows";
 
 const SEARCH_LIMIT = 10;
@@ -36,6 +37,7 @@ const SEARCH_LIMIT = 10;
 export default function SalesSummaryPage() {
   const t = useT();
   const canReadCustomers = useCan("customers.read");
+  const canReadOrders = useCan("orders.read");
   const [params, setParams] = useSearchParams();
   const customerRef = params.get("customer");
   const [text, setText] = useState("");
@@ -80,7 +82,7 @@ export default function SalesSummaryPage() {
       {!customerRef && canReadCustomers ? (
         <div className="ma-section-gap">
           <ErrorAlert error={found.error} />
-          {!searching ? <Empty icon="search" text={t("اكتب بريد العميل للبدء.", "Type a customer's email to start.")} /> : null}
+          {!typed && canReadOrders ? <TodaySales /> : !searching ? <Empty icon="search" text={t("اكتب بريد العميل للبدء.", "Type a customer's email to start.")} /> : null}
           {searching && found.isLoading ? <Loading /> : null}
           {searching && found.isSuccess && !results.length ? <Empty text={t("لا يوجد عميل بهذا البريد أو الرقم.", "No customer with this email or phone.")} /> : null}
           {searching && results.length && !matchRef ? (

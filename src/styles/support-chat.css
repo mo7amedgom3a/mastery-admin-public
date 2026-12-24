@@ -130,6 +130,9 @@
 .ma-chat__msg--customer .ma-chat__bubble { background: var(--surface-alt); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 .ma-chat__msg--agent .ma-chat__bubble { background: var(--text); color: var(--surface); }
 .ma-chat__msg--note .ma-chat__bubble { background: var(--yellow); color: var(--ink); }
+/* Formatted AI replies inside the dark bubble. */
+.ma-chat__msg--agent .ma-agent-md li::marker { color: currentColor; }
+.ma-chat__msg--agent .ma-agent-md :is(code, pre) { background: color-mix(in srgb, var(--surface) 18%, transparent); }
 .ma-chat__note-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text); }
 .ma-chat__bubble[lang="en"] { direction: ltr; text-align: left; font-family: var(--font-sans); }
 
