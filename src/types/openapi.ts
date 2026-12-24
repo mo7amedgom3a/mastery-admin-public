@@ -84991,6 +84991,8 @@ export interface operations {
             query?: {
                 status?: string | null;
                 q?: string | null;
+                start?: string | null;
+                end?: string | null;
                 limit?: number;
                 offset?: number;
             };

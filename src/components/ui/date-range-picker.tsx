@@ -4,7 +4,7 @@ import { useState } from "react";
 import RangeCalendar, { type DayRange } from "@/components/kokonutui/range-calendar";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/kit";
-import { defaultRange } from "@/lib/dates";
+import { riyadhRange, riyadhToday } from "@/lib/dates";
 import { localeOf, useLang, useT } from "@/lib/i18n";
 
 /** Days as `YYYY-MM-DD`, both included. `null` = no date filter. */
@@ -16,19 +16,28 @@ const MAX_DAYS = 3650;
  * Date filter for list toolbars: a trigger that opens quick picks (today, last 3 days, last week…), a
  * "last N days" field and a month where a range is clicked or dragged. Every choice applies at once.
  */
-export function DateRangePicker({ value, onChange }: { value: DateRangeValue; onChange: (value: DateRangeValue) => void }) {
+export function DateRangePicker({
+  value,
+  onChange,
+  required = false,
+}: {
+  value: DateRangeValue;
+  onChange: (value: DateRangeValue) => void;
+  /** The page always needs a period: no "all dates". */
+  required?: boolean;
+}) {
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState("");
 
-  const today = defaultRange(1).to;
+  const today = riyadhToday();
   const presets = [
-    { label: t("كل الفترات", "All dates"), range: null },
-    { label: t("اليوم", "Today"), range: defaultRange(1) },
-    { label: t("آخر 3 أيام", "Last 3 days"), range: defaultRange(3) },
-    { label: t("آخر أسبوع", "Last week"), range: defaultRange(7) },
-    { label: t("آخر 30 يومًا", "Last 30 days"), range: defaultRange(30) },
+    ...(required ? [] : [{ label: t("كل الفترات", "All dates"), range: null }]),
+    { label: t("اليوم", "Today"), range: riyadhRange(1) },
+    { label: t("آخر 3 أيام", "Last 3 days"), range: riyadhRange(3) },
+    { label: t("آخر أسبوع", "Last week"), range: riyadhRange(7) },
+    { label: t("آخر 30 يومًا", "Last 30 days"), range: riyadhRange(30) },
     { label: t("هذا الشهر", "This month"), range: { from: `${today.slice(0, 8)}01`, to: today } },
   ];
   const active = presets.findIndex(({ range }) => range?.from === value?.from && range?.to === value?.to);
@@ -61,7 +70,7 @@ export function DateRangePicker({ value, onChange }: { value: DateRangeValue; on
               className="ma-daterange__days"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (validCount) pick(defaultRange(count));
+                if (validCount) pick(riyadhRange(count));
               }}
             >
               <label>

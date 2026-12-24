@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { listOrders, type AdminOrder } from "@/lib/api";
 import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
+import { riyadhBounds } from "@/lib/dates";
 import { formatAmount, formatDayMonth, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -15,6 +16,7 @@ import { Badge } from "@/components/ui/kit";
 import { Pagination } from "@/components/ui/primitives";
 import { SearchBox } from "@/components/ui/paged-list";
 import { SelectField } from "@/components/ui/select";
+import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 
 const PAGE_SIZE = 25;
 
@@ -22,13 +24,14 @@ export default function InvoicesPage() {
   const t = useT();
   const lang = useLang();
   const [offset, setOffset] = useState(0);
+  const [period, setPeriod] = useSalesPeriod();
   const [search, setSearch] = useState("");
   const [invoiceFilter, setInvoiceFilter] = useState("all");
   const [pageSize, setPageSize] = usePageSize("sales:invoices", PAGE_SIZE);
 
   const orders = useQuery({
-    queryKey: ["sales", "invoices", { offset, pageSize }],
-    queryFn: () => listOrders({ source: "b2c", limit: pageSize, offset }),
+    queryKey: ["sales", "invoices", { offset, pageSize, period }],
+    queryFn: () => listOrders({ source: "b2c", limit: pageSize, offset, ...riyadhBounds(period) }),
   });
 
   const rawRows = orders.data?.items ?? [];
@@ -59,6 +62,14 @@ export default function InvoicesPage() {
 
   const toolbar = (
     <>
+      <SalesPeriodFilter
+        label={t("فواتير اليوم", "Today's invoices")}
+        value={period}
+        onChange={(next) => {
+          setOffset(0);
+          setPeriod(next);
+        }}
+      />
       <SearchBox placeholder={t("ابحث برقم الطلب أو البريد…", "Search order id or email…")} value={search} onChange={setSearch} />
       <SelectField
         label={t("حالة الفاتورة", "Invoice filter")}
@@ -100,13 +111,14 @@ export default function InvoicesPage() {
             pdf: true,
             meta: {
               filters: [
+                period ? `${t("الفترة", "Period")}: ${period.from} → ${period.to}` : "",
                 search ? `${t("بحث", "Search")}: ${search}` : "",
                 invoiceFilter !== "all" ? (invoiceFilter === "with_invoice" ? t("تم إصدار فاتورة", "With invoice") : t("بدون فاتورة", "Without invoice")) : "",
               ].filter(Boolean),
             },
             // The whole b2c order list (not just this page), narrowed by the on-screen search and invoice filter.
             fetchAll: async (max, onProgress) => {
-              const all = await fetchAllPages((from, limit) => listOrders({ source: "b2c", limit, offset: from }), { pageSize: 200, max, onProgress });
+              const all = await fetchAllPages((from, limit) => listOrders({ source: "b2c", limit, offset: from, ...riyadhBounds(period) }), { pageSize: 200, max, onProgress });
               return { items: all.items.filter(matches), truncated: all.truncated };
             },
           }}
