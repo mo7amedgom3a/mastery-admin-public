@@ -48,7 +48,8 @@ const baseURL = () => process.env.E2E_ADMIN_URL ?? "http://localhost:5173";
  * refresh) share a small "sensitive" bucket. Each persona session therefore gets its own fingerprint,
  * and a login that still hits the limit waits for `Retry-After` and tries again.
  */
-export const sessionFingerprint = () => ({ "X-Client-Fingerprint": `e2e-${randomUUID()}` });
+// The backend refuses a cookie-signed write without a trusted `Origin` (app/core/csrf.py); a browser sends it, these calls must.
+export const sessionFingerprint = () => ({ "X-Client-Fingerprint": `e2e-${randomUUID()}`, Origin: new URL(baseURL()).origin });
 
 /** Sends a request again while the rate limiter answers 429, waiting for `Retry-After`. */
 async function patiently(send: () => Promise<APIResponse>): Promise<APIResponse> {

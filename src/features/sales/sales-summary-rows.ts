@@ -10,6 +10,7 @@ export type SummaryRow = {
   title: string;
   productType: string | null;
   productRef: string | null;
+  productId: string | null;
   order: AdminOrder;
   /** Set when an admin gave the product without payment. */
   grant: CustomerGrant | null;
@@ -40,7 +41,7 @@ export function buildSalesSummary(orders: AdminOrderTransactions[], entitlements
     const ofOrder = entitlements.filter((item) => item.source_type === "order" && same(item.source_id, order.order_id));
     const base = { order, refundedMinor: payment?.refunded_minor ?? 0 };
     if (!lines.length) {
-      return [{ ...base, key: order.ref, title: (order.product_titles ?? []).join(" · ") || "—", productType: null, productRef: null, grant: null, paidMinor: order.amount_minor, orderTotalMinor: null, access: null, removable: [] }];
+      return [{ ...base, key: order.ref, title: (order.product_titles ?? []).join(" · ") || "—", productType: null, productRef: null, productId: null, grant: null, paidMinor: order.amount_minor, orderTotalMinor: null, access: null, removable: [] }];
     }
     const isLine = (item: AdminEntitlement) => lines.some((line) => same(line.product_id, item.product_id));
     // With one package in the order, the rest of the order's access is what the package holds. With two it can't be told apart.
@@ -56,6 +57,7 @@ export function buildSalesSummary(orders: AdminOrderTransactions[], entitlements
         title: line.title || line.slug || "—",
         productType: line.product_type ?? null,
         productRef: line.product_ref ?? null,
+        productId: line.product_id ?? null,
         grant: grants.find((item) => same(item.order_id, order.order_id) && same(item.product_id, line.product_id)) ?? null,
         paidMinor: lines.length === 1 ? order.amount_minor : netOf(line),
         orderTotalMinor: lines.length === 1 ? null : order.amount_minor,
