@@ -50,8 +50,8 @@ export function grantCustomerAccess(ref: string, product_id: string, reason: str
 /** Gives access to several products at once (one admin-grant order each); owned or non-grantable ones come back in `skipped`.
  * `cohorts` maps a live diploma's product id to the cohort to seat the customer in (left out: its current open cohort).
  * `subscription_days`: how long a subscription plan in the batch runs (left out: one billing period); it never renews. */
-export function grantCustomerAccessBatch(ref: string, product_ids: string[], reason: string, cohorts: Record<string, string> = {}, subscription_days?: number): Promise<CustomerBatchGrantResult> {
-  return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason, cohorts, subscription_days } });
+export function grantCustomerAccessBatch(ref: string, product_ids: string[], reason: string, cohorts: Record<string, string> = {}, subscription_days?: number, access_until?: string): Promise<CustomerBatchGrantResult> {
+  return apiPost(`${base}/grants/batch`, { path: { customer_ref: ref }, body: { product_ids, reason, cohorts, subscription_days, access_until } });
 }
 
 /** Ends access given by an admin (a given subscription too). `reason` is kept in the history. */

@@ -110890,6 +110890,19 @@
             ],
             "title": "Subscription Days",
             "description": "For a subscription plan in the batch: how many days it runs. Default: one billing period. It never renews."
+          },
+          "access_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Until",
+            "description": "When the access ends, with everything inside a package. Default: the product's own length. Not with `subscription_days`."
           }
         },
         "type": "object",
@@ -131809,6 +131822,19 @@
             ],
             "title": "Subscription Days",
             "description": "Subscription plans only: how many days it runs. Default: one billing period. It never renews."
+          },
+          "access_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Until",
+            "description": "When the access ends, with everything inside a package. Default: the product's own length. Not with `subscription_days`."
           }
         },
         "type": "object",
@@ -180113,6 +180139,19 @@
             ],
             "title": "Subscription Days",
             "description": "For a subscription plan: how many days it runs."
+          },
+          "access_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Until",
+            "description": "When the access given then ends; after `run_at`. Default: the product's own length. Not with `subscription_days`."
           }
         },
         "type": "object",
@@ -180253,6 +180292,19 @@
             "format": "date-time",
             "title": "Run At",
             "description": "When it is carried out (UTC)."
+          },
+          "access_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Until",
+            "description": "Grants: when the access given then ends (UTC). Null: the product's own length."
           },
           "reason": {
             "type": "string",

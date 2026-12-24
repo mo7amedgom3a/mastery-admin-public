@@ -69,7 +69,7 @@ export function ScheduledAccessCard({ customerRef }: { customerRef: string }) {
           header: t("الإجراء", "Action"),
           cell: (row) => <Badge def={row.action === "grant" ? { label: { ar: "إضافة", en: "Add" }, tone: "success" } : { label: { ar: "حذف", en: "Remove" }, tone: "danger" }} />,
         },
-        { key: "date", header: t("التاريخ", "Date"), cell: (row) => <span className="whitespace-nowrap" title={formatDateTime(row.run_at)}>{formatDate(row.run_at)}</span> },
+        { key: "date", header: t("التاريخ", "Date"), cell: (row) => <span className="block whitespace-nowrap" title={formatDateTime(row.run_at)}>{formatDate(row.run_at)}{row.access_until ? <span className="ma-cell-sub block">{t("حتى", "until")} <bdi>{formatDate(row.access_until)}</bdi></span> : null}</span> },
         { key: "by", header: t("بواسطة", "By"), cell: (row) => <bdi>{row.created_by_name}</bdi> },
         {
           key: "status",
