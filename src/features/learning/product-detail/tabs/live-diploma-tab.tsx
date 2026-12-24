@@ -28,16 +28,8 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { LiveListingsCard } from "@/features/learning/product-form/live-listings";
 import { can } from "@/lib/permissions";
 import { AttachLmsCohortCard } from "../components/attach-lms-cohort-card";
-
-const toIso = (local: string): string => new Date(local).toISOString();
-
-/** ISO timestamp → the browser-local "YYYY-MM-DDTHH:mm" a datetime-local input expects. */
-const toLocalInput = (iso: string | null | undefined): string => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
+import { deviceZone, toIso, toLocalInput } from "../components/cohort-dates";
+import { CohortStatusBadge, EnrollmentActions, EnrollmentDates } from "../components/cohort-enrollment";
 
 /** Seats field text → capacity; an empty field means no seat limit (null). */
 const toCapacity = (text: string): number | null => (text.trim() === "" ? null : Number(text));
@@ -199,39 +191,55 @@ export function LiveDiplomaTab({ slug, productRef }: { slug: string; productRef:
         </Card>
       </Card>
 
-      <CohortsCard slug={slug} cohorts={cohortList} selected={selected} onSelect={setSelected} />
+      <CohortsCard
+        slug={slug}
+        cohorts={cohortList}
+        published={diploma.status === "published"}
+        waiting={(waitlist.data ?? []).filter((row) => row.status === "waiting" || row.status === "notified").length}
+        selected={selected}
+        onSelect={setSelected}
+      />
 
       {can("catalog.update") ? <AttachLmsCohortCard slug={slug} /> : null}
 
       {selected ? <CohortDetail slug={slug} cohortId={selected} /> : null}
 
-      <WaitlistCard slug={slug} rows={waitlist.data ?? []} cohorts={cohortList.map((c) => c.cohort_id)} loading={waitlist.isLoading} />
+      <WaitlistCard slug={slug} rows={waitlist.data ?? []} cohorts={cohortList.filter((c) => c.status === "open")} loading={waitlist.isLoading} />
     </div>
   );
 }
 
+const NEW_COHORT = { number: "", starts: "", ends: "", weeks: "", seats: "", opens: "", closes: "" };
+
 function CohortsCard({
   slug,
   cohorts,
+  published,
+  waiting,
   selected,
   onSelect,
 }: {
   slug: string;
   cohorts: Cohort[];
+  published: boolean;
+  waiting: number;
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState({ number: "", starts: "", ends: "", weeks: "", seats: "" });
+  const [draft, setDraft] = useState(NEW_COHORT);
 
   const create = useMutation({
     mutationFn: () => {
       const body: CohortWrite = {
         cohort_number: Number(draft.number || cohorts.length + 1),
-        status: "draft",
+        // With an opening time the cohort is listed as closed, so the page can show when it opens.
+        status: draft.opens ? "closed" : "draft",
         starts_at: toIso(draft.starts),
         ends_at: toIso(draft.ends),
+        enrollment_opens_at: draft.opens ? toIso(draft.opens) : null,
+        enrollment_closes_at: draft.closes ? toIso(draft.closes) : null,
         timezone_name: "Asia/Riyadh",
         weeks_count: Number(draft.weeks || 1),
         seat_capacity: toCapacity(draft.seats),
@@ -239,7 +247,7 @@ function CohortsCard({
       return createCohort(slug, body);
     },
     onSuccess: () => {
-      setDraft({ number: "", starts: "", ends: "", weeks: "", seats: "" });
+      setDraft(NEW_COHORT);
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) });
     },
   });
@@ -249,55 +257,38 @@ function CohortsCard({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) }),
   });
 
-  const openClose = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: CohortWrite["status"] }) => {
-      const cohort = cohorts.find((c) => c.cohort_id === id);
-      if (!cohort) throw new Error("Cohort not found");
-      const body: CohortWrite = {
-        cohort_number: cohort.cohort_number,
-        title: cohort.title ?? null,
-        status,
-        starts_at: cohort.starts_at,
-        ends_at: cohort.ends_at,
-        enrollment_closes_at: cohort.enrollment_closes_at ?? null,
-        timezone_name: cohort.timezone_name,
-        weeks_count: cohort.weeks_count,
-        seat_capacity: cohort.seat_capacity,
-      };
-      return updateCohort(slug, id, body);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) }),
-  });
-
   return (
     <Card title={t("الدفعات (Cohorts)", "Cohorts")}>
       <p className="ma-cell-sub">{t("عند إغلاق دفعة، تنتقل العناصر المحفوظة والسلال إلى أحدث دفعة بها مقاعد، أو يتوقف الدفع حتى تتوفر دفعة جديدة.", "Closing a cohort moves saved items and carts to the newest cohort with seats, or blocks checkout until one is available.")}</p>
-      <ErrorAlert error={create.error || remove.error || openClose.error} title={t("تعذّر تحديث الدفعات", "Couldn't update cohorts")} />
+      <ErrorAlert error={create.error || remove.error} title={t("تعذّر تحديث الدفعات", "Couldn't update cohorts")} />
       {cohorts.length === 0 ? (
         <Empty text={t("لا دفعات.", "No cohorts yet.")} />
       ) : (
         <div className="ma-stack">
           {cohorts.map((cohort) => (
-            <div key={cohort.cohort_id} className="ma-cell-flex" style={{ justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
+            <div key={cohort.cohort_id} className="ma-cell-flex" style={{ justifyContent: "space-between", flexWrap: "wrap", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
               <button type="button" className="ma-link ma-link--plain" onClick={() => onSelect(selected === cohort.cohort_id ? null : cohort.cohort_id)}>
                 <span className="ma-cell-main">
                   #{cohort.cohort_number} {cohort.title ?? ""}
                 </span>
                 <span className="ma-cell-sub">
-                  <Badge def={{ label: { ar: cohort.status, en: cohort.status } }} />
+                  <CohortStatusBadge cohort={cohort} />
                   {" · "}
                   {formatDateTime(cohort.starts_at)} → {formatDateTime(cohort.ends_at)}
                   {" · "}
                   {t("مقاعد", "seats")} {cohort.seats_taken}/{cohort.seat_capacity ?? t("بلا حد", "no limit")}
                   {cohort.lms_reference_id ? ` · LMS ${cohort.lms_reference_id}` : ""}
                 </span>
+                <EnrollmentDates cohort={cohort} />
               </button>
-              <span className="ma-cell-flex" style={{ gap: 6 }}>
-                {cohort.status === "draft" ? (
-                  <Button sm label={t("فتح التسجيل", "Open")} onClick={() => openClose.mutate({ id: cohort.cohort_id, status: "open" })} />
-                ) : cohort.status === "open" ? (
-                  <Button sm label={t("إغلاق", "Close")} onClick={() => openClose.mutate({ id: cohort.cohort_id, status: "closed" })} />
-                ) : null}
+              <span className="ma-cell-flex" style={{ gap: 6, flexWrap: "wrap", marginInlineStart: "auto" }}>
+                <EnrollmentActions
+                  slug={slug}
+                  cohort={cohort}
+                  published={published}
+                  waiting={waiting}
+                  onEdit={() => onSelect(cohort.cohort_id)}
+                />
                 <Button sm kind="danger" label={t("حذف", "Delete")} onClick={() => remove.mutate(cohort.cohort_id)} />
               </span>
             </div>
@@ -312,6 +303,8 @@ function CohortsCard({
           <Field id="c-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={draft.seats} onChange={(v) => setDraft((d) => ({ ...d, seats: v }))} />
           <Field id="c-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
           <Field id="c-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
+          <Field id="c-opens" type="datetime-local" label={t("يفتح التسجيل", "Registration opens")} hint={t("اختياري: يفتح التسجيل تلقائيًا ويصل بريد لقائمة الانتظار.", "Optional: opens by itself and e-mails the waitlist.")} value={draft.opens} onChange={(v) => setDraft((d) => ({ ...d, opens: v }))} />
+          <Field id="c-closes" type="datetime-local" label={t("يغلق التسجيل", "Registration closes")} hint={`${t("اختياري. الأوقات بتوقيت جهازك", "Optional. Times are in your device's time zone")} (${deviceZone()})`} value={draft.closes} onChange={(v) => setDraft((d) => ({ ...d, closes: v }))} />
         </div>
         <Button
           kind="primary"
@@ -364,7 +357,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
 
   return (
     <Card title={t(`الدفعة #${cohort?.cohort_number ?? ""}`, `Cohort #${cohort?.cohort_number ?? ""}`)}>
-      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}`} slug={slug} cohort={cohort} /> : null}
+      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}`} slug={slug} cohort={cohort} /> : null}
       <ErrorAlert error={createSession.error || removeSession.error} title={t("تعذّر تحديث الجلسات", "Couldn't update sessions")} />
 
       <Card title={t("الجلسات", "Sessions")}>
@@ -477,7 +470,8 @@ function WaitlistCard({
 }: {
   slug: string;
   rows: WaitlistRow[];
-  cohorts: string[];
+  /** The open ones: only those can be announced. */
+  cohorts: Cohort[];
   loading: boolean;
 }) {
   const t = useT();
@@ -532,13 +526,24 @@ function WaitlistCard({
               label={t("إشعار قائمة الانتظار لدفعة مفتوحة", "Notify the waitlist for an open cohort")}
               value={notifyCohort}
               onChange={setNotifyCohort}
-              options={[["", t("اختر…", "Choose…")], ...cohorts.map((id): [string, string] => [id, id.slice(0, 8)])] as [string, string][]}
+              options={[["", t("اختر…", "Choose…")], ...cohorts.map((c): [string, string] => [c.cohort_id, `#${c.cohort_number} ${c.title ?? ""}`.trim()])] as [string, string][]}
             />
           </div>
           <Button label={t("إشعار", "Notify")} disabled={!notifyCohort || notify.isPending} onClick={() => notify.mutate()} />
         </div>
       ) : null}
-      {notify.data ? <Alert kind="success" title={t("تم إشعار قائمة الانتظار.", "The waitlist was notified.")} /> : null}
+      {notify.data ? (
+        <Alert
+          kind={notify.data.disabled ? "warning" : "success"}
+          title={
+            notify.data.disabled
+              ? t("البريد متوقف على هذا الخادم، ولم يُرسل شيء.", "E-mail is off on this server; nothing was sent.")
+              : notify.data.sent + notify.data.pending === 0
+                ? t("كل من في القائمة وصلهم البريد من قبل.", "Everyone on the list was already e-mailed.")
+                : t(`أُرسل: ${notify.data.sent} · في الانتظار: ${notify.data.pending}`, `Sent: ${notify.data.sent} · still sending: ${notify.data.pending}`)
+          }
+        />
+      ) : null}
     </Card>
   );
 }
