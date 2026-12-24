@@ -19929,6 +19929,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Open, close or schedule a cohort's registration
+         * @description `open`: registration opens now, until `closes_at` when given. `close`: it closes now and any schedule is dropped. `schedule`: it opens at `opens_at` and closes at `closes_at` by itself (the worker checks every minute); `closes_at` alone sets an open cohort's deadline; neither removes the schedule. Opening, now or scheduled, e-mails the waitlist unless `notify_waitlist` is false. Requires `admin:catalog:write`.
+         */
+        put: operations["set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -28410,7 +28430,15 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
-            /** Enrollment Closes At */
+            /**
+             * Enrollment Opens At
+             * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
+             */
+            enrollment_opens_at?: string | null;
+            /**
+             * Enrollment Closes At
+             * @description Registration closes by itself at this time; null = no deadline.
+             */
             enrollment_closes_at?: string | null;
             /**
              * Timezone Name
@@ -28444,6 +28472,12 @@ export interface components {
             /** Can Enroll */
             can_enroll: boolean;
             /**
+             * Notify Waitlist On Open
+             * @description The scheduled opening e-mails the waitlist.
+             * @default true
+             */
+            notify_waitlist_on_open: boolean;
+            /**
              * Lms Reference Id
              * @description LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it.
              */
@@ -28473,7 +28507,15 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
-            /** Enrollment Closes At */
+            /**
+             * Enrollment Opens At
+             * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
+             */
+            enrollment_opens_at?: string | null;
+            /**
+             * Enrollment Closes At
+             * @description Registration closes by itself at this time; null = no deadline.
+             */
             enrollment_closes_at?: string | null;
             /**
              * Timezone Name
@@ -50450,6 +50492,49 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * EnrollmentWrite
+         * @description Open or close a cohort's registration now, or on dates.
+         */
+        EnrollmentWrite: {
+            /**
+             * Action
+             * @description `open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule.
+             * @enum {string}
+             */
+            action: "open" | "close" | "schedule";
+            /** Opens At */
+            opens_at?: string | null;
+            /** Closes At */
+            closes_at?: string | null;
+            /**
+             * Notify Waitlist
+             * @description E-mail the waitlist when registration opens.
+             * @default true
+             */
+            notify_waitlist: boolean;
+        };
+        /** NotifyWaitlistResponse */
+        NotifyWaitlistResponse: {
+            /**
+             * Queued
+             * @description People whose e-mail was added now: they joined after the opening, or theirs failed.
+             */
+            queued: number;
+            /** Sent */
+            sent: number;
+            /**
+             * Pending
+             * @description Not sent in this request; the worker tries again.
+             */
+            pending: number;
+            /**
+             * Disabled
+             * @description 1 when e-mail is turned off on this server.
+             * @default 0
+             */
+            disabled: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -60129,7 +60214,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["NotifyWaitlistResponse"];
                 };
             };
             /** @description Validation Error */
@@ -93797,6 +93882,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

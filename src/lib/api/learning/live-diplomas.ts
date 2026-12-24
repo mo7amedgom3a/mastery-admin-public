@@ -15,6 +15,10 @@ type ArchiveOp = "archive_live_diploma_api_v1_admin_catalog_live_diplomas__slug_
 type AttachLmsOp = "attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post";
 type CreateCohortOp = "create_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_post";
 type CohortOp = "get_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__get";
+type EnrollmentOp =
+  "set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put";
+type NotifyOp =
+  "notify_waitlist_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__notify_waitlist_post";
 type StudentsOp = "list_cohort_students_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__students_get";
 type CreateSessionOp = "create_session_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__sessions_post";
 type UpdateSessionOp =
@@ -27,6 +31,8 @@ export type LiveDiplomaWrite = RequestBody<CreateOp>;
 export type LiveDiplomaStatus = LiveDiploma["status"];
 export type Cohort = SuccessResponse<CohortOp>;
 export type CohortWrite = RequestBody<CreateCohortOp>;
+export type CohortEnrollmentWrite = RequestBody<EnrollmentOp>;
+export type NotifyWaitlistResult = SuccessResponse<NotifyOp>;
 export type CohortStatus = Cohort["status"];
 export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
 export type AttachLmsCohortResult = SuccessResponse<AttachLmsOp>;
@@ -42,6 +48,7 @@ export const liveDiplomaPaths = {
   cohorts: "admin/catalog/live-diplomas/{slug}/cohorts",
   attachLms: "admin/catalog/live-diplomas/{slug}/cohorts/attach-lms",
   cohort: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}",
+  enrollment: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment",
   students: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/students",
   sessions: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions",
   session: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions/{session_id}",
@@ -97,6 +104,11 @@ export function updateCohort(slug: string, cohort_id: string, body: CohortWrite)
   return apiPut(liveDiplomaPaths.cohort, { path: { slug, cohort_id }, body });
 }
 
+/** Opens or closes a cohort's registration now, or schedules either. */
+export function setCohortEnrollment(slug: string, cohort_id: string, body: CohortEnrollmentWrite): Promise<Cohort> {
+  return apiPut(liveDiplomaPaths.enrollment, { path: { slug, cohort_id }, body });
+}
+
 export function deleteCohort(slug: string, cohort_id: string): Promise<void> {
   return apiDelete(liveDiplomaPaths.cohort, { path: { slug, cohort_id } });
 }
@@ -130,7 +142,7 @@ export function updateWaitlistEntry(slug: string, waitlist_id: string, status: W
   return apiPatch(liveDiplomaPaths.waitlistEntry, { path: { slug, waitlist_id }, body: { status } });
 }
 
-export function notifyWaitlist(slug: string, cohort_id: string): Promise<unknown> {
+export function notifyWaitlist(slug: string, cohort_id: string): Promise<NotifyWaitlistResult> {
   return apiPost(liveDiplomaPaths.notifyWaitlist, { path: { slug, cohort_id } });
 }
 

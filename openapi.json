@@ -22056,7 +22056,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyWaitlistResponse"
+                }
               }
             }
           },
@@ -94174,6 +94176,92 @@
           }
         }
       }
+    },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment": {
+      "put": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Open, close or schedule a cohort's registration",
+        "description": "`open`: registration opens now, until `closes_at` when given. `close`: it closes now and any schedule is dropped. `schedule`: it opens at `opens_at` and closes at `closes_at` by itself (the worker checks every minute); `closes_at` alone sets an open cohort's deadline; neither removes the schedule. Opening, now or scheduled, e-mails the waitlist unless `notify_waitlist` is false. Requires `admin:catalog:write`.",
+        "operationId": "set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollmentWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -118569,6 +118657,19 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "enrollment_opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Opens At",
+            "description": "Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays."
+          },
           "enrollment_closes_at": {
             "anyOf": [
               {
@@ -118579,7 +118680,8 @@
                 "type": "null"
               }
             ],
-            "title": "Enrollment Closes At"
+            "title": "Enrollment Closes At",
+            "description": "Registration closes by itself at this time; null = no deadline."
           },
           "timezone_name": {
             "type": "string",
@@ -118635,6 +118737,12 @@
           "can_enroll": {
             "type": "boolean",
             "title": "Can Enroll"
+          },
+          "notify_waitlist_on_open": {
+            "type": "boolean",
+            "title": "Notify Waitlist On Open",
+            "description": "The scheduled opening e-mails the waitlist.",
+            "default": true
           },
           "lms_reference_id": {
             "anyOf": [
@@ -118711,6 +118819,19 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "enrollment_opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Opens At",
+            "description": "Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays."
+          },
           "enrollment_closes_at": {
             "anyOf": [
               {
@@ -118721,7 +118842,8 @@
                 "type": "null"
               }
             ],
-            "title": "Enrollment Closes At"
+            "title": "Enrollment Closes At",
+            "description": "Registration closes by itself at this time; null = no deadline."
           },
           "timezone_name": {
             "type": "string",
@@ -180410,6 +180532,87 @@
           "reason"
         ],
         "title": "SkippedSchedule"
+      },
+      "EnrollmentWrite": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "schedule"
+            ],
+            "title": "Action",
+            "description": "`open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule."
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "notify_waitlist": {
+            "type": "boolean",
+            "title": "Notify Waitlist",
+            "description": "E-mail the waitlist when registration opens.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "EnrollmentWrite",
+        "description": "Open or close a cohort's registration now, or on dates."
+      },
+      "NotifyWaitlistResponse": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued",
+            "description": "People whose e-mail was added now: they joined after the opening, or theirs failed."
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "description": "Not sent in this request; the worker tries again."
+          },
+          "disabled": {
+            "type": "integer",
+            "title": "Disabled",
+            "description": "1 when e-mail is turned off on this server.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "sent",
+          "pending"
+        ],
+        "title": "NotifyWaitlistResponse"
       }
     },
     "securitySchemes": {
