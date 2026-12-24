@@ -45,7 +45,7 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
   const page_ = <T,>(items: T[]) => ({ items, total: items.length, limit: 100, offset: 0 });
 
   let changes: Record<string, unknown>[] = [];
-  const change = (n: number, action: string, body: Record<string, unknown>, product: string, title: string) => ({ change_id: uuid(n), action, product_id: product, title, slug: "x", product_type: "course", run_at: body.run_at, reason: body.reason, status: "pending", message: null, entitlement_ids: body.entitlement_ids ?? [], order_id: body.order_id ?? null, created_by_name: "Test Admin", created_at: AT, finished_at: null });
+  const change = (n: number, action: string, body: Record<string, unknown>, product: string, title: string) => ({ change_id: uuid(n), action, product_id: product, title, slug: "x", product_type: "course", run_at: body.run_at, access_until: body.access_until ?? null, reason: body.reason, status: "pending", message: null, entitlement_ids: body.entitlement_ids ?? [], order_id: body.order_id ?? null, created_by_name: "Test Admin", created_at: AT, finished_at: null });
 
   await page.route("**/api/v1/**", (route) => {
     const request = route.request();
@@ -149,6 +149,29 @@ test("a product is added from the page and appears in the list", async ({ page }
   await expect(bought(page)).toHaveCount(6);
   await expect(rowOf(page, "New course")).toContainText("Added by staff");
   expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/grants/batch`, body: { product_ids: [uuid(110)], reason: "Bank transfer" } }]);
+});
+
+test("a product is given from one day to another", async ({ page }) => {
+  const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
+  const day = (days: number) => { const at = new Date(); at.setDate(at.getDate() + days); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`; };
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Add a product" }).click();
+  await dialog.getByRole("checkbox", { name: /New course/ }).check();
+  await dialog.getByRole("textbox", { name: "Reason" }).fill("Trial week");
+  await dialog.getByRole("combobox", { name: "When to add" }).click();
+  await page.getByRole("option", { name: "On a date I choose" }).click();
+  await dialog.getByLabel(/^Date/).fill(day(3));
+  await dialog.getByRole("combobox", { name: "Access ends" }).click();
+  await page.getByRole("option", { name: "On a date I choose" }).click();
+  const save = dialog.getByRole("button", { name: "Schedule", exact: true });
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel(/^Last day of access/).fill(day(2)); // before it starts
+  await expect(dialog.getByText("It can't be before the day the product is added.")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel(/^Last day of access/).fill(day(10));
+  await save.click();
+  await expect(page.locator("section", { has: page.getByRole("heading", { name: "Scheduled changes" }) }).locator("tbody tr")).toContainText(/New course.*Add.*until/s);
+  expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/scheduled-access/grants`, body: { run_at: new Date(`${day(3)}T00:00:00`).toISOString(), access_until: new Date(`${day(10)}T23:59:59`).toISOString() } }]);
 });
 
 test("a product added while the access list is still loading can be removed at once", async ({ page }) => {

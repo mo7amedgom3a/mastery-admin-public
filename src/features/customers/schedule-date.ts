@@ -28,6 +28,29 @@ export function isReady(when: When): boolean {
   return when.date >= firstDate() && when.date <= lastDate();
 }
 
+/** When the access ends: after the product's own length, or at the end of a picked day. */
+export type Until = { choice: "default" | "date"; date: string };
+
+export const DEFAULT_LENGTH: Until = { choice: "default", date: "" };
+
+/** The access starts on this day, so it can end on it at the earliest. */
+export const firstEnd = (start: When) => chosenDate(start) || daysFromToday(0);
+/** The API takes an end up to 1095 days after the start. */
+export function lastEnd(start: When): string {
+  const day = new Date(`${firstEnd(start)}T00:00:00`);
+  day.setDate(day.getDate() + 1094);
+  return inputDate(day);
+}
+
+export function isEndReady(until: Until, start: When): boolean {
+  return until.choice === "default" || (until.date >= firstEnd(start) && until.date <= lastEnd(start));
+}
+
+/** The last second of the chosen day here, so the customer has the access on that day too; undefined for the default length. */
+export function accessUntil(until: Until): string | undefined {
+  return until.choice === "date" ? new Date(`${until.date}T23:59:59`).toISOString() : undefined;
+}
+
 /** The start of the chosen day here, as the instant the API takes; undefined for "now". */
 export function runAt(when: When): string | undefined {
   const date = chosenDate(when);

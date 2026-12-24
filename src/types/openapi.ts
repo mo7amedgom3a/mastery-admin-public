@@ -25786,6 +25786,11 @@ export interface components {
              * @description For a subscription plan in the batch: how many days it runs. Default: one billing period. It never renews.
              */
             subscription_days?: number | null;
+            /**
+             * Access Until
+             * @description When the access ends, with everything inside a package. Default: the product's own length. Not with `subscription_days`.
+             */
+            access_until?: string | null;
         };
         /** BatchGrantResult */
         BatchGrantResult: {
@@ -33072,6 +33077,11 @@ export interface components {
              * @description Subscription plans only: how many days it runs. Default: one billing period. It never renews.
              */
             subscription_days?: number | null;
+            /**
+             * Access Until
+             * @description When the access ends, with everything inside a package. Default: the product's own length. Not with `subscription_days`.
+             */
+            access_until?: string | null;
         };
         /** GraphBadgeOut */
         GraphBadgeOut: {
@@ -50319,6 +50329,11 @@ export interface components {
              * @description For a subscription plan: how many days it runs.
              */
             subscription_days?: number | null;
+            /**
+             * Access Until
+             * @description When the access given then ends; after `run_at`. Default: the product's own length. Not with `subscription_days`.
+             */
+            access_until?: string | null;
         };
         /** ScheduleGrantsResult */
         ScheduleGrantsResult: {
@@ -50388,6 +50403,11 @@ export interface components {
              * @description When it is carried out (UTC).
              */
             run_at: string;
+            /**
+             * Access Until
+             * @description Grants: when the access given then ends (UTC). Null: the product's own length.
+             */
+            access_until?: string | null;
             /** Reason */
             reason: string;
             /**

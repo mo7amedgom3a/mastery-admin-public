@@ -147,6 +147,9 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
 
   // A subscription has no access record of its own: a given one shows the grant's state.
   const statusOf = (row: SummaryRow) => entitlementStatusBadge(row.access?.status ?? row.grant?.status);
+  /** The last day of access that is still open; nothing for access without an end. */
+  const endOf = (row: SummaryRow) => (row.access ? row.access.status === "active" && row.access.expires_at : row.grant?.status === "active" && row.grant.expires_at) || null;
+  const untilLine = (end: string | null) => (end ? <span className="ma-cell-sub block whitespace-nowrap">{t("حتى", "until")} <bdi>{formatDate(end)}</bdi></span> : null);
   const methodOf = (row: SummaryRow) => (row.grant ? t("إضافة يدوية", "Added by staff") : paymentProviderLabel(row.order.payment_provider, lang));
   const dateOf = (row: SummaryRow) => row.order.placed_at ?? row.order.created_at;
 
@@ -212,7 +215,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
       key: "access",
       header: t("الوصول", "Access"),
       exportValue: (row: SummaryRow) => badgeLabel(statusOf(row), lang),
-      cell: (row: SummaryRow) => (statusOf(row) ? <Badge def={statusOf(row)} /> : <span className="ma-cell-sub">—</span>),
+      cell: (row: SummaryRow) => (statusOf(row) ? <span className="block"><Badge def={statusOf(row)} />{untilLine(endOf(row))}</span> : <span className="ma-cell-sub">—</span>),
     }] : []),
     ...((canRemove || canEndGivenPlan) && !legacyOnly ? [{
       key: "actions",
@@ -257,6 +260,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
             title: `${t("ملخص العميل", "Customer summary")}: ${email ?? customer?.full_name ?? shortRef(customerRef)}`,
             pdf: true,
             extraColumns: [
+              { key: "access_until", header: t("ينتهي الوصول في", "Access ends"), kind: "date", value: (row) => dateValue(endOf(row)) },
               { key: "discount", header: t("خصم الكوبون على الطلب", "Coupon discount on the order"), kind: "money", value: (row) => (row.order.discount_minor == null ? null : row.order.discount_minor / 100), currency: (row) => row.order.currency_code },
               { key: "order_status", header: t("حالة الطلب", "Order status"), value: (row) => badgeLabel(orderStatusBadge(row.order.status), lang) },
               { key: "order_id", header: t("رقم الطلب", "Order ID"), value: (row) => String(row.order.legacy_order_id ?? row.order.order_id ?? row.order.ref) },
@@ -273,7 +277,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
             { key: "product", header: t("المنتج", "Product"), cell: (row) => <AppLink className="ma-link ma-link--plain" to={productHref(`b2c:${row.product_id}`)}><bdi>{row.product_title || row.product_slug || row.product_id.slice(0, 8)}</bdi></AppLink> },
             { key: "source", header: t("المصدر", "Source"), cell: (row) => sourceLabel(row.source_type) },
             { key: "starts", header: t("البداية", "Starts"), cell: (row) => <span className="whitespace-nowrap">{formatDate(row.starts_at)}</span> },
-            { key: "status", header: t("الوصول", "Access"), cell: (row) => <Badge def={entitlementStatusBadge(row.status)} /> },
+            { key: "status", header: t("الوصول", "Access"), cell: (row) => <span className="block"><Badge def={entitlementStatusBadge(row.status)} />{row.status === "active" ? untilLine(row.expires_at ?? null) : null}</span> },
             {
               key: "actions", header: "", align: "end",
               cell: (row) => {
