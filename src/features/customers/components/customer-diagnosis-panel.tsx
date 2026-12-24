@@ -9,6 +9,8 @@ import {
   type CustomerCertificates,
   type CustomerCommerce,
   type CustomerLmsCheck,
+  type LmsAccount,
+  type LmsEnrollmentRow,
   type DiagnosisFinding,
   type DiagnosisSymptom,
   type FindingSeverity,
@@ -20,6 +22,7 @@ import { formatDate, formatDateTime, formatMinor } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 import { Button, Card, Empty, ErrorAlert, Loading } from "@/components/ui/kit";
+import { AppLink } from "@/components/ui/app-link";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "@/components/ui/toast";
 import { useCopilot } from "@/features/agents/store";
@@ -538,17 +541,55 @@ function LmsView({ customerRef }: { customerRef: string }) {
   if (query.isLoading) return <Loading label={t("جارٍ قراءة منصة التعلم…", "Reading the LMS…")} />;
   if (query.error) return <ErrorAlert error={query.error} />;
   const data = query.data as CustomerLmsCheck;
-  if (data.lms_user_id == null) {
-    return <Empty text={t("لا يوجد حساب في منصة التعلم بعد؛ يُنشأ عند أول تسجيل دخول.", "No LMS account yet; it is created at the first sign-in.")} />;
-  }
+  const twins = data.twins ?? [];
   const active = data.enrollments.filter((row) => row.active);
+  const ended = data.enrollments.filter((row) => !row.active);
   return (
     <div className="ma-diag__section">
-      <p className="ma-diag__note">
-        {t(`مستخدم منصة التعلم ${data.lms_user_id} · ${active.length} تسجيل فعّال من ${data.enrollments.length}`, `LMS user ${data.lms_user_id} · ${active.length} active of ${data.enrollments.length} enrollments`)}
-      </p>
+      {data.lms_user_id == null ? (
+        <Empty text={t("لا يوجد حساب في منصة التعلم بعد؛ يُنشأ عند أول تسجيل دخول.", "No LMS account yet; it is created at the first sign-in.")} />
+      ) : (
+        <p className="ma-diag__note">
+          {t(`مستخدم منصة التعلم ${data.lms_user_id} · ${active.length} تسجيل فعّال من ${data.enrollments.length}`, `LMS user ${data.lms_user_id} · ${active.length} active of ${data.enrollments.length} enrollments`)}
+        </p>
+      )}
+      {data.account ? <LmsAccountState account={data.account} /> : null}
       {data.error ? <ErrorAlert error={data.error} title={t("تعذّر الوصول لمنصة التعلم", "The LMS could not be read")} /> : null}
-      {data.mismatches?.length ? (
+      {data.accounts_error ? <ErrorAlert error={data.accounts_error} title={t("تعذّر البحث عن حسابات أخرى", "Other accounts could not be searched")} /> : null}
+
+      {twins.length ? (
+        <>
+          <h3 className="ma-diag__subhead">{t("حسابات أخرى بنفس رقم الجوال أو البريد", "Other accounts with the same phone or email")}</h3>
+          <ul className="ma-diag__list">
+            {twins.map((twin) => (
+              <li key={twin.lms_user_id} className={`ma-diag__item ${twin.active_courses ? "ma-diag__item--blocker" : ""}`}>
+                <div className="ma-diag__head">
+                  <span className={`ma-badge ma-badge--${twin.active_courses ? "danger" : "info"}`}>
+                    {twin.active_courses ? t(`${twin.active_courses} دورة فعّالة`, `${twin.active_courses} active course(s)`) : t("بلا دورات فعّالة", "No active courses")}
+                  </span>
+                  <b dir="ltr">{twin.email ?? "—"}</b>
+                  {twin.customer_ref ? (
+                    <AppLink to={`/customers/${twin.customer_ref.replace(/^b2c:/, "")}`} className="ma-link">{t("فتح ملف العميل", "Open customer")}</AppLink>
+                  ) : (
+                    <span className="ma-tag ma-tag--soft">{t("لم يدخل الموقع الجديد", "Never signed in on this site")}</span>
+                  )}
+                </div>
+                <p className="ma-diag__fact">
+                  {t(`مستخدم منصة التعلم ${twin.lms_user_id}`, `LMS user ${twin.lms_user_id}`)}
+                  {twin.phone ? <> · <span dir="ltr">{twin.phone}</span></> : null}
+                  {" · "}
+                  {twin.matched_by === "email" ? t("نفس البريد", "same email") : twin.matched_by === "both" ? t("نفس الجوال والبريد", "same phone and email") : t("نفس رقم الجوال", "same phone number")}
+                  {twin.active_courses ? <> · {t("العميل يدخل غالبًا بالبريد الخطأ: دوراته على هذا الحساب.", "The customer is probably signing in with the wrong email: the courses are on this account.")}</> : null}
+                </p>
+                <LmsAccountState account={twin} />
+                <LmsCourseRows rows={twin.courses.filter((row) => row.active).slice(0, 20)} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {data.lms_user_id == null ? null : data.mismatches?.length ? (
         <ul className="ma-diag__list">
           {data.mismatches.map((row) => (
             <li key={`${row.product_id}-${row.lms_course_id}`} className="ma-diag__item ma-diag__item--blocker">
@@ -563,15 +604,50 @@ function LmsView({ customerRef }: { customerRef: string }) {
       ) : (
         <p className="ma-diag__note">{t("كل ما سلّمناه مسجّل في منصة التعلم.", "Everything we delivered is enrolled in the LMS.")}</p>
       )}
-      <ul className="ma-diag__rows">
-        {active.slice(0, 40).map((row) => (
-          <li key={row.lms_course_id}>
-            <span dir="auto">{row.title ?? row.lms_course_id}</span>
-            {row.is_diploma ? <span className="ma-tag ma-tag--soft">{t("دبلومة", "Diploma")}</span> : null}
-            <time>{row.expires_at ? formatDate(row.expires_at) : t("مدى الحياة", "Lifetime")}</time>
-          </li>
-        ))}
-      </ul>
+      <LmsCourseRows rows={active.slice(0, 40)} />
+      {ended.length ? (
+        <>
+          <h3 className="ma-diag__subhead">{t("تسجيلات منتهية", "Ended enrollments")}</h3>
+          <LmsCourseRows rows={ended.slice(0, 20)} />
+        </>
+      ) : null}
     </div>
+  );
+}
+
+/** Whether an LMS account can sign in; silent when all is well. */
+function LmsAccountState({ account }: { account: LmsAccount }) {
+  const t = useT();
+  const problems: [string, string][] = [];
+  if (!account.email_confirmed) problems.push(["البريد غير مؤكَّد: منصة التعلم ترفض الدخول", "E-mail not confirmed: the LMS refuses the sign-in"]);
+  if (account.stopped) problems.push(["الحساب موقوف", "Account stopped"]);
+  if (account.trainee_active === false) problems.push(["سجل المتدرب غير نشط", "Learner record inactive"]);
+  if (!problems.length) return null;
+  return (
+    <p className="ma-diag__head">
+      {problems.map(([ar, en]) => (
+        <span key={en} className="ma-badge ma-badge--warning">{t(ar, en)}</span>
+      ))}
+    </p>
+  );
+}
+
+function LmsCourseRows({ rows }: { rows: LmsEnrollmentRow[] }) {
+  const t = useT();
+  if (!rows.length) return null;
+  return (
+    <ul className="ma-diag__rows">
+      {rows.map((row) => (
+        <li key={row.lms_course_id}>
+          <span dir="auto">{row.title ?? row.lms_course_id}</span>
+          {row.is_diploma ? <span className="ma-tag ma-tag--soft">{t("دبلومة", "Diploma")}</span> : null}
+          {row.added_via === "staff" ? <span className="ma-tag ma-tag--soft">{t("أضافه موظف", "Added by staff")}</span> : null}
+          {row.course_active === false ? <span className="ma-badge ma-badge--warning">{t("الدورة موقوفة", "Course off")}</span> : null}
+          {row.progress_pct != null ? <span className="ma-tag ma-tag--soft">{row.progress_pct}%</span> : null}
+          {row.has_certificate ? <span className="ma-badge ma-badge--success">{t("شهادة", "Certificate")}</span> : null}
+          <time>{row.expires_at ? formatDate(row.expires_at) : t("مدى الحياة", "Lifetime")}</time>
+        </li>
+      ))}
+    </ul>
   );
 }
