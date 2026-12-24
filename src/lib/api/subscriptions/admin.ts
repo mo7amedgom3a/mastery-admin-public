@@ -36,6 +36,8 @@ type OnboardingContactOp =
   "admin_get_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_get";
 type UpdateOnboardingContactOp =
   "admin_update_onboarding_contact_api_v1_admin_subscriptions_onboarding_contact_put";
+type SubscriptionFaqsOp = "admin_get_subscription_faqs_api_v1_admin_subscriptions_faqs_get";
+type ReplaceSubscriptionFaqsOp = "admin_replace_subscription_faqs_api_v1_admin_subscriptions_faqs_put";
 type FeaturesOp = "admin_list_subscription_features_api_v1_admin_subscriptions_features_get";
 type CreateFeatureOp = "admin_create_subscription_feature_api_v1_admin_subscriptions_features_post";
 type UpdateFeatureOp = "admin_update_subscription_feature_api_v1_admin_subscriptions_features__feature_id__put";
@@ -94,6 +96,9 @@ export type TeamLeadId = PathParams<TeamLeadOp>["lead_id"];
 /** The Mastery B2B person company subscribers are told will contact them after paying (and who is emailed). */
 export type OnboardingContact = SuccessResponse<OnboardingContactOp>;
 export type UpdateOnboardingContactBody = RequestBody<UpdateOnboardingContactOp>;
+export type SubscriptionFaqs = SuccessResponse<SubscriptionFaqsOp>;
+export type SubscriptionFaqItem = SubscriptionFaqs["faqs"][number];
+export type ReplaceSubscriptionFaqsBody = RequestBody<ReplaceSubscriptionFaqsOp>;
 export const TEAM_LEAD_STATUSES = ["details", "checkout_started", "converted"] as const;
 export type SubscriptionFeature = SuccessResponse<FeaturesOp>[number];
 export type SubscriptionFeatureBody = RequestBody<CreateFeatureOp>;
@@ -128,6 +133,7 @@ export const subscriptionPaths = {
   teamLeads: "admin/subscriptions/team-leads",
   teamLead: "admin/subscriptions/team-leads/{lead_id}",
   onboardingContact: "admin/subscriptions/onboarding-contact",
+  faqs: "admin/subscriptions/faqs",
   subscriber: "admin/subscriptions/customer-subscriptions/{subscription_id}",
   cancel: "admin/subscriptions/customer-subscriptions/{subscription_id}/cancel",
   resume: "admin/subscriptions/customer-subscriptions/{subscription_id}/resume",
@@ -151,6 +157,7 @@ export const subscriptionKeys = {
   teamLeads: (params?: object) => [...subscriptionKeys.all, "team-leads", params ?? {}] as const,
   teamLead: (id: string) => [...subscriptionKeys.all, "team-lead", id] as const,
   onboardingContact: () => [...subscriptionKeys.all, "onboarding-contact"] as const,
+  faqs: () => [...subscriptionKeys.all, "faqs"] as const,
   subscriber: (id: string) => [...subscriptionKeys.all, "subscriber", id] as const,
   features: () => [...subscriptionKeys.all, "features"] as const,
   labOptions: () => [...subscriptionKeys.all, "lab-options"] as const,
@@ -189,6 +196,13 @@ export const getOnboardingContact = (): Promise<OnboardingContact> => apiGet(sub
 /** Shown on the storefront right away; audited. */
 export const updateOnboardingContact = (body: UpdateOnboardingContactBody): Promise<OnboardingContact> =>
   apiPut(subscriptionPaths.onboardingContact, { body });
+
+/** The questions on the storefront's plans pages (also what the advisor answers from). */
+export const getSubscriptionFaqs = (): Promise<SubscriptionFaqs> => apiGet(subscriptionPaths.faqs);
+
+/** Saves the whole list in the order given; an empty list restores the built-in questions. */
+export const replaceSubscriptionFaqs = (body: ReplaceSubscriptionFaqsBody): Promise<SubscriptionFaqs> =>
+  apiPut(subscriptionPaths.faqs, { body });
 export const getSubscriber = (subscription_id: SubscriptionId): Promise<SubscriberDetail> =>
   apiGet(subscriptionPaths.subscriber, { path: { subscription_id } });
 
@@ -288,6 +302,7 @@ export const subscriptionQueries = {
   subscriber: (id: string) => queryOptions({ queryKey: subscriptionKeys.subscriber(id), queryFn: () => getSubscriber(id) }),
   teamLead: (id: string) => queryOptions({ queryKey: subscriptionKeys.teamLead(id), queryFn: () => getTeamLead(id) }),
   onboardingContact: () => queryOptions({ queryKey: subscriptionKeys.onboardingContact(), queryFn: getOnboardingContact }),
+  faqs: () => queryOptions({ queryKey: subscriptionKeys.faqs(), queryFn: getSubscriptionFaqs }),
   features: () => queryOptions({ queryKey: subscriptionKeys.features(), queryFn: listSubscriptionFeatures }),
   labOptions: () => queryOptions({ queryKey: subscriptionKeys.labOptions(), queryFn: getSubscriptionLabOptions }),
 };
