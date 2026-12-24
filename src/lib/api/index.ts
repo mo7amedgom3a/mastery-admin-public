@@ -92,6 +92,7 @@ export * from "@/lib/api/settings/retention";
 export * from "@/lib/api/settings/search-index";
 export * from "@/lib/api/settings/ai-access";
 export * from "@/lib/api/settings/webhooks";
+export * from "@/lib/api/emails/campaigns";
 export * from "@/lib/api/emails/studio";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";

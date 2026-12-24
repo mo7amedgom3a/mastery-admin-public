@@ -17,11 +17,14 @@ export function EmailPreviewPane<T>({
   render,
   onFindings,
   showText = true,
+  startWidth = "desktop",
 }: {
   input: T;
   render: (body: T, signal: AbortSignal) => Promise<EmailPreview>;
   onFindings?: (findings: EmailFindings) => void;
   showText?: boolean;
+  /** Phone fits a narrow column, where the desktop layout is cut off. */
+  startWidth?: "desktop" | "mobile";
 }) {
   const t = useT();
   const renderRef = useRef(render);
@@ -29,7 +32,7 @@ export function EmailPreviewPane<T>({
   const [result, setResult] = useState<EmailPreview | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
-  const [width, setWidth] = useState<"desktop" | "mobile">("desktop");
+  const [width, setWidth] = useState(startWidth);
   const [view, setView] = useState<"html" | "text">("html");
   const serialized = JSON.stringify(input);
 

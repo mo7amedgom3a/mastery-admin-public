@@ -29,6 +29,7 @@ import { useCan } from "@/lib/permissions";
 
 import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
+import { OrderReminderButton } from "../components/order-reminder";
 
 export default function OrderDetailPage() {
   const t = useT();
@@ -101,6 +102,7 @@ export default function OrderDetailPage() {
             {data ? (
               <ExportActions onExportExcel={exporter.exportExcel} onExportPdf={exporter.exportPdf} isExportingExcel={exporter.busy === "xlsx"} isExportingPdf={exporter.busy === "pdf"} />
             ) : null}
+            {data?.order_id && data.customer_email && !isLegacy(data) ? <OrderReminderButton orderId={data.order_id} /> : null}
             {cancellable && canCancel ? (
             <Button
               kind="secondary"

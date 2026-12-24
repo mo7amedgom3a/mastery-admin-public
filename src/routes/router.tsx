@@ -55,6 +55,8 @@ import { EmailLayoutsPage } from "@/features/emails/pages/email-layouts-page";
 import { EmailLayoutStudioPage } from "@/features/emails/pages/email-layout-studio-page";
 import { EmailLogPage } from "@/features/emails/pages/email-log-page";
 import { EmailRulesPage } from "@/features/emails/pages/email-rules-page";
+import { EmailCampaignPage } from "@/features/emails/pages/email-campaign-page";
+import { EmailCampaignsPage } from "@/features/emails/pages/email-campaigns-page";
 import { EmailRulePage } from "@/features/emails/pages/email-rule-page";
 import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
 import AgentMemoryPage from "@/features/agents/pages/agent-memory-page";
@@ -412,6 +414,8 @@ export const ROUTER = createBrowserRouter([
       { path: "emails/layouts", element: <RequireScope permission="emails.read"><EmailLayoutsPage /></RequireScope> },
       { path: "emails/layouts/:layoutKey/studio", element: <RequireScope permission="emails.read"><EmailLayoutStudioPage /></RequireScope>, handle: { studio: true } },
       { path: "emails/log", element: <RequireScope permission="emails.read"><EmailLogPage /></RequireScope> },
+      { path: "emails/campaigns", element: <RequireScope permission="emailCampaigns.read"><EmailCampaignsPage /></RequireScope> },
+      { path: "emails/campaigns/:campaignId", element: <RequireScope permission="emailCampaigns.read"><EmailCampaignPage /></RequireScope> },
       { path: "emails/rules", element: <RequireScope permission="emails.read"><EmailRulesPage /></RequireScope> },
       { path: "emails/rules/:ruleId", element: <RequireScope permission="emails.read"><EmailRulePage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },

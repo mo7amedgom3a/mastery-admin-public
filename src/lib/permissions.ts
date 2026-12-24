@@ -74,6 +74,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   webhooks: ["admin:webhooks:read", "admin:webhooks:manage", "admin:integrations:read", "admin:integrations:manage"],
   // Email studio: e-mail types, versions, layouts and the sent log.
   emails: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send"],
+  // Campaigns and reminders to customers: sales and support staff, without the rest of the studio.
+  emailCampaigns: ["admin:emails:campaigns", "admin:emails:read", "admin:emails:write", "admin:emails:publish"],
 };
 
 // Split write scopes: the umbrella `write` implies create / update / delete (and catalog publish).
@@ -171,6 +173,9 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "emails.write": ["admin:emails:write"],
   "emails.publish": ["admin:emails:publish"],
   "emails.send": ["admin:emails:send"],
+  "emailCampaigns.write": ["admin:emails:campaigns", "admin:emails:write"],
+  "emailCampaigns.send": ["admin:emails:campaigns", "admin:emails:publish"],
+  "emailCampaigns.test": ["admin:emails:campaigns", "admin:emails:send"],
 };
 
 function scopesSatisfy(scopes: string[], needed: string | string[]): boolean {

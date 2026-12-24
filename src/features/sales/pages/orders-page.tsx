@@ -8,7 +8,7 @@ import { SourceBadge } from "@/components/ui/source-badge";
 import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { type Column } from "@/components/ui/data-table";
-import { Avatar, Badge, PageHead } from "@/components/ui/kit";
+import { Avatar, Badge, Button, PageHead } from "@/components/ui/kit";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
 import { useCan } from "@/lib/permissions";
@@ -51,6 +51,7 @@ const PAYMENT_STATUSES: { value: string; ar: string; en: string }[] = [
 export default function OrdersPage() {
   const t = useT();
   const canMove = useCan("orders.write");
+  const canRemind = useCan("emailCampaigns.write");
   const lang = useLang();
   const [period, setPeriod] = useSalesPeriod();
 
@@ -151,6 +152,9 @@ export default function OrdersPage() {
       <PageHead
         title={t("الطلبات", "Orders")}
         sub={t("طلبات المتجر الجديد والنظام القديم مع الفلاتر والبحث وفترة التاريخ.", "Orders of B2C and the legacy platform, with filters and date range.")}
+        actions={
+          canRemind ? <Button icon="mail" href="/emails/campaigns?new=1&status=pending_payment,payment_failed,cancelled" label={t("ذكّر من لم يدفع", "Remind who hasn't paid")} /> : null
+        }
       />
 
       <PagedList

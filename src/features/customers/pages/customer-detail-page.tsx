@@ -90,6 +90,7 @@ export default function CustomerDetailPage() {
 
   const error = statusMutation.error ?? saveMutation.error;
   // Legacy accounts not imported yet are read-only: import them to edit (B2C customers only).
+  const canEmail = useCan("emailCampaigns.write");
   const readOnly = !profile || isLegacy(profile);
   const canWrite = useCan("customers.write");
   const name = profile?.full_name || profile?.email || id;
@@ -110,6 +111,9 @@ export default function CustomerDetailPage() {
         sub={profile?.email}
         actions={
           <>
+            {canEmail && profile?.email && !readOnly ? (
+              <Button icon="mail" href={`/emails/campaigns?new=1&email=${encodeURIComponent(profile.email)}`} label={t("إرسال رسالة", "Send an e-mail")} />
+            ) : null}
             {canWrite ? <Button kind="secondary" icon="edit" label={t("تعديل", "Edit")} disabled={readOnly} onClick={() => setEditing((value) => !value)} /> : null}
             {canWrite && STATUS_OPTIONS.map((option) => (
               <Button
