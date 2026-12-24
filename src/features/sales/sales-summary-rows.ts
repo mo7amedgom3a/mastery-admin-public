@@ -1,7 +1,7 @@
 import type { AdminEntitlement, AdminOrder, AdminOrderLine, AdminOrderTransactions, CustomerGrant } from "@/lib/api";
 
 /** Orders that were really bought or given: tries that were never paid are left out. */
-const BOUGHT = new Set(["paid", "fulfilled", "partially_refunded", "refunded"]);
+export const BOUGHT = new Set(["paid", "fulfilled", "partially_refunded", "refunded"]);
 const CONTAINERS = new Set(["package", "bundle"]);
 
 /** One product a customer bought, or was given by an admin. */

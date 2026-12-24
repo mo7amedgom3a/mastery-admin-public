@@ -14,6 +14,7 @@ type Line = { id: number; type: string; title: string; total: number; discount?:
 
 async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/summary" } = {}) {
   const writes: { path: string; body: unknown }[] = [];
+  const reads: URL[] = [];
   await page.addInitScript((value) => localStorage.setItem("admin.lang", value), lang);
   const sara = { ref: `b2c:${ID}`, source: "b2c", customer_id: ID, email: "sara@example.test", full_name: "Sara Ali", phone: "+966500000001", status: "active", created_at: AT };
   const sam = { ...sara, ref: `b2c:${uuid(8)}`, customer_id: uuid(8), email: "sam@example.test", full_name: "Sam Noor", phone: null };
@@ -42,6 +43,12 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
   ];
   const grant = (order: number, product: number, title: string, type: string) => ({ order_id: uuid(order), product_id: uuid(product), slug: "x", product_type: type, title, reason: "Paid by bank transfer", granted_by: "mazen@example.test", granted_at: AT, status: "active", expires_at: null });
   const grants = [grant(3, 104, "Gift diploma", "diploma"), grant(5, 106, "Gift plan", "subscription")];
+  // Today's list: one sale by card, a gift, and a try that was never paid.
+  const today = [
+    { ...orders[0].order, customer_ref: sara.ref, customer_email: sara.email, created_at: "2026-12-23T22:05:00Z" },
+    { ...orders[2].order, customer_ref: sam.ref, customer_email: sam.email },
+    { ...orders[3].order, customer_ref: sam.ref, customer_email: sam.email },
+  ];
   const page_ = <T,>(items: T[]) => ({ items, total: items.length, limit: 100, offset: 0 });
 
   let changes: Record<string, unknown>[] = [];
@@ -78,6 +85,10 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
       const query = url.searchParams.get("query") ?? "";
       return route.fulfill({ json: page_(people.filter((item) => `${item.email} ${item.phone}`.includes(query))) });
     }
+    if (path === "admin/orders") {
+      reads.push(url);
+      return route.fulfill({ json: page_(today) });
+    }
     if (path === "admin/orders/transactions") return route.fulfill({ json: page_(url.searchParams.get("customer_ref") === "legacy:user:7" ? [{ ...row(9, "paid", "tamara", [{ id: 109, type: "course", title: "Old course", total: 5000 }]) }] : orders) });
     const revoked = /^admin\/entitlements\/(.+)\/revoke$/.exec(path);
     if (revoked) {
@@ -98,7 +109,7 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
     return person ? route.fulfill({ json: person }) : route.fulfill({ status: 404, json: { detail: "not in this test" } });
   });
   await page.goto(path);
-  return { writes };
+  return { writes, reads };
 }
 
 const search = (page: Page) => page.getByRole("searchbox", { name: /Find a customer|بحث عن عميل/ });
@@ -297,4 +308,25 @@ test("Arabic on desktop and phone", async ({ page }) => {
   await expect(page.getByText("LAUNCH35")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("ar-phone.png"), fullPage: true });
+});
+
+test("today's sales show before a search, and a customer opens from them", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T22:30:00Z"));
+  const { reads } = await open(page);
+  const sales = page.getByRole("region", { name: "Today's sales" });
+  await expect(sales.locator("tbody tr")).toHaveText([/1:05.*AM.*sara@example\.test.*Sales course.*Stripe.*LAUNCH35.*150\.00/s, /sam@example\.test.*Gift diploma.*Free/s]);
+  await expect(sales.locator(".ma-kpi").first()).toContainText("150.00");
+  await expect(sales).not.toContainText("Never paid");
+  expect([reads[0].searchParams.get("start"), reads[0].searchParams.get("end")]).toEqual(["2026-12-23T21:00:00.000Z", "2026-12-24T20:59:59.999Z"]);
+  await sales.getByRole("link", { name: "sara@example.test" }).click();
+  await expect(page.getByRole("heading", { name: "Sara Ali" })).toBeVisible();
+  await expect(sales).toHaveCount(0);
+});
+
+test("today's sales in Arabic on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await open(page, { lang: "ar" });
+  await expect(page.getByRole("region", { name: "مبيعات اليوم" }).locator("tbody tr")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("ar-phone-today.png"), fullPage: true });
 });

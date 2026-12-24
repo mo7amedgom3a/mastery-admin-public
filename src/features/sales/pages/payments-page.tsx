@@ -9,6 +9,7 @@ import {
   type AdminPaymentFailure,
   type AdminRefund,
 } from "@/lib/api";
+import { riyadhBounds } from "@/lib/dates";
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -18,8 +19,9 @@ import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Avatar, Badge, Button, PageHead } from "@/components/ui/kit";
 import { type Column } from "@/components/ui/data-table";
-import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
+import type { DateRangeValue } from "@/components/ui/date-range-picker";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
+import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 
 type Tab = "all" | "failures" | "refunds";
 
@@ -33,7 +35,7 @@ export default function PaymentsPage() {
   const t = useT();
   const [tab, setTab] = useState<Tab>("all");
   // One period for the three tabs, so switching between them keeps it.
-  const [period, setPeriod] = useState<DateRangeValue>(null);
+  const [period, setPeriod] = useSalesPeriod();
   const View = tab === "all" ? AllPaymentsList : tab === "failures" ? FailuresList : RefundsList;
 
   return (
@@ -145,7 +147,7 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
     <PagedList
       queryKeyBase={paymentsKeys.list()}
       scope={period}
-      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
+      toolbar={<SalesPeriodFilter label={t("مدفوعات اليوم", "Today's payments")} value={period} onChange={onPeriod} />}
       fetchPage={({ query, offset, limit, filters: selected }) =>
         listPayments({
           source: (selected.source || "all") as "all" | "b2c" | "legacy",
@@ -153,8 +155,7 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
           status: selected.status || undefined,
           provider: selected.provider || undefined,
           currency_code: selected.currency_code || undefined,
-          start: period?.from,
-          end: period?.to,
+          ...riyadhBounds(period),
           limit,
           offset,
         })
@@ -208,9 +209,9 @@ function FailuresList({ period, onPeriod }: PeriodProps) {
     <PagedList
       queryKeyBase={paymentsKeys.failures()}
       scope={period}
-      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
+      toolbar={<SalesPeriodFilter label={t("مدفوعات اليوم", "Today's payments")} value={period} onChange={onPeriod} />}
       fetchPage={({ offset, limit, query, filters: selected }) =>
-        listPaymentFailures({ start: period?.from, end: period?.to, limit, offset }).then((res) => {
+        listPaymentFailures({ ...riyadhBounds(period), limit, offset }).then((res) => {
           let items = res.items;
           if (query) {
             const q = query.toLowerCase();
@@ -257,9 +258,9 @@ function RefundsList({ period, onPeriod }: PeriodProps) {
     <PagedList
       queryKeyBase={paymentsKeys.refunds()}
       scope={period}
-      toolbar={<DateRangePicker value={period} onChange={onPeriod} />}
+      toolbar={<SalesPeriodFilter label={t("مدفوعات اليوم", "Today's payments")} value={period} onChange={onPeriod} />}
       fetchPage={({ offset, limit, query, filters: selected }) =>
-        listRefunds({ start: period?.from, end: period?.to, limit, offset }).then((res) => {
+        listRefunds({ ...riyadhBounds(period), limit, offset }).then((res) => {
           let items = res.items;
           if (query) {
             const q = query.toLowerCase();

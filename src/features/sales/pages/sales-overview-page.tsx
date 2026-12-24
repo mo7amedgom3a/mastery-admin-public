@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 
 import { dashboardSummary, productSalesReport, salesReport } from "@/lib/api";
-import { defaultRange, percentDelta, previousRange } from "@/lib/dates";
+import { percentDelta, previousRange, riyadhBounds, riyadhRange } from "@/lib/dates";
 import { exportTabular } from "@/lib/export";
-import { formatAmount, formatCompact, formatDate, formatMonth, formatNumber } from "@/lib/format";
+import { formatAmount, formatCompact, formatMonth, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { chartRow } from "@/lib/chart-rows";
 import { formatByCurrency, monthlyFromDays, netOf } from "@/lib/sales";
@@ -13,26 +13,26 @@ import { useReportCurrency } from "@/lib/report-currency";
 import { CurrencySelect, FxNote } from "@/components/reports/currency";
 import { ExportActions } from "@/components/reports/export-actions";
 import { ComboTooltip } from "@/components/reports/combo-tooltip";
-import { Card, DateRange, Empty, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
+import { Card, Empty, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { HintSwatch, InfoHint } from "@/components/ui/info-hint";
 import { PageState } from "@/components/ui/primitives";
+import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 
 export default function SalesOverviewPage() {
   const t = useT();
-  const initial = useMemo(() => defaultRange(), []);
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
+  const [period, setPeriod] = useSalesPeriod();
+  const { from: start, to: end } = period ?? riyadhRange(30);
+  const singleDay = start === end;
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  // Keep the range ordered so a reversed pick still works.
-  const [start, end] = from <= to ? [from, to] : [to, from];
   const prev = useMemo(() => previousRange(start, end), [start, end]);
 
   const { currency, source } = useReportCurrency();
-  // Dates are whole days (UTC): `end` covers the full last day.
-  const params = { start, end, report_currency: currency, source };
-  const prevParams = { start: prev.from, end: prev.to, report_currency: currency, source };
+  // One day is Riyadh's day, to the minute. A longer range stays in whole UTC days, as in the reports and their daily points.
+  const bounds = (range: { from: string; to: string }) => (singleDay ? riyadhBounds(range) as { start: string; end: string } : { start: range.from, end: range.to });
+  const params = { ...bounds({ from: start, to: end }), report_currency: currency, source };
+  const prevParams = { ...bounds(prev), report_currency: currency, source };
   const sales = useQuery({ queryKey: ["sales-overview", "sales", params], queryFn: () => salesReport(params) });
   const prevSales = useQuery({ queryKey: ["sales-overview", "sales-prev", prevParams], queryFn: () => salesReport(prevParams) });
   const products = useQuery({ queryKey: ["sales-overview", "products", params], queryFn: () => productSalesReport(params) });
@@ -67,7 +67,8 @@ export default function SalesOverviewPage() {
   const error = sales.error ?? products.error ?? prevSales.error;
 
   const handleExportCsv = (format: "csv" | "xlsx" | "pdf" = "csv") => {
-    const rawDays = sales.data?.days ?? [];
+    // One Riyadh day spans two UTC days: its export is the total alone.
+    const rawDays = singleDay ? [] : (sales.data?.days ?? []);
     const headers = [
       t("اليوم", "Date"),
       t("الطلبات المدفوعة", "Paid Orders"),
@@ -90,7 +91,7 @@ export default function SalesOverviewPage() {
 
     if (totals) {
       rows.push([
-        t("الإجمالي", "Total"),
+        singleDay ? start : t("الإجمالي", "Total"),
         totals.orders,
         totals.gross,
         totals.refunds,
@@ -119,7 +120,7 @@ export default function SalesOverviewPage() {
         sub={t("اختر نطاقًا زمنيًا لعرض المبيعات خلاله.", "Pick a date range to see the sales inside it.")}
         actions={
           <>
-            <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+            <SalesPeriodFilter label={t("مبيعات اليوم", "Today's sales")} value={period} onChange={setPeriod} shown={{ from: start, to: end }} required />
             <CurrencySelect />
             <ExportActions
               onExportCsv={() => handleExportCsv()}
@@ -148,6 +149,8 @@ export default function SalesOverviewPage() {
         </div>
         <FxNote fx={sales.data?.fx} original={totals?.net_by_currency} />
 
+      {/* Daily points are UTC days: one Riyadh day would show as two bars. */}
+      {singleDay ? null : (
       <div className="ma-section-gap">
         <Card
           title={
@@ -188,8 +191,10 @@ export default function SalesOverviewPage() {
           </PageState>
         </Card>
       </div>
+      )}
 
-      <div className="ma-cols ma-cols--2 ma-section-gap">
+      <div className={singleDay ? "ma-section-gap" : "ma-cols ma-cols--2 ma-section-gap"}>
+        {singleDay ? null : (
         <Card
           title={
             <span className="ma-chart-title">
@@ -218,6 +223,7 @@ export default function SalesOverviewPage() {
             )}
           </PageState>
         </Card>
+        )}
 
         <Card
           title={
