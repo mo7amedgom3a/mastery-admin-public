@@ -70,7 +70,7 @@ export const navigation: NavModule[] = [
     id: "sales",
     title: { ar: "المبيعات", en: "Sales" },
     icon: "cart",
-    scopes: ["admin:orders:read", "admin:orders:write", "admin:payments:read", "admin:payments:refund", "admin:operations:read", "admin:operations:manage"],
+    scopes: ["admin:orders:read", "admin:orders:write", "admin:payments:read", "admin:payments:refund", "admin:operations:read", "admin:operations:manage", "admin:emails:campaigns"],
     sections: [
       {
         title: { ar: "التجارة", en: "Commerce" },
@@ -81,6 +81,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "المدفوعات", en: "Payments" }, href: "/sales/payments", permission: "payments.read" },
           { title: { ar: "الاستردادات", en: "Refunds" }, href: "/sales/refunds", permission: "refunds.read", badge: "refunds" },
           { title: { ar: "الفواتير", en: "Invoices" }, href: "/sales/invoices", permission: "invoices.read" },
+          { title: { ar: "الحملات والتذكيرات", en: "Campaigns & reminders" }, href: "/emails/campaigns", permission: "emailCampaigns.read" },
         ],
       },
       {
@@ -292,7 +293,7 @@ export const navigation: NavModule[] = [
     id: "support",
     title: { ar: "الدعم", en: "Support" },
     icon: "ticket",
-    scopes: ["admin:support:read", "admin:customers:read", "admin:operations:read"],
+    scopes: ["admin:support:read", "admin:customers:read", "admin:operations:read", "admin:emails:campaigns"],
     sections: [
       {
         title: { ar: "الدعم الفني", en: "Customer support" },
@@ -304,6 +305,7 @@ export const navigation: NavModule[] = [
             badge: "tickets",
             priority: 1,
           },
+          { title: { ar: "الحملات والتذكيرات", en: "Campaigns & reminders" }, href: "/emails/campaigns", permission: "emailCampaigns.read" },
         ],
       },
     ],
@@ -355,12 +357,13 @@ export const navigation: NavModule[] = [
     id: "emails",
     title: { ar: "الرسائل", en: "E-mails" },
     icon: "mail",
-    scopes: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send"],
+    scopes: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send", "admin:emails:campaigns"],
     sections: [
       {
         title: { ar: "استوديو الرسائل", en: "Email studio" },
         items: [
           { title: { ar: "أنواع الرسائل", en: "E-mail types" }, href: "/emails", permission: "emails.read" },
+          { title: { ar: "الحملات والتذكيرات", en: "Campaigns & reminders" }, href: "/emails/campaigns", permission: "emailCampaigns.read", priority: 1 },
           { title: { ar: "قواعد الإرسال", en: "Sending rules" }, href: "/emails/rules", permission: "emails.read" },
           { title: { ar: "التصاميم", en: "Layouts" }, href: "/emails/layouts", permission: "emails.read" },
           { title: { ar: "سجل الإرسال", en: "Sent log" }, href: "/emails/log", permission: "emails.read" },
