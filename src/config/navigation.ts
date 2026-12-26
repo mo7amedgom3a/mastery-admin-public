@@ -100,7 +100,7 @@ export const navigation: NavModule[] = [
     id: "learning",
     title: { ar: "التعلم", en: "Learning" },
     icon: "book",
-    scopes: ["admin:catalog:write", "admin:labs:read", "admin:labs:write", "admin:labs:publish", "admin:labs:analytics", "admin:labs:assign", "admin:labs:ai"],
+    scopes: ["admin:catalog:write", "admin:live_diplomas:manage", "admin:labs:read", "admin:labs:write", "admin:labs:publish", "admin:labs:analytics", "admin:labs:assign", "admin:labs:ai"],
     sections: [
       {
         title: { ar: "البرامج والمقررات", en: "Courses & Programs" },
@@ -111,7 +111,7 @@ export const navigation: NavModule[] = [
             permission: "courses.read",
             children: [
               { title: { ar: "قائمة الدورات", en: "All courses" }, href: "/learning/courses", permission: "courses.read" },
-              { title: { ar: "إضافة دورة", en: "Add course" }, href: "/learning/courses/new", permission: "courses.read" },
+              { title: { ar: "إضافة دورة", en: "Add course" }, href: "/learning/courses/new", permission: "catalog.write" },
             ],
           },
           {
@@ -128,7 +128,7 @@ export const navigation: NavModule[] = [
             permission: "courses.read",
             children: [
               { title: { ar: "قائمة الدبلومات المباشرة", en: "All live diplomas" }, href: "/learning/live", permission: "courses.read" },
-              { title: { ar: "إضافة دبلوم مباشر", en: "Add live diploma" }, href: "/learning/live-diplomas/new", permission: "courses.read" },
+              { title: { ar: "إضافة دبلوم مباشر", en: "Add live diploma" }, href: "/learning/live-diplomas/new", permission: "liveDiplomas.create" },
             ],
           },
           {
@@ -137,7 +137,7 @@ export const navigation: NavModule[] = [
             permission: "packages.read",
             children: [
               { title: { ar: "قائمة الباقات", en: "All bundles" }, href: "/learning/bundles", permission: "packages.read" },
-              { title: { ar: "إضافة باقة", en: "Add bundle" }, href: "/learning/bundles/new", permission: "packages.read" },
+              { title: { ar: "إضافة باقة", en: "Add bundle" }, href: "/learning/bundles/new", permission: "catalog.write" },
             ],
           },
           {
@@ -146,7 +146,7 @@ export const navigation: NavModule[] = [
             permission: "packages.read",
             children: [
               { title: { ar: "قائمة الحزم", en: "All packages" }, href: "/learning/packages", permission: "packages.read" },
-              { title: { ar: "إضافة حزمة", en: "Add package" }, href: "/learning/packages/new", permission: "packages.read" },
+              { title: { ar: "إضافة حزمة", en: "Add package" }, href: "/learning/packages/new", permission: "catalog.write" },
             ],
           },
         ],

@@ -86,9 +86,11 @@ export function DetailTabbar({
 
       <div className="cd-mini">
         <span className="cd-mini__t">{displayTitle}</span>
-        <button type="button" className="ma-btn ma-btn--sm ma-btn--soft" onClick={onTogglePublish}>
-          {pub ? t("إلغاء النشر", "Unpublish") : t("نشر", "Publish")}
-        </button>
+        {onTogglePublish ? (
+          <button type="button" className="ma-btn ma-btn--sm ma-btn--soft" onClick={onTogglePublish}>
+            {pub ? t("إلغاء النشر", "Unpublish") : t("نشر", "Publish")}
+          </button>
+        ) : null}
       </div>
     </div>
   );

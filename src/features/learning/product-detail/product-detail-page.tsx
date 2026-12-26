@@ -44,7 +44,7 @@ import { LiveDiplomaTab } from "./tabs/live-diploma-tab";
 import { PackageTab } from "./tabs/package-tab";
 import { ReportTab } from "./tabs/report-tab";
 import { EntitlementDirectory } from "@/features/entitlements/components/entitlement-lists";
-import { can } from "@/lib/permissions";
+import { can, canOnProduct } from "@/lib/permissions";
 
 export function ProductDetailPage() {
   const t = useT();
@@ -270,6 +270,8 @@ export function ProductDetailPage() {
   }
 
   const isPublished = item.status === "published";
+  const canPublish = canOnProduct(item.product_type, "publish");
+  const canDelete = canOnProduct(item.product_type, "delete");
   const showAside = activeTab !== "legacy" && activeTab !== "certificate";
 
   return (
@@ -281,9 +283,9 @@ export function ProductDetailPage() {
         units={units}
         packageCourses={packageCourses}
         sales={salesData}
-        onTogglePublish={can("catalog.publish") ? () => setPublishModalOpen(true) : undefined}
-        onDelete={productData.links.b2c_product_id && can("catalog.delete") ? () => setDeleteModalOpen(true) : undefined}
-        onRestore={can("catalog.delete") ? () => restore.mutate() : undefined}
+        onTogglePublish={canPublish ? () => setPublishModalOpen(true) : undefined}
+        onDelete={productData.links.b2c_product_id && canDelete ? () => setDeleteModalOpen(true) : undefined}
+        onRestore={canDelete ? () => restore.mutate() : undefined}
         isRestoring={restore.isPending}
       />
 
@@ -294,7 +296,7 @@ export function ProductDetailPage() {
         onSelectTab={handleSelectTab}
         productTitle={item.title ?? undefined}
         isPublished={isPublished}
-        onTogglePublish={() => setPublishModalOpen(true)}
+        onTogglePublish={canPublish ? () => setPublishModalOpen(true) : undefined}
       />
 
       {/* Body with Tabs and Aside */}

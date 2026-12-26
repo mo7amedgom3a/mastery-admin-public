@@ -85,6 +85,8 @@ const CATALOG_EDIT = ["admin:catalog:write", "admin:catalog:create", "admin:cata
 const CATALOG_CREATE = ["admin:catalog:write", "admin:catalog:create"];
 const CATALOG_DELETE = ["admin:catalog:write", "admin:catalog:delete"];
 const CATALOG_PUBLISH = ["admin:catalog:write", "admin:catalog:publish"];
+/** Every action on live diplomas, and no edit on any other product (the sales team). */
+const LIVE_DIPLOMAS = "admin:live_diplomas:manage";
 const PROMO_EDIT = ["admin:promotions:write", "admin:promotions:create", "admin:promotions:update", "admin:catalog:write"];
 const PROMO_CREATE = ["admin:promotions:write", "admin:promotions:create", "admin:catalog:write", "admin:catalog:create"];
 const PROMO_DELETE = ["admin:promotions:write", "admin:promotions:delete", "admin:catalog:write", "admin:catalog:delete"];
@@ -112,6 +114,10 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "catalog.update": ["admin:catalog:write", "admin:catalog:update"],
   "catalog.delete": CATALOG_DELETE,
   "catalog.publish": CATALOG_PUBLISH,
+  // Live diplomas: catalog staff, and staff who manage live diplomas only (see `canOnProduct`).
+  "liveDiplomas.create": [...CATALOG_CREATE, LIVE_DIPLOMAS],
+  "liveDiplomas.publish": [...CATALOG_PUBLISH, LIVE_DIPLOMAS],
+  "liveDiplomas.delete": [...CATALOG_DELETE, LIVE_DIPLOMAS],
   "courses.write": CATALOG_EDIT,
   "courses.create": CATALOG_CREATE,
   "courses.delete": CATALOG_DELETE,
@@ -209,6 +215,11 @@ export function useCan(permission: string): boolean {
 /** Non-reactive check for render-time filtering (SCRUM: super admin sees all). */
 export function can(permission: string): boolean {
   return canWithScopes(useAdminAuth.getState().admin?.scopes, permission);
+}
+
+/** Publish or delete one product: the live diplomas permission counts only when the product is a live diploma. */
+export function canOnProduct(productType: string | null | undefined, action: "publish" | "delete"): boolean {
+  return can(`${productType === "live_diploma" ? "liveDiplomas" : "catalog"}.${action}`);
 }
 
 /** True when an item inside a visible module is allowed. */
