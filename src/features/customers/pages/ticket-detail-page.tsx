@@ -331,6 +331,8 @@ export default function TicketDetailPage() {
   const isClosed = ticketInfo && (ticketInfo.status === "resolved" || ticketInfo.status === "closed");
   const canResolve = canWrite && ticketInfo && !isClosed;
   const canReopen = canWrite && isClosed;
+  // The sales team replies to payment and purchase tickets only; the API decides per ticket.
+  const canReply = ticketData?.can_reply ?? canWrite;
   const composerSending = replyMutation.isPending || noteMutation.isPending;
 
   // Chat console: fits the viewport below the page head, or fills the screen when expanded.
@@ -502,7 +504,7 @@ export default function TicketDetailPage() {
               </div>
 
               {/* Composer */}
-              {canWrite ? <div className={`ma-composer${composerMode === "note" ? " is-note" : ""}`}>
+              {canReply ? <div className={`ma-composer${composerMode === "note" ? " is-note" : ""}`}>
                 <div className="ma-composer__modes" role="tablist">
                   <button type="button" role="tab" aria-selected={composerMode === "reply"} aria-pressed={composerMode === "reply"} onClick={() => setComposerMode("reply")}>
                     <Send className="size-3.5" />

@@ -173518,6 +173518,18 @@
             "type": "boolean",
             "title": "Can Reopen"
           },
+          "can_reply": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Reply",
+            "description": "Whether the signed-in admin may reply. Only on GET of one ticket."
+          },
           "initial_attachments": {
             "items": {
               "$ref": "#/components/schemas/AttachmentResponse"

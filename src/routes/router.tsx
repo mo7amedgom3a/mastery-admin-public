@@ -367,8 +367,8 @@ export const ROUTER = createBrowserRouter([
       { path: "analytics/funnels", element: <FunnelsPage /> },
       { path: "analytics/posthog", element: <PostHogAnalyticsPage /> },
       { path: "analytics/behavior-map", element: <BehaviorMapPage /> },
-      { path: "analytics/ai", element: <RequireScope permission="customers.read"><AiChatsPage /></RequireScope> },
-      { path: "analytics/ai/:agent/:id", element: <RequireScope permission="customers.read"><AiChatPage /></RequireScope> },
+      { path: "analytics/ai", element: <RequireScope permission="aiChats.read"><AiChatsPage /></RequireScope> },
+      { path: "analytics/ai/:agent/:id", element: <RequireScope permission="aiChats.read"><AiChatPage /></RequireScope> },
 
       // Access management (IAM)
       { path: "access", element: <Navigate to="/access/users" replace /> },
