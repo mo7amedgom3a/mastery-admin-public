@@ -398,7 +398,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "المسار التحويلي", en: "Conversion funnel" }, href: "/analytics/funnels", permission: "reports.sales" },
           { title: { ar: "تحليلات PostHog", en: "PostHog analytics" }, href: "/analytics/posthog", permission: "reports.sales" },
           { title: { ar: "مخطط السلوك", en: "Behavior map" }, href: "/analytics/behavior-map", permission: "reports.sales" },
-          { title: { ar: "محادثات الذكاء الاصطناعي", en: "AI chats" }, href: "/analytics/ai", permission: "customers.read" },
+          { title: { ar: "محادثات الذكاء الاصطناعي", en: "AI chats" }, href: "/analytics/ai", permission: "aiChats.read" },
         ],
       },
     ],

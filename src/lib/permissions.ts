@@ -138,6 +138,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "consultations.create": ["admin:consultations:write", "admin:consultations:create"],
   "consultations.delete": ["admin:consultations:write", "admin:consultations:delete"],
   "tickets.write": ["admin:support:write", "admin:customers:write", "admin:customers:create", "admin:operations:manage"],
+  // Chats with the AI assistants: customer staff, and staff who only see reports.
+  "aiChats.read": ["admin:customers:read", "admin:analytics:read"],
   "marketing.write": ["admin:marketing:write", "admin:catalog:write"],
   "operations.manage": ["admin:operations:manage"],
   "settings.write": ["admin:operations:manage"],

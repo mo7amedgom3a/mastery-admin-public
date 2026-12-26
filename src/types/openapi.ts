@@ -47976,6 +47976,11 @@ export interface components {
             csat_submitted_at?: string | null;
             /** Can Reopen */
             can_reopen: boolean;
+            /**
+             * Can Reply
+             * @description Whether the signed-in admin may reply. Only on GET of one ticket.
+             */
+            can_reply?: boolean | null;
             /** Initial Attachments */
             initial_attachments?: components["schemas"]["AttachmentResponse"][];
             /** Messages */

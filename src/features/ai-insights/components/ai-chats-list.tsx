@@ -4,6 +4,7 @@ import { aiChatsKeys, listAiChats, type AiChat, type AiChatPeriod } from "@/lib/
 import { dateValue } from "@/lib/export/columns";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { customerHref } from "@/lib/refs";
 import { AppLink } from "@/components/ui/app-link";
 import type { Column } from "@/components/ui/data-table";
@@ -16,6 +17,7 @@ import { agentLabel, AGENTS, aiChatHref, INTEREST, interestLabel, MOODS } from "
 export function AiChatsList({ period, customerId, productId, toolbar }: { period: AiChatPeriod; customerId?: string; productId?: string; toolbar?: ReactNode }) {
   const t = useT();
   const lang = useLang();
+  const opensCustomers = useCan("customers.read");
   const titles = (row: AiChat) => row.products.map((product) => product.title ?? product.slug);
 
   const columns: Column<AiChat>[] = [
@@ -36,8 +38,11 @@ export function AiChatsList({ period, customerId, productId, toolbar }: { period
           key: "customer",
           header: t("العميل", "Customer"),
           exportValue: (row: AiChat) => row.customer_email ?? (row.customer_id ? "" : t("زائر", "Guest")),
-          cell: (row: AiChat) =>
-            row.customer_id ? <AppLink className="ma-link ma-link--plain" to={customerHref(`b2c:${row.customer_id}`)}><bdi>{row.customer_email ?? "—"}</bdi></AppLink> : t("زائر", "Guest"),
+          cell: (row: AiChat) => {
+            if (!row.customer_id) return t("زائر", "Guest");
+            const email = <bdi>{row.customer_email ?? "—"}</bdi>;
+            return opensCustomers ? <AppLink className="ma-link ma-link--plain" to={customerHref(`b2c:${row.customer_id}`)}>{email}</AppLink> : email;
+          },
         }]),
     {
       key: "mood",

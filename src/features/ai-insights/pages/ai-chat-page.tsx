@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { aiChatsQueries, type AiChat, type AiChatDetail, type AiChatMessage } from "@/lib/api";
 import { formatAmount, formatDateTime, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { productTypeLabel } from "@/lib/product-types";
 import { customerHref, productHref } from "@/lib/refs";
 import { AppLink } from "@/components/ui/app-link";
@@ -95,14 +96,16 @@ function Message({ message, agentName }: { message: AiChatMessage; agentName: st
 function Side({ detail }: { detail: AiChatDetail }) {
   const t = useT();
   const lang = useLang();
+  const opensCustomers = useCan("customers.read");
   const { chat, messages, bought_after: bought } = detail;
+  const name = <bdi>{chat.customer_name || chat.customer_email || t("ملف العميل", "Customer profile")}</bdi>;
   const cost = messages.reduce((sum, message) => sum + (message.cost_usd ?? 0), 0);
   return (
     <div style={{ display: "grid", gap: "var(--space-4)", minWidth: 0 }}>
       <Card title={t("العميل", "Customer")}>
         {chat.customer_id ? (
           <>
-            <AppLink className="ma-link" to={customerHref(`b2c:${chat.customer_id}`)}><bdi>{chat.customer_name || chat.customer_email || t("ملف العميل", "Customer profile")}</bdi></AppLink>
+            {opensCustomers ? <AppLink className="ma-link" to={customerHref(`b2c:${chat.customer_id}`)}>{name}</AppLink> : name}
             {chat.customer_name && chat.customer_email ? <div className="ma-help"><bdi>{chat.customer_email}</bdi></div> : null}
           </>
         ) : (

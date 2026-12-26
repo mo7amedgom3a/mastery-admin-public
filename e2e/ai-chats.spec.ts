@@ -170,3 +170,13 @@ test("Arabic, desktop and phone", async ({ page }) => {
   expect(await wide(page)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("ar-chat-phone.png"), fullPage: true });
 });
+
+test("staff with the reports permission only: every chat, no link to customer profiles", async ({ page }) => {
+  await open(page, "/analytics/ai", { scopes: ["admin:analytics:read"] });
+  const row = chats(page).locator("tbody tr").first();
+  await expect(row).toContainText("sara@example.test");
+  await expect(row.getByRole("link", { name: "sara@example.test" })).toHaveCount(0);
+  await row.getByRole("link", { name: "Site advisor" }).click();
+  await expect(page.locator("main")).toContainText("Sara Ali");
+  await expect(page.locator("main").getByRole("link", { name: "Sara Ali" })).toHaveCount(0);
+});
