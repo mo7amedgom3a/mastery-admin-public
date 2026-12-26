@@ -28,7 +28,7 @@ import { Modal } from "@/components/ui/modal";
 import { type Column } from "@/components/ui/data-table";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 import { BulkTypeModal, type BulkTypeProduct } from "../components/bulk-type-modal";
-import { can } from "@/lib/permissions";
+import { can, canOnProduct } from "@/lib/permissions";
 import { initialsOf, productStatusBadge } from "@/lib/status";
 import { CatalogInsightsPanel } from "@/features/learning/components/catalog-insights-panel";
 import { productHref } from "@/lib/refs";
@@ -154,13 +154,15 @@ export default function CatalogPage({ defaultType }: { defaultType?: string } = 
         sub={t("كل منتجات المتجر وحالة نشرها.", "Every storefront product and its publishing state.")}
         actions={
           <>
-            <Button
-              label={t("جلب التحديثات من LMS", "Pull updates from LMS")}
-              disabled={sweep.isPending}
-              onClick={() => sweep.mutate()}
-              data-testid="legacy-sweep"
-            />
-            <Button kind="primary" icon="plus" label={createLabel} href={createHref} />
+            {can("catalog.update") ? (
+              <Button
+                label={t("جلب التحديثات من LMS", "Pull updates from LMS")}
+                disabled={sweep.isPending}
+                onClick={() => sweep.mutate()}
+                data-testid="legacy-sweep"
+              />
+            ) : null}
+            {can(type === "live_diploma" ? "liveDiplomas.create" : "catalog.write") ? <Button kind="primary" icon="plus" label={createLabel} href={createHref} /> : null}
           </>
         }
       />
@@ -253,6 +255,9 @@ function CatalogList({ types }: { types: string }) {
   const [bulkPlan, setBulkPlan] = useState<BulkPlan | null>(null);
   const [typePlan, setTypePlan] = useState<BulkTypeProduct[] | null>(null);
   const canChangeType = can("catalog.update");
+  // Selecting several products changes any type, so it needs the whole catalog (publish, or change type).
+  const canPublishAll = can("catalog.publish");
+  const canBulk = canPublishAll || canChangeType;
   const bulk = useMutation({
     mutationFn: async (plan: BulkPlan) => {
       const refs = plan.products.map(refOf);
@@ -326,7 +331,7 @@ function CatalogList({ types }: { types: string }) {
       header: "",
       width: "2.5rem",
       cell: (row) =>
-        row.source === "b2c" && row.status !== "deleted" ? (
+        canBulk && row.source === "b2c" && row.status !== "deleted" ? (
           <input
             type="checkbox"
             aria-label={t(`تحديد ${row.title ?? row.slug}`, `Select ${row.title ?? row.slug}`)}
@@ -494,7 +499,7 @@ function CatalogList({ types }: { types: string }) {
       header: "",
       align: "end",
       cell: (row) =>
-        row.status === "deleted" ? (
+        !canOnProduct(row.product_type, row.status === "deleted" ? "delete" : "publish") ? null : row.status === "deleted" ? (
           <Button
             sm
             kind="soft"
@@ -612,29 +617,33 @@ function CatalogList({ types }: { types: string }) {
       {selected.size ? (
         <div className="ma-cell-flex" style={{ marginBlock: "var(--space-2)", flexWrap: "wrap" }} data-testid="catalog-bulk-bar">
           <strong>{t(`${formatNumber(selected.size)} محدد`, `${formatNumber(selected.size)} selected`)}</strong>
-          <Button
-            sm
-            kind="danger"
-            label={t("إلغاء نشر المحدد", "Unpublish selected")}
-            onClick={() =>
-              setBulkPlan({
-                status: "unpublished",
-                products: [...selected.values()],
-                title: t("إلغاء نشر المنتجات المحددة", "Unpublish the selected products"),
-              })
-            }
-          />
-          <Button
-            sm
-            label={t("نشر المحدد", "Publish selected")}
-            onClick={() =>
-              setBulkPlan({
-                status: "published",
-                products: [...selected.values()],
-                title: t("نشر المنتجات المحددة", "Publish the selected products"),
-              })
-            }
-          />
+          {canPublishAll ? (
+            <>
+              <Button
+                sm
+                kind="danger"
+                label={t("إلغاء نشر المحدد", "Unpublish selected")}
+                onClick={() =>
+                  setBulkPlan({
+                    status: "unpublished",
+                    products: [...selected.values()],
+                    title: t("إلغاء نشر المنتجات المحددة", "Unpublish the selected products"),
+                  })
+                }
+              />
+              <Button
+                sm
+                label={t("نشر المحدد", "Publish selected")}
+                onClick={() =>
+                  setBulkPlan({
+                    status: "published",
+                    products: [...selected.values()],
+                    title: t("نشر المنتجات المحددة", "Publish the selected products"),
+                  })
+                }
+              />
+            </>
+          ) : null}
           {canChangeType ? (
             <Button
               sm
@@ -679,7 +688,7 @@ function CatalogList({ types }: { types: string }) {
         sort={{ options: sortOptions, initial: { key: "updated", dir: "desc" } }}
         columns={columns}
         searchPlaceholder={t("ابحث بالعنوان أو الرابط…", "Search title or slug…")}
-        toolbar={
+        toolbar={canPublishAll ? (
           <Button
             sm
             kind="soft"
@@ -688,7 +697,7 @@ function CatalogList({ types }: { types: string }) {
             onClick={() => findUnavailable.mutate()}
             data-testid="catalog-unpublish-unavailable"
           />
-        }
+        ) : null}
         filters={filters}
         multiFilters={multiFilters}
         empty={t("لا عناصر.", "No items.")}
