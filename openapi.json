@@ -94177,6 +94177,166 @@
         }
       }
     },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version": {
+      "get": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "A cohort's own page version",
+        "description": "Title, price, cover, brochure, trainers, page copy and README of this cohort. `on_page` tells whether the public page shows it now.",
+        "operationId": "get_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortVersionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Save a cohort's page version",
+        "description": "Replaces the whole version. For the cohort on the page the change is public at once; for any other cohort nothing visitors see on the main page changes until it opens.",
+        "operationId": "save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortVersionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment": {
       "put": {
         "tags": [
@@ -119341,6 +119501,18 @@
               }
             ],
             "title": "Placed At"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number the learner left for this cohort."
           }
         },
         "type": "object",
@@ -119352,6 +119524,340 @@
           "order_status"
         ],
         "title": "CohortEnrollmentView"
+      },
+      "CohortVersion": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "The cover image."
+          },
+          "brochure_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brochure Url"
+          },
+          "short_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Description"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "session_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Count"
+          },
+          "duration_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Hours"
+          },
+          "learning_outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Learning Outcomes"
+          },
+          "schedule": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Schedule",
+            "description": "Page schedule; the cohort's own sessions replace it."
+          },
+          "instructor_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Instructor Ids",
+            "description": "Legacy trainer ids, in order."
+          },
+          "seo_meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Seo Meta"
+          },
+          "marketing": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Marketing",
+            "description": "The storefront's page copy (trainer, art, sections)."
+          },
+          "readme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readme",
+            "description": "The page README (markdown), as in the studio."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "price_usd"
+        ],
+        "title": "CohortVersion",
+        "description": "What one cohort's page says and costs."
+      },
+      "CohortVersionView": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "price_usd": {
+            "type": "string",
+            "title": "Price Usd"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "The cover image."
+          },
+          "brochure_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brochure Url"
+          },
+          "short_description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Description"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "session_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Count"
+          },
+          "duration_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Hours"
+          },
+          "learning_outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Learning Outcomes"
+          },
+          "schedule": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Schedule",
+            "description": "Page schedule; the cohort's own sessions replace it."
+          },
+          "instructor_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Instructor Ids",
+            "description": "Legacy trainer ids, in order."
+          },
+          "seo_meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Seo Meta"
+          },
+          "marketing": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Marketing",
+            "description": "The storefront's page copy (trainer, art, sections)."
+          },
+          "readme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readme",
+            "description": "The page README (markdown), as in the studio."
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "on_page": {
+            "type": "boolean",
+            "title": "On Page",
+            "description": "The diploma's public page shows this cohort's version now."
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own",
+            "description": "False: nothing was saved for this cohort yet, so this is a copy of the page's version."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "generated_readme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated Readme",
+            "description": "With no README saved: one made from the page copy, to start writing from."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "price_usd",
+          "cohort_id",
+          "on_page",
+          "own"
+        ],
+        "title": "CohortVersionView"
       },
       "CohortView": {
         "properties": {
@@ -119444,6 +119950,19 @@
             "title": "Seat Capacity",
             "description": "Seat limit; null = no seat limit (sells while open)."
           },
+          "lms_reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Reference Id",
+            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it. Without one the cohort still sells; its seats wait until it is set."
+          },
           "cohort_id": {
             "type": "string",
             "format": "uuid",
@@ -119480,7 +119999,13 @@
             "description": "The scheduled opening e-mails the waitlist.",
             "default": true
           },
-          "lms_reference_id": {
+          "on_page": {
+            "type": "boolean",
+            "title": "On Page",
+            "description": "The diploma's public page shows this cohort's version.",
+            "default": false
+          },
+          "page_title": {
             "anyOf": [
               {
                 "type": "string"
@@ -119489,8 +120014,43 @@
                 "type": "null"
               }
             ],
-            "title": "Lms Reference Id",
-            "description": "LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it."
+            "title": "Page Title",
+            "description": "The diploma's title in this cohort's version."
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd",
+            "description": "What a seat in this cohort costs."
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "This cohort's cover."
+          },
+          "brochure_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brochure Url"
           },
           "sessions": {
             "items": {
@@ -138542,6 +139102,19 @@
             },
             "type": "array",
             "title": "Cohorts"
+          },
+          "page_cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Cohort Id",
+            "description": "The cohort whose version (title, cover, price, copy) these fields are."
           },
           "trainers": {
             "items": {
@@ -181300,10 +181873,12 @@
             "enum": [
               "open",
               "close",
-              "schedule"
+              "schedule",
+              "publish",
+              "draft"
             ],
             "title": "Action",
-            "description": "`open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule."
+            "description": "`open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `publish`: list a draft on the site with registration still closed. `draft`: take the cohort off the site again (refused once a seat is sold). `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule."
           },
           "opens_at": {
             "anyOf": [

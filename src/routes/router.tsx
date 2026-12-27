@@ -78,6 +78,7 @@ import ConsultationNewPage from "@/features/learning/pages/consultation-new-page
 import BundleNewPage from "@/features/learning/pages/bundle-new-page";
 import LiveDiplomaNewPage from "@/features/learning/pages/live-diploma-new-page";
 import ProductDetailPage from "@/features/learning/pages/product-detail-page";
+import CohortStudioPage from "@/features/learning/product-detail/cohort-studio-page";
 import CourseStudioPage from "@/features/learning/studio/pages/course-studio-page";
 import ConsultationsPage from "@/features/learning/pages/consultations-page";
 import ConsultationsOverviewPage from "@/features/consultations/pages/overview-page";
@@ -263,6 +264,7 @@ export const ROUTER = createBrowserRouter([
       { path: "learning/catalog", element: <CatalogPage /> },
       { path: "learning/catalog/:productId", element: <ProductDetailPage /> },
       // Full-width workspace: the shell hides its sidebar for routes with `handle.studio`.
+      { path: "learning/catalog/:productId/cohorts/:cohortId/studio", element: <RequireScope permission="liveDiplomas.update"><CohortStudioPage /></RequireScope>, handle: { studio: true } },
       { path: "learning/catalog/:productId/studio", element: <RequireScope permission="studio.edit"><CourseStudioPage /></RequireScope>, handle: { studio: true } },
       { path: "learning/backoffice", element: <Navigate to="/learning/catalog" replace /> },
       { path: "learning/backoffice/:kind/:legacyId", element: <LegacyCatalogRedirect /> },

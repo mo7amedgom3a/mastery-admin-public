@@ -17,6 +17,7 @@ type CreateCohortOp = "create_cohort_api_v1_admin_catalog_live_diplomas__slug__c
 type CohortOp = "get_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__get";
 type EnrollmentOp =
   "set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put";
+type VersionOp = "save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put";
 type NotifyOp =
   "notify_waitlist_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__notify_waitlist_post";
 type StudentsOp = "list_cohort_students_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__students_get";
@@ -32,6 +33,9 @@ export type LiveDiplomaStatus = LiveDiploma["status"];
 export type Cohort = SuccessResponse<CohortOp>;
 export type CohortWrite = RequestBody<CreateCohortOp>;
 export type CohortEnrollmentWrite = RequestBody<EnrollmentOp>;
+/** A cohort's own page: title, price, cover, brochure, trainers, copy and README. */
+export type CohortVersion = RequestBody<VersionOp>;
+export type CohortVersionView = SuccessResponse<VersionOp>;
 export type NotifyWaitlistResult = SuccessResponse<NotifyOp>;
 export type CohortStatus = Cohort["status"];
 export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
@@ -49,6 +53,7 @@ export const liveDiplomaPaths = {
   attachLms: "admin/catalog/live-diplomas/{slug}/cohorts/attach-lms",
   cohort: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}",
   enrollment: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment",
+  version: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version",
   students: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/students",
   sessions: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions",
   session: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions/{session_id}",
@@ -63,6 +68,7 @@ export const liveDiplomaKeys = {
   detail: (slug: string) => [...liveDiplomaKeys.all, "detail", slug] as const,
   cohorts: (slug: string) => [...liveDiplomaKeys.all, "cohorts", slug] as const,
   cohort: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "cohort", slug, cohortId] as const,
+  version: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "version", slug, cohortId] as const,
   students: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "students", slug, cohortId] as const,
   waitlist: (slug: string) => [...liveDiplomaKeys.all, "waitlist", slug] as const,
 };
@@ -109,6 +115,15 @@ export function setCohortEnrollment(slug: string, cohort_id: string, body: Cohor
   return apiPut(liveDiplomaPaths.enrollment, { path: { slug, cohort_id }, body });
 }
 
+export function getCohortVersion(slug: string, cohort_id: string): Promise<CohortVersionView> {
+  return apiGet(liveDiplomaPaths.version, { path: { slug, cohort_id } });
+}
+
+/** Replaces a cohort's version; public at once when the diploma's page shows that cohort. */
+export function saveCohortVersion(slug: string, cohort_id: string, body: CohortVersion): Promise<CohortVersionView> {
+  return apiPut(liveDiplomaPaths.version, { path: { slug, cohort_id }, body });
+}
+
 export function deleteCohort(slug: string, cohort_id: string): Promise<void> {
   return apiDelete(liveDiplomaPaths.cohort, { path: { slug, cohort_id } });
 }
@@ -152,6 +167,14 @@ export const liveDiplomaQueries = {
     queryOptions({ queryKey: liveDiplomaKeys.detail(slug), queryFn: () => getLiveDiploma(slug) }),
   cohorts: (slug: string) =>
     queryOptions({ queryKey: liveDiplomaKeys.cohorts(slug), queryFn: () => listCohorts(slug) }),
+  cohortVersion: (slug: string, cohortId: string) =>
+    queryOptions({
+      queryKey: liveDiplomaKeys.version(slug, cohortId),
+      queryFn: () => getCohortVersion(slug, cohortId),
+      // Read on every opening, then left alone: a refetch must not replace what is being typed.
+      staleTime: 0,
+      refetchOnWindowFocus: false,
+    }),
   cohortStudents: (slug: string, cohortId: string) =>
     queryOptions({
       queryKey: liveDiplomaKeys.students(slug, cohortId),

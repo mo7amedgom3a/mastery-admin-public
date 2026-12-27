@@ -17,9 +17,16 @@ const STATUS: Record<Cohort["status"], BadgeDef> = {
   ended: { label: { ar: "انتهت", en: "Ended" } },
 };
 const SCHEDULED: BadgeDef = { label: { ar: "مجدولة", en: "Scheduled" }, tone: "info" };
+const NO_COURSE: BadgeDef = { label: { ar: "بانتظار دورة LMS", en: "Waiting for LMS course" }, tone: "warning" };
 
 export function CohortStatusBadge({ cohort }: { cohort: Cohort }) {
-  return <Badge def={cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]} />;
+  // Selling, or about to: whoever pays waits until the LMS course id is added.
+  const waits = !cohort.lms_reference_id && (cohort.status === "open" || Boolean(cohort.enrollment_opens_at) || cohort.seats_taken > 0);
+  return (
+    <>
+      <Badge def={cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]} /> {waits ? <Badge def={NO_COURSE} /> : null}
+    </>
+  );
 }
 
 /** "Opens … · Closes …" under a cohort; nothing when it has neither date. */
@@ -44,6 +51,7 @@ function useSetEnrollment(slug: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(slug) });
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(slug) });
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.waitlist(slug) });
+      queryClient.invalidateQueries({ queryKey: [...liveDiplomaKeys.all, "version", slug] });
       onSuccess?.();
     },
   });
@@ -64,7 +72,7 @@ export function EnrollmentActions({
   /** People on the waitlist, who are e-mailed when registration opens. */
   waiting: number;
   /** Shows the cohort's own form (dates and seats). */
-  onEdit: () => void;
+  onEdit?: () => void;
 }) {
   const t = useT();
   const [mode, setMode] = useState<"now" | "date" | null>(null);
@@ -80,11 +88,16 @@ export function EnrollmentActions({
         </>
       ) : (
         <>
+          {cohort.status === "draft" ? (
+            <Button sm label={t("نشر", "Publish")} title={t("تظهر الدفعة للزوار والتسجيل فيها مغلق.", "Visitors see the cohort, with registration closed.")} disabled={close.isPending || !published} onClick={() => close.mutate({ id: cohort.cohort_id, body: { action: "publish", notify_waitlist: true } })} />
+          ) : cohort.status === "closed" && cohort.seats_taken === 0 ? (
+            <Button sm label={t("إعادة لمسودة", "Back to draft")} title={t("تختفي الدفعة عن الزوار.", "Hides the cohort from visitors.")} disabled={close.isPending} onClick={() => close.mutate({ id: cohort.cohort_id, body: { action: "draft", notify_waitlist: true } })} />
+          ) : null}
           <Button sm kind="primary" label={t("فتح التسجيل", "Open")} onClick={() => setMode("now")} />
           <Button sm label={cohort.enrollment_opens_at ? t("تعديل الجدولة", "Edit schedule") : t("جدولة", "Schedule")} onClick={() => setMode("date")} />
         </>
       )}
-      {close.error ? <ErrorAlert error={close.error} title={t("تعذّر إغلاق التسجيل", "Couldn't close registration")} /> : null}
+      {close.error ? <ErrorAlert error={close.error} title={t("تعذّر تغيير حالة الدفعة", "Couldn't change the cohort")} /> : null}
       {mode ? (
         <EnrollmentModal
           slug={slug}
@@ -95,7 +108,7 @@ export function EnrollmentActions({
           onClose={() => setMode(null)}
           onEdit={() => {
             setMode(null);
-            onEdit();
+            onEdit?.();
           }}
         />
       ) : null}
@@ -212,6 +225,15 @@ function EnrollmentModal({
                 )}
               />
             ) : null}
+            {cohort.lms_reference_id ? null : (
+              <Alert
+                kind="info"
+                title={t(
+                  "لم تُضف دورة هذه الدفعة في LMS بعد. يدفع العملاء كالمعتاد، ويظهر مقعدهم في لوحتهم مع طلب رقم واتساب، ثم يُسجَّلون تلقائيًا عند إضافة رقم الدورة.",
+                  "This cohort has no LMS course yet. Customers pay as usual, see their seat on the dashboard and leave a WhatsApp number, and are enrolled by themselves once you add the course id.",
+                )}
+              />
+            )}
             {isOpen ? null : (
               <Field
                 id="en-mode"

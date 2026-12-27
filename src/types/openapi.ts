@@ -19929,6 +19929,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A cohort's own page version
+         * @description Title, price, cover, brochure, trainers, page copy and README of this cohort. `on_page` tells whether the public page shows it now.
+         */
+        get: operations["get_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_get"];
+        /**
+         * Save a cohort's page version
+         * @description Replaces the whole version. For the cohort on the page the change is public at once; for any other cohort nothing visitors see on the main page changes until it opens.
+         */
+        put: operations["save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment": {
         parameters: {
             query?: never;
@@ -28572,6 +28596,140 @@ export interface components {
             order_status: string;
             /** Placed At */
             placed_at?: string | null;
+            /**
+             * Whatsapp
+             * @description The number the learner left for this cohort.
+             */
+            whatsapp?: string | null;
+        };
+        /**
+         * CohortVersion
+         * @description What one cohort's page says and costs.
+         */
+        CohortVersion: {
+            /** Title */
+            title: string;
+            /** Price Usd */
+            price_usd: number | string;
+            /**
+             * Image Url
+             * @description The cover image.
+             */
+            image_url?: string | null;
+            /** Brochure Url */
+            brochure_url?: string | null;
+            /** Short Description */
+            short_description?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Session Count */
+            session_count?: number | null;
+            /** Duration Hours */
+            duration_hours?: number | string | null;
+            /** Learning Outcomes */
+            learning_outcomes?: string[];
+            /**
+             * Schedule
+             * @description Page schedule; the cohort's own sessions replace it.
+             */
+            schedule?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Instructor Ids
+             * @description Legacy trainer ids, in order.
+             */
+            instructor_ids?: number[];
+            /** Seo Meta */
+            seo_meta?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Marketing
+             * @description The storefront's page copy (trainer, art, sections).
+             */
+            marketing?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Readme
+             * @description The page README (markdown), as in the studio.
+             */
+            readme?: string | null;
+        };
+        /** CohortVersionView */
+        CohortVersionView: {
+            /** Title */
+            title: string;
+            /** Price Usd */
+            price_usd: string;
+            /**
+             * Image Url
+             * @description The cover image.
+             */
+            image_url?: string | null;
+            /** Brochure Url */
+            brochure_url?: string | null;
+            /** Short Description */
+            short_description?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Session Count */
+            session_count?: number | null;
+            /** Duration Hours */
+            duration_hours?: string | null;
+            /** Learning Outcomes */
+            learning_outcomes?: string[];
+            /**
+             * Schedule
+             * @description Page schedule; the cohort's own sessions replace it.
+             */
+            schedule?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Instructor Ids
+             * @description Legacy trainer ids, in order.
+             */
+            instructor_ids?: number[];
+            /** Seo Meta */
+            seo_meta?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Marketing
+             * @description The storefront's page copy (trainer, art, sections).
+             */
+            marketing?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Readme
+             * @description The page README (markdown), as in the studio.
+             */
+            readme?: string | null;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * On Page
+             * @description The diploma's public page shows this cohort's version now.
+             */
+            on_page: boolean;
+            /**
+             * Own
+             * @description False: nothing was saved for this cohort yet, so this is a copy of the page's version.
+             */
+            own: boolean;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Generated Readme
+             * @description With no README saved: one made from the page copy, to start writing from.
+             */
+            generated_readme?: string | null;
         };
         /** CohortView */
         CohortView: {
@@ -28618,6 +28776,11 @@ export interface components {
              */
             seat_capacity: number | null;
             /**
+             * Lms Reference Id
+             * @description LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it. Without one the cohort still sells; its seats wait until it is set.
+             */
+            lms_reference_id?: string | null;
+            /**
              * Cohort Id
              * Format: uuid
              */
@@ -28643,10 +28806,28 @@ export interface components {
              */
             notify_waitlist_on_open: boolean;
             /**
-             * Lms Reference Id
-             * @description LMS course row (MAS_DEF_Course.Id) behind this cohort; a seat enrolls into it.
+             * On Page
+             * @description The diploma's public page shows this cohort's version.
+             * @default false
              */
-            lms_reference_id?: string | null;
+            on_page: boolean;
+            /**
+             * Page Title
+             * @description The diploma's title in this cohort's version.
+             */
+            page_title?: string | null;
+            /**
+             * Price Usd
+             * @description What a seat in this cohort costs.
+             */
+            price_usd?: string | null;
+            /**
+             * Image Url
+             * @description This cohort's cover.
+             */
+            image_url?: string | null;
+            /** Brochure Url */
+            brochure_url?: string | null;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
         };
@@ -35308,6 +35489,11 @@ export interface components {
             seats_available: number | null;
             /** Cohorts */
             cohorts?: components["schemas"]["CohortView"][];
+            /**
+             * Page Cohort Id
+             * @description The cohort whose version (title, cover, price, copy) these fields are.
+             */
+            page_cohort_id?: string | null;
             /**
              * Trainers
              * @description Assigned trainers, in order; shown when `marketing.trainer` is not set.
@@ -50691,10 +50877,10 @@ export interface components {
         EnrollmentWrite: {
             /**
              * Action
-             * @description `open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule.
+             * @description `open`: now, until `closes_at` when given. `close`: now, and drops any schedule. `publish`: list a draft on the site with registration still closed. `draft`: take the cohort off the site again (refused once a seat is sold). `schedule`: open at `opens_at` and close at `closes_at`; only `closes_at` sets an open cohort's deadline; neither removes the schedule.
              * @enum {string}
              */
-            action: "open" | "close" | "schedule";
+            action: "open" | "close" | "schedule" | "publish" | "draft";
             /** Opens At */
             opens_at?: string | null;
             /** Closes At */
@@ -51050,6 +51236,80 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortVersionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortVersionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_check_api_v1_health_get: {
         parameters: {
             query?: never;
