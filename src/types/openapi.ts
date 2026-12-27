@@ -19949,6 +19949,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Gifts
+         * @description Newest first. Unpaid gifts are left out unless asked for by status or order.
+         */
+        get: operations["list_gifts_api_v1_admin_gifts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/gifts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gift Settings */
+        get: operations["gift_settings_api_v1_admin_gifts_settings_get"];
+        /**
+         * Save Gift Tiers
+         * @description The discount by number of recipients. Kept for later: nothing uses it while ``discount_enabled`` is false.
+         */
+        put: operations["save_gift_tiers_api_v1_admin_gifts_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/gifts/{gift_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Gift */
+        post: operations["resend_gift_api_v1_admin_gifts__gift_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/gifts/{gift_id}/recipient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Gift Recipient */
+        patch: operations["change_gift_recipient_api_v1_admin_gifts__gift_id__recipient_patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -29607,6 +29682,12 @@ export interface components {
              */
             first_purchase_only: boolean;
             /**
+             * Auto Apply
+             * @description Applies by itself: every price it covers shows the discount, with no code typed. Not for a personal or a partner's coupon.
+             * @default false
+             */
+            auto_apply: boolean;
+            /**
              * Customer Id
              * @description Personal coupon: only this customer can use it.
              */
@@ -29687,6 +29768,12 @@ export interface components {
              * @default false
              */
             first_purchase_only: boolean;
+            /**
+             * Auto Apply
+             * @description Applies by itself: every price it covers shows the discount, with no code typed. Not for a personal or a partner's coupon.
+             * @default false
+             */
+            auto_apply: boolean;
             /**
              * Customer Id
              * @description Personal coupon: only this customer can use it.
@@ -50555,6 +50642,119 @@ export interface components {
              * @default 0
              */
             disabled: number;
+        };
+        /** AdminGiftOut */
+        AdminGiftOut: {
+            /**
+             * Gift Id
+             * Format: uuid
+             */
+            gift_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Product Title */
+            product_title: string;
+            /** Product Type */
+            product_type: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Billing Interval */
+            billing_interval: string | null;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Recipient Email */
+            recipient_email: string;
+            /** Message */
+            message: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "sent" | "on_hold" | "accepted" | "refunded" | "cancelled";
+            /**
+             * Email Sent
+             * @description False: the e-mail has not left yet.
+             */
+            email_sent: boolean;
+            /** Can Resend */
+            can_resend: boolean;
+            /** Paid At */
+            paid_at: string | null;
+            /** Accepted At */
+            accepted_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Sender Customer Id
+             * Format: uuid
+             */
+            sender_customer_id: string;
+            /** Sender Name */
+            sender_name: string;
+            /** Sender Email */
+            sender_email: string | null;
+            /** Accepted By */
+            accepted_by: string | null;
+            /**
+             * Grant Order Id
+             * @description The recipient's own order, made when the gift was opened.
+             */
+            grant_order_id: string | null;
+            /** Emails Sent */
+            emails_sent: number;
+            /** Last Emailed At */
+            last_emailed_at: string | null;
+        };
+        /** AdminGiftsOut */
+        AdminGiftsOut: {
+            /** Items */
+            items: components["schemas"]["AdminGiftOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** GiftSettingsOut */
+        GiftSettingsOut: {
+            /** Tiers */
+            tiers: components["schemas"]["GiftTier"][];
+            /**
+             * Discount Enabled
+             * @description False: gifts sell at the normal price; the tiers are not live yet.
+             */
+            discount_enabled: boolean;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** GiftTier */
+        GiftTier: {
+            /**
+             * Recipients
+             * @description From this many recipients.
+             */
+            recipients: number;
+            /** Percent */
+            percent: number;
+        };
+        /** GiftTiersIn */
+        GiftTiersIn: {
+            /** Tiers */
+            tiers: components["schemas"]["GiftTier"][];
+        };
+        /** RecipientIn */
+        RecipientIn: {
+            /** Recipient Email */
+            recipient_email: string;
+            /** Recipient Name */
+            recipient_name?: string | null;
         };
     };
     responses: never;
@@ -93933,6 +94133,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CohortView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_gifts_api_v1_admin_gifts_get: {
+        parameters: {
+            query?: {
+                /** @description Recipient, sender or product. */
+                query?: string | null;
+                status?: ("awaiting_payment" | "sent" | "on_hold" | "accepted" | "refunded" | "cancelled") | null;
+                /** @description The paid order, or the recipient's own order. */
+                order_id?: string | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGiftsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gift_settings_api_v1_admin_gifts_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_gift_tiers_api_v1_admin_gifts_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftTiersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_gift_api_v1_admin_gifts__gift_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gift_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_gift_recipient_api_v1_admin_gifts__gift_id__recipient_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gift_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGiftOut"];
                 };
             };
             /** @description Validation Error */

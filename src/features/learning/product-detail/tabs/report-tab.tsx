@@ -24,6 +24,7 @@ const STATE_BADGE: Record<AccessState, BadgeDef> = {
 const ACCESS_LABEL: Record<ResourceLearner["access_kind"], { ar: string; en: string }> = {
   purchase: { ar: "شراء", en: "Purchase" },
   admin_grant: { ar: "منح إداري", en: "Admin grant" },
+  gift: { ar: "هدية", en: "Gift" },
   free: { ar: "مجاني", en: "Free" },
   subscription: { ar: "اشتراك", en: "Subscription" },
   lms_import: { ar: "من منصة التعلم", en: "LMS import" },

@@ -22,6 +22,8 @@ type FormState = {
   productIds: string[];
   categoryIds: string[];
   firstPurchaseOnly: boolean;
+  /** Shown on every price it covers, with no code typed. */
+  autoApply: boolean;
   isActive: boolean;
   /** Valid on every subscription plan (product type scope). */
   subscriptions: boolean;
@@ -40,6 +42,12 @@ const toMajor = (minor: number | null | undefined) => (minor == null ? "" : Stri
 const toMinor = (major: string) => (major.trim() === "" ? null : Math.round(Number(major) * 100));
 const toInt = (value: string) => (value.trim() === "" ? null : Number.parseInt(value, 10));
 
+/** The form edits whole days. A day nobody changed keeps the exact time already saved. */
+const keepTime = (day: string, saved: string | null | undefined) => (saved && saved.slice(0, 10) === day ? saved : day || null);
+
+const oneOffTypes = (coupon?: Coupon) =>
+  (coupon?.product_types ?? []).filter((type) => type !== "subscription" && type !== "live_diploma");
+
 function initialState(coupon?: Coupon): FormState {
   return {
     code: coupon?.code ?? "",
@@ -56,9 +64,10 @@ function initialState(coupon?: Coupon): FormState {
     productIds: coupon?.product_ids ?? [],
     categoryIds: coupon?.category_ids ?? [],
     firstPurchaseOnly: coupon?.first_purchase_only ?? false,
+    autoApply: coupon?.auto_apply ?? false,
     isActive: coupon?.is_active ?? true,
     subscriptions: (coupon?.product_types ?? []).includes("subscription"),
-    oneOffProducts: (coupon?.product_types ?? []).some((type) => type !== "subscription" && type !== "live_diploma"),
+    oneOffProducts: oneOffTypes(coupon).length > 0,
     liveDiplomas: (coupon?.product_types ?? []).includes("live_diploma"),
     subscriptionDuration: coupon?.subscription_duration ?? "once",
     subscriptionMonths: coupon?.subscription_months != null ? String(coupon.subscription_months) : "3",
@@ -98,6 +107,9 @@ export function CouponForm({
   const set = <K extends keyof FormState>(key: K) => (value: FormState[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   // Reports and customers already know a used code at its value.
   const locked = Boolean(coupon && coupon.stats.redemptions + coupon.stats.reserved > 0);
+
+  // Made for one customer, or by a marketer: these never apply by themselves.
+  const personal = Boolean(coupon?.customer_id) || coupon?.source === "referral" || coupon?.source === "ai_path";
 
   const categories = useQuery({
     queryKey: ["marketing", "coupons", "category-options"],
@@ -142,15 +154,17 @@ export function CouponForm({
       min_subtotal_minor: toMinor(form.minSubtotal),
       usage_limit: toInt(form.usageLimit),
       per_customer_limit: toInt(form.perCustomerLimit),
-      starts_at: form.startsAt || null,
-      ends_at: form.endsAt || null,
+      starts_at: keepTime(form.startsAt, coupon?.starts_at),
+      ends_at: keepTime(form.endsAt, coupon?.ends_at),
       product_ids: form.productIds,
       category_ids: form.categoryIds,
       first_purchase_only: form.firstPurchaseOnly,
+      auto_apply: form.autoApply && !personal,
       is_active: form.isActive,
       customer_id: coupon?.customer_id ?? null,
       product_types: [
-        ...(form.oneOffProducts ? ONE_OFF_TYPES : []),
+        // A coupon saved for only some of these types keeps them.
+        ...(form.oneOffProducts ? (oneOffTypes(coupon).length ? oneOffTypes(coupon) : ONE_OFF_TYPES) : []),
         ...(form.liveDiplomas ? (["live_diploma"] as const) : []),
         ...(form.subscriptions ? (["subscription"] as const) : []),
       ],
@@ -287,6 +301,18 @@ export function CouponForm({
         </div>
       ) : null}
 
+      {personal ? null : (
+        <Check
+          id="coupon-auto"
+          label={t("يُطبَّق تلقائيًا على الأسعار", "Apply to prices automatically")}
+          hint={t(
+            "يظهر السعر بعد الخصم في كل المتجر بجانب السعر الأصلي مشطوبًا، ويدفعه العميل دون كتابة الكود. إن وُجد أكثر من كوبون تلقائي يُطبَّق الأكبر خصمًا",
+            "The whole store shows the discounted price beside the original struck through, and customers pay it without typing the code. With several automatic coupons, the largest discount applies",
+          )}
+          checked={form.autoApply}
+          onChange={set("autoApply")}
+        />
+      )}
       <Check id="coupon-first" label={t("أول عملية شراء فقط", "First purchase only")} hint={t("للعملاء الذين لم يدفعوا من قبل", "customers with no paid order yet")} checked={form.firstPurchaseOnly} onChange={set("firstPurchaseOnly")} />
       <Check id="coupon-active" label={t("مفعّل", "Active")} checked={form.isActive} onChange={set("isActive")} />
       <Field id="coupon-description" type="textarea" rows={3} label={t("ملاحظات", "Notes")} value={form.description} onChange={set("description")} />

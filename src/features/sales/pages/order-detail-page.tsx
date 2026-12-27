@@ -29,6 +29,7 @@ import { useCan } from "@/lib/permissions";
 
 import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
+import { OrderGift } from "../components/order-gift";
 import { OrderReminderButton } from "../components/order-reminder";
 
 export default function OrderDetailPage() {
@@ -174,6 +175,7 @@ export default function OrderDetailPage() {
               </Card>
             </div>
 
+            {data.order_id && !isLegacy(data) ? <OrderGift orderId={data.order_id} /> : null}
             <Lines lines={data.lines ?? []} />
             {canRefund && !isLegacy(data) && ["paid", "partially_refunded"].includes(data.status) ? <RefundCreator lines={data.lines ?? []} /> : null}
             {isLegacy(data) ? null : (

@@ -20,6 +20,7 @@ import PaymentsPage from "@/features/sales/pages/payments-page";
 import PaymentDetailPage from "@/features/sales/pages/payment-detail-page";
 import RefundsPage from "@/features/sales/pages/refunds-page";
 import RefundCaseDetailPage from "@/features/sales/pages/refund-case-detail-page";
+import GiftsPage from "@/features/sales/pages/gifts-page";
 import InvoicesPage from "@/features/sales/pages/invoices-page";
 import CouponsPage from "@/features/marketing/pages/coupons-page";
 import CouponNewPage from "@/features/marketing/pages/coupon-new-page";
@@ -204,6 +205,7 @@ export const ROUTER = createBrowserRouter([
       { path: "sales/summary", element: <SalesSummaryPage /> },
       { path: "sales/orders", element: <OrdersPage /> },
       { path: "sales/orders/:id", element: <OrderDetailPage /> },
+      { path: "sales/gifts", element: <GiftsPage /> },
       { path: "sales/payments", element: <PaymentsPage /> },
       { path: "sales/payments/:id", element: <PaymentDetailPage /> },
       { path: "sales/refunds", element: <RefundsPage /> },

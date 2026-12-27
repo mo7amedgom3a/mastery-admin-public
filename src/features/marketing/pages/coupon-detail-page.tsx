@@ -64,6 +64,7 @@ function OverviewTab({ coupon }: { coupon: Coupon }) {
             [t("حد الاستخدام", "Usage limit"), coupon.usage_limit ? formatNumber(coupon.usage_limit) : t("بلا حد", "Unlimited")],
             [t("لكل عميل", "Per customer"), coupon.per_customer_limit ? formatNumber(coupon.per_customer_limit) : t("بلا حد", "Unlimited")],
             [t("أول شراء فقط", "First purchase only"), coupon.first_purchase_only ? t("نعم", "Yes") : t("لا", "No")],
+            [t("يُطبَّق تلقائيًا", "Applies automatically"), coupon.auto_apply ? t("نعم", "Yes") : t("لا", "No")],
             [t("الفترة", "Window"), `${formatDate(coupon.starts_at) || "—"} → ${formatDate(coupon.ends_at) || "—"}`],
             [t("محجوز الآن", "Reserved now"), formatNumber(stats.reserved)],
             [t("أُنشئ", "Created"), formatDateTime(coupon.created_at)],

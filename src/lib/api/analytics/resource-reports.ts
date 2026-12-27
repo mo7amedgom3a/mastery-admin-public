@@ -30,7 +30,7 @@ export type ResourceLearner = {
   country_code?: string | null;
   state: AccessState;
   source_type: string;
-  access_kind: "purchase" | "admin_grant" | "free" | "subscription" | "lms_import";
+  access_kind: "purchase" | "admin_grant" | "gift" | "free" | "subscription" | "lms_import";
   enrolled_at?: string | null;
   expires_at?: string | null;
   progress_pct?: number | null;
