@@ -1,7 +1,7 @@
 /* oxlint-disable react/only-export-components */
 /**
- * The copilot's `@` menu and mention chips. Typing `@` lists the records the selected agent works with
- * (`mention_kinds`, narrowed by the admin's permissions): recent ones first, then whatever matches the
+ * The copilot's `@` menu and mention chips. Typing `@` lists the records the admin may read
+ * (the page's kinds first): recent ones first, then whatever matches the
  * text. Picked records become chips; the server checks each one again before the agent sees it.
  */
 import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useState, type KeyboardEvent } from "react";
@@ -35,14 +35,12 @@ export const MentionMenu = forwardRef<
   {
     query: string;
     kinds: AdminSearchKind[];
-    /** The agent the records belong to, for the header (null = automatic). */
-    agentTitle: string | null;
     picked: CopilotMention[];
     /** A record, or one of its parts (`studio.header`) when the admin opened the record's parts. */
     onPick: (hit: AdminSearchHit, part?: MentionPart) => void;
     onClose: () => void;
   }
->(function MentionMenu({ query, kinds, agentTitle, picked, onPick, onClose }, ref) {
+>(function MentionMenu({ query, kinds, picked, onPick, onClose }, ref) {
   const t = useT();
   const lang = useLang();
   const listId = useId();
@@ -157,9 +155,7 @@ export const MentionMenu = forwardRef<
 
   const loading = search.isFetching && !flat.length;
   const label = (kind: AdminSearchKind) => (lang === "ar" ? KIND_META[kind].ar : KIND_META[kind].en);
-  const header = agentTitle
-    ? t(`سجلات ${agentTitle}`, `${agentTitle} records`)
-    : t("سجلات لذكرها", "Records to mention");
+  const header = t("سجلات لذكرها", "Records to mention");
 
   return (
     <div

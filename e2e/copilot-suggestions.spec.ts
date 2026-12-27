@@ -65,7 +65,7 @@ test.describe("copilot suggestions", () => {
     await chips.nth(1).click();
     await expect.poll(() => bodies.length).toBe(2);
     expect(bodies[1].message).toMatch(/انشر المقال|Publish the post/);
-    expect(bodies[1].mentions).toEqual([{ kind: "blog_post", ref: "b2c:blog_post:42", title: "دليل المبيعات" }]);
+    expect(bodies[1].mentions).toEqual([{ kind: "blog_post", ref: "b2c:blog_post:42", title: "دليل المبيعات", page: false }]);
     await expect(page.getByText("دليل المبيعات").first()).toBeVisible();
   });
 });

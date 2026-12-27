@@ -7,7 +7,7 @@ import { SelectField } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { agentQueries, type AgentAction, type AgentActionsQuery } from "@/lib/api/agents/agents";
 import { cn } from "@/lib/cn";
-import { useLang, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { ProposalCard } from "../components/proposal-card";
 import { useCopilot } from "../store";
 
@@ -35,7 +35,7 @@ const RISKS: [Risk, string, string][] = [
 const SOURCES: [Source, string, string][] = [
   ["any", "كل المصادر", "Every source"],
   ["chat", "من محادثاتك", "Your conversations"],
-  ["trigger", "وكلاء الخلفية", "Background agents"],
+  ["trigger", "العمل التلقائي", "Background work"],
   ["mission", "مهام المنظمة", "Organization missions"],
   ["cycle", "الدورات المجدولة", "Scheduled cycles"],
   ["mcp", "تطبيقات الذكاء الاصطناعي (MCP)", "AI apps (MCP)"],
@@ -49,22 +49,18 @@ const SOURCES: [Source, string, string][] = [
  */
 export default function AgentActionsPage() {
   const t = useT();
-  const lang = useLang();
   const queryClient = useQueryClient();
   const loadThread = useCopilot((state) => state.loadThread);
   const setOpen = useCopilot((state) => state.setOpen);
   const [filter, setFilter] = useState<Filter>("proposed");
   const [risk, setRisk] = useState<Risk>("any");
   const [source, setSource] = useState<Source>("any");
-  const [specialist, setSpecialist] = useState<string>("any");
-  const specialists = useQuery(agentQueries.specialists(lang));
   // The API defaults to waiting proposals, so "all" is sent explicitly.
   const query: AgentActionsQuery = {
     status: filter,
     limit: 100,
     ...(risk !== "any" ? { risk } : {}),
     ...(source !== "any" ? { source } : {}),
-    ...(specialist !== "any" ? { specialist } : {}),
   };
   const actions = useQuery(agentQueries.actions(query));
 
@@ -80,10 +76,10 @@ export default function AgentActionsPage() {
   return (
     <div className="ma-page">
       <PageHead
-        title={t("موافقات الوكلاء", "Agent approvals")}
+        title={t("موافقات المساعد", "Assistant approvals")}
         sub={t(
-          "ما اقترحه الوكلاء من نشر أو إنهاء أو إجراء مالي، من محادثاتك ومن وكلاء الخلفية. لا يُنفَّذ شيء قبل موافقة شخص.",
-          "What the agents proposed to publish, end or charge, from your conversations and the background agents. Nothing runs until a person approves it.",
+          "ما اقترحه المساعد من نشر أو إنهاء أو إجراء مالي، من محادثاتك ومن العمل التلقائي. لا يُنفَّذ شيء قبل موافقة شخص.",
+          "What the assistant proposed to publish, end or charge, from your conversations and its background work. Nothing runs until a person approves it.",
         )}
         actions={<Button kind="ghost" sm icon="list" label={t("سجل التشغيل", "Run history")} href="/ai/agents/runs" />}
       />
@@ -114,15 +110,6 @@ export default function AgentActionsPage() {
           onChange={setSource}
           options={SOURCES.map(([value, ar, en]) => ({ value, label: t(ar, en) }))}
         />
-        <SelectField
-          label={t("الوكيل", "Agent")}
-          value={specialist}
-          onChange={setSpecialist}
-          options={[
-            { value: "any", label: t("كل الوكلاء", "Every agent") },
-            ...(specialists.data ?? []).map((item) => ({ value: item.key, label: item.title })),
-          ]}
-        />
       </div>
 
       {actions.isLoading ? <Loading /> : null}
@@ -138,7 +125,7 @@ export default function AgentActionsPage() {
               <Button kind="ghost" sm icon="message" label={t("افتح المحادثة", "Open conversation")} onClick={() => void openThread(action)} />
             ) : action.run_id ? (
               <AppLink className="ma-link" to={`/ai/agents/runs?run=${action.run_id}`}>
-                {t("كيف وصل الوكيل إليه", "How the agent got here")}
+                {t("كيف وصل المساعد إليه", "How the assistant got here")}
               </AppLink>
             ) : null}
           </div>

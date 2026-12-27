@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Copilot `@` mentions against the running dev stack: on the blog the marketing agent's `@` menu lists
+ * Copilot `@` mentions against the running dev stack: on the blog the `@` menu lists
  * blog posts first, a type word narrows it, a pick becomes a chip, and the turn request carries the
  * mention. The turn itself is stubbed (no model call); the chip in the sent message links to the post.
  * Needs ADMIN_AGENTS_ENABLED and at least one blog post.
  */
 test.describe("copilot @ mentions", () => {
-  test("lists the agent's records, narrows by type, and sends the picked record", async ({ page }) => {
+  test("lists the page's records first, narrows by type, and sends the picked record", async ({ page }) => {
     await page.route("**/api/v1/admin/agents/turns", (route) =>
       route.fulfill({
         status: 200,

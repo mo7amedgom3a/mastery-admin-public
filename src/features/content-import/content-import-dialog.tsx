@@ -125,7 +125,7 @@ export function ContentImportDialog({
               <strong className="block text-[16px]">{t("استيراد من رابط أو ملف", "Import from a link or file")}</strong>
               <p className="ma-studio-dialog__text m-0 text-[12px]">
                 {t(
-                  "اقرأ صفحة ويب أو ملف PDF أو Markdown، ثم استورد المقال كما هو أو دع الوكيل يكتب منه مسودة جديدة.",
+                  "اقرأ صفحة ويب أو ملف PDF أو Markdown، ثم استورد المقال كما هو أو دع المساعد يكتب منه مسودة جديدة.",
                   "Read a web page, PDF or Markdown file, then import the article as is or let the agent write a new draft from it.",
                 )}
               </p>
@@ -539,7 +539,7 @@ function SourceReview({
       <div role="radiogroup" aria-label={t("طريقة الاستيراد", "How to import")} className="grid gap-2 sm:grid-cols-2">
         {([
           ["as_is", FileText, "كما هو", "As is", "النص الأصلي بعد تنظيفه، والصور تُنسخ إلى ملفات هذه الصفحة.", "The original text, cleaned; images are copied into this page's files."],
-          ["ai", Sparkles, "اكتب بالذكاء الاصطناعي", "Write with AI", "يقرأ الوكيل المصدر ويكتب مسودة أصلية بأسلوب ماستري، ثم تراجعها.", "The agent reads the source and writes an original draft in Mastery's voice for you to review."],
+          ["ai", Sparkles, "اكتب بالذكاء الاصطناعي", "Write with AI", "يقرأ المساعد المصدر ويكتب مسودة أصلية بأسلوب ماستري، ثم تراجعها.", "The assistant reads the source and writes an original draft in Mastery's voice for you to review."],
         ] as const).map(([key, ModeIcon, ar, en, arText, enText]) => (
           <button
             key={key}
@@ -578,7 +578,7 @@ function SourceReview({
         </div>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="text-[12px] font-semibold text-fg-muted">{t("توجيهات للوكيل (اختياري)", "Notes for the agent (optional)")}</span>
+          <span className="text-[12px] font-semibold text-fg-muted">{t("توجيهات للمساعد (اختياري)", "Notes for the assistant (optional)")}</span>
           <textarea
             dir="auto"
             rows={3}
@@ -606,7 +606,7 @@ function SourceReview({
           <Button
             kind="primary"
             iconNode={<Sparkles size={15} />}
-            label={t("اكتب المسودة مع الوكيل", "Write the draft with the agent")}
+            label={t("اكتب المسودة مع المساعد", "Write the draft with the assistant")}
             disabled={!current}
             onClick={() => onWriteWithAI({ source: data, segment, instructions: instructions.trim() })}
           />

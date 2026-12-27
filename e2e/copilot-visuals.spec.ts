@@ -167,7 +167,9 @@ test.describe("copilot visuals and files", () => {
     await expect(page.getByText(/2 ورقة|2 sheets/)).toBeVisible();
 
     // The library keeps the parsed workbook; remove the e2e upload.
-    const removed = await page.request.delete(`/api/v1/admin/content-sources/${source.source_id}`);
+    const removed = await page.request.delete(`/api/v1/admin/content-sources/${source.source_id}`, {
+      headers: { Origin: new URL(page.url()).origin },
+    });
     expect(removed.ok()).toBeTruthy();
   });
 });

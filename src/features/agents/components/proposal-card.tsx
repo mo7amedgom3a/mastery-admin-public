@@ -23,7 +23,7 @@ const SOURCE: Record<string, BadgeDef> = {
   chat: { label: { ar: "من محادثة", en: "From a chat" }, tone: "neutral" },
   mission: { label: { ar: "مهمة المنظمة", en: "Mission" }, tone: "neutral" },
   cycle: { label: { ar: "دورة مجدولة", en: "Scheduled cycle" }, tone: "neutral" },
-  trigger: { label: { ar: "وكيل خلفية", en: "Background agent" }, tone: "neutral" },
+  trigger: { label: { ar: "تلقائي", en: "Background" }, tone: "neutral" },
   mcp: { label: { ar: "تطبيق ذكاء اصطناعي (MCP)", en: "AI app (MCP)" }, tone: "info" },
 };
 
@@ -781,7 +781,7 @@ export function ProposalCard({ action, compact = false }: { action: AgentAction;
               className="ma-input"
               value={reason}
               maxLength={1000}
-              placeholder={t("لماذا ترفض؟ (يراه الوكيل)", "Why? (the agent sees this)")}
+              placeholder={t("لماذا ترفض؟ (يراه المساعد)", "Why? (the assistant sees this)")}
               onChange={(event) => setReason(event.target.value)}
               aria-label={t("سبب الرفض", "Reason for rejecting")}
             />

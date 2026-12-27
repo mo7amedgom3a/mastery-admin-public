@@ -47,7 +47,7 @@ export function AiInboxCard() {
   });
 
   return (
-    <Card title={t("من وكلاء الذكاء الاصطناعي", "From the AI agents")}>
+    <Card title={t("من المساعد الذكي", "From the AI assistant")}>
       <div className="ma-agent-filters" role="tablist" aria-label={t("النوع", "Kind")}>
         {KINDS.map(([key, ar, en]) => (
           <button
@@ -64,7 +64,7 @@ export function AiInboxCard() {
       </div>
       {items.isLoading ? <Loading /> : null}
       <ErrorAlert error={items.error} />
-      {items.data && items.data.length === 0 ? <Empty text={t("لا شيء جديد من الوكلاء.", "Nothing new from the agents.")} /> : null}
+      {items.data && items.data.length === 0 ? <Empty text={t("لا شيء جديد من المساعد.", "Nothing new from the assistant.")} /> : null}
       <div className="ma-ai-inbox">
         {(items.data ?? []).map((item) => {
           const def = KIND[item.kind];

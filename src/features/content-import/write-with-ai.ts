@@ -17,7 +17,7 @@ export function openAgentWithSource({
   text: string;
 }): void {
   useCopilot.getState().openCompose({
-    specialist,
+    hint: specialist,
     text,
     send: true,
     attachments: [

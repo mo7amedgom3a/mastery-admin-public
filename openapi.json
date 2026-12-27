@@ -94671,6 +94671,333 @@
           }
         }
       }
+    },
+    "/api/v1/admin/advisor/faqs": {
+      "get": {
+        "tags": [
+          "admin-advisor"
+        ],
+        "summary": "The advisor's common questions",
+        "description": "Listed under «الأسئلة الشائعة» in the chat and answered word for word. Requires `admin:catalog:read`.",
+        "operationId": "admin_get_advisor_faqs_api_v1_admin_advisor_faqs_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAdvisorFaqsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-advisor"
+        ],
+        "summary": "Replace the advisor's common questions",
+        "description": "Saves the list in the order given. An empty list restores the built-in questions. Requires `admin:catalog:write`.",
+        "operationId": "admin_replace_advisor_faqs_api_v1_admin_advisor_faqs_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceAdvisorFaqsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAdvisorFaqsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/advisor/knowledge": {
+      "get": {
+        "tags": [
+          "admin-advisor"
+        ],
+        "summary": "What the advisor knows from the diplomas' brochures",
+        "description": "Requires `admin:catalog:read`.",
+        "operationId": "admin_list_advisor_knowledge_api_v1_admin_advisor_knowledge_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramKnowledgeListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/advisor/knowledge/{product_id}": {
+      "put": {
+        "tags": [
+          "admin-advisor"
+        ],
+        "summary": "Correct what the advisor knows about a program",
+        "description": "Only the parts that differ from the brochure's reading are kept as corrections, and a new reading never changes them. Requires `admin:catalog:write`.",
+        "operationId": "admin_correct_advisor_knowledge_api_v1_admin_advisor_knowledge__product_id__put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectKnowledgeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramKnowledgeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/advisor/knowledge/{product_id}/read": {
+      "post": {
+        "tags": [
+          "admin-advisor"
+        ],
+        "summary": "Read a diploma's brochure again",
+        "description": "Runs in the background (about a minute). Corrections stay. Requires `admin:catalog:write`.",
+        "operationId": "admin_read_advisor_brochure_api_v1_admin_advisor_knowledge__product_id__read_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Admin Read Advisor Brochure Api V1 Admin Advisor Knowledge  Product Id  Read Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -181373,6 +181700,550 @@
           "recipient_email"
         ],
         "title": "RecipientIn"
+      },
+      "ProgramKnowledgeListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramKnowledgeOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ProgramKnowledgeListOut"
+      },
+      "KnowledgeQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "KnowledgeQuestion"
+      },
+      "KnowledgeModule": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Topics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "KnowledgeModule"
+      },
+      "AdvisorFaqItem": {
+        "properties": {
+          "faq_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faq Id"
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Group"
+          },
+          "question_ar": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question Ar"
+          },
+          "answer_ar": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer Ar"
+          },
+          "question_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question En"
+          },
+          "answer_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer En"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "title": "Aliases",
+            "description": "Other ways customers ask it. Matched, never shown."
+          },
+          "show_in_chat": {
+            "type": "boolean",
+            "title": "Show In Chat",
+            "description": "Listed under «الأسئلة الشائعة» in the chat.",
+            "default": true
+          },
+          "offer_contact": {
+            "type": "boolean",
+            "title": "Offer Contact",
+            "description": "The answer comes with the buttons that reach the team.",
+            "default": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "question_ar",
+          "answer_ar"
+        ],
+        "title": "AdvisorFaqItem"
+      },
+      "AdvisorFaqPlaceholder": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Written in a question or answer as {{token}}."
+          },
+          "meaning": {
+            "type": "string",
+            "title": "Meaning"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "What it shows now; its questions are hidden while it is null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "meaning"
+        ],
+        "title": "AdvisorFaqPlaceholder"
+      },
+      "ProgramKnowledgeOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "brochure_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brochure Url"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On",
+            "description": "The live diploma whose brochure this recorded edition is told from."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "ready, needs_review, failed; null when not read yet."
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "extracted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "knowledge": {
+            "$ref": "#/components/schemas/ProgramKnowledge",
+            "description": "What the advisor answers from: the reading with the corrections."
+          },
+          "corrected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Corrected",
+            "description": "Parts staff have corrected; a new reading never changes them."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "title",
+          "product_type",
+          "knowledge",
+          "corrected"
+        ],
+        "title": "ProgramKnowledgeOut"
+      },
+      "CorrectKnowledgeRequest": {
+        "properties": {
+          "knowledge": {
+            "$ref": "#/components/schemas/ProgramKnowledge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "knowledge"
+        ],
+        "title": "CorrectKnowledgeRequest",
+        "description": "The parts as they should be. A part that is the same as the brochure's reading is not kept as a correction."
+      },
+      "AdminAdvisorFaqsOut": {
+        "properties": {
+          "faqs": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorFaqItem"
+            },
+            "type": "array",
+            "title": "Faqs"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "True while nothing was saved: these are the built-in questions."
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorFaqGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "placeholders": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorFaqPlaceholder"
+            },
+            "type": "array",
+            "title": "Placeholders"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorFaqPreview"
+            },
+            "type": "array",
+            "title": "Preview",
+            "description": "The Arabic questions as the chat lists them now."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faqs",
+          "is_default",
+          "groups",
+          "placeholders",
+          "preview"
+        ],
+        "title": "AdminAdvisorFaqsOut"
+      },
+      "ProgramKnowledge": {
+        "properties": {
+          "overview": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Overview",
+            "default": ""
+          },
+          "audience": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Audience"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Requirements"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeModule"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Modules"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skills"
+          },
+          "outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Outcomes"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Tools"
+          },
+          "activities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Activities"
+          },
+          "completion_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Completion Requirements"
+          },
+          "certificates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Certificates"
+          },
+          "consultations": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Consultations",
+            "default": ""
+          },
+          "trainers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Trainers"
+          },
+          "faqs": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeQuestion"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Faqs"
+          }
+        },
+        "type": "object",
+        "title": "ProgramKnowledge",
+        "description": "Every part is optional: a brochure that says nothing about it leaves it empty."
+      },
+      "AdvisorFaqGroup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label_ar": {
+            "type": "string",
+            "title": "Label Ar"
+          },
+          "label_en": {
+            "type": "string",
+            "title": "Label En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label_ar",
+          "label_en"
+        ],
+        "title": "AdvisorFaqGroup"
+      },
+      "AdvisorFaqPreview": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "question",
+          "answer"
+        ],
+        "title": "AdvisorFaqPreview"
+      },
+      "ReplaceAdvisorFaqsRequest": {
+        "properties": {
+          "faqs": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisorFaqItem"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "title": "Faqs"
+          }
+        },
+        "type": "object",
+        "title": "ReplaceAdvisorFaqsRequest"
       }
     },
     "securitySchemes": {

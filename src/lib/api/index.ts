@@ -58,6 +58,9 @@ export * from "@/lib/api/learning/instructors";
 // Consultations (B2C)
 export * from "@/lib/api/consultations/admin";
 
+// The storefront advisor's questions and knowledge
+export * from "@/lib/api/advisor/admin";
+
 // Subscriptions (B2C)
 export * from "@/lib/api/subscriptions/admin";
 export * from "@/lib/api/subscriptions/study-limits";

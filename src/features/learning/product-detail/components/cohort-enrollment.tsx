@@ -135,9 +135,8 @@ function EnrollmentModal({
 
   const scheduling = !isOpen && mode === "date";
   const ended = new Date(cohort.ends_at) <= openedAt;
-  const problem = ended
-    ? t("انتهت مواعيد هذه الدفعة. غيّر موعدي البداية والنهاية أولًا.", "This cohort's dates have passed. Change its start and end first.")
-    : cohort.seat_capacity === 0
+  const problem =
+    cohort.seat_capacity === 0
       ? t("عدد المقاعد صفر. حدّد عدد المقاعد، أو اتركه فارغًا بلا حد.", "The cohort has 0 seats. Set a number, or leave it empty for no limit.")
       : null;
   const unpublished = !published ? t("انشر الدبلوم أولًا حتى يمكن فتح التسجيل.", "Publish the diploma first; registration can't open before that.") : null;
@@ -146,9 +145,7 @@ function EnrollmentModal({
   const opensError =
     scheduling && opens && opens <= now
       ? t("اختر وقتًا في المستقبل.", "Choose a time in the future.")
-      : scheduling && opens && new Date(opens) >= new Date(cohort.ends_at)
-        ? t("يجب أن يفتح التسجيل قبل نهاية الدفعة.", "Registration must open before the cohort ends.")
-        : undefined;
+      : undefined;
   const closesError =
     closes && closes <= now
       ? t("اختر وقتًا في المستقبل.", "Choose a time in the future.")
@@ -206,6 +203,15 @@ function EnrollmentModal({
         {problem || unpublished ? <Alert kind="warning" title={problem ?? unpublished} /> : null}
         {problem ? null : (
           <>
+            {ended ? (
+              <Alert
+                kind="info"
+                title={t(
+                  "انتهت الجلسات المباشرة لهذه الدفعة. يمكنك فتح التسجيل فيها دون تغيير مواعيدها، وستوضح الصفحة للزائر أن الجلسات انتهت.",
+                  "This cohort's live sessions are over. You can still open its registration without changing its dates; the page tells visitors the sessions have ended.",
+                )}
+              />
+            ) : null}
             {isOpen ? null : (
               <Field
                 id="en-mode"
