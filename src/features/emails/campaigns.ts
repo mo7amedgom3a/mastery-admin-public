@@ -24,6 +24,8 @@ export const RECIPIENT_STATUS: Record<RecipientStatus, BadgeDef> = {
 export const SKIP_REASON: Record<string, { ar: string; en: string }> = {
   no_longer_matches: { ar: "لم يعد يطابق الفلاتر (دفع أو تغيّرت حالته)", en: "No longer matches (paid, or changed)" },
   no_order: { ar: "لا يوجد طلب تتحدث عنه الرسالة", en: "Has no order for the message to name" },
+  no_coupon: { ar: "لا ينطبق عليه أي كوبون", en: "None of the coupons fits" },
+  order_no_longer_unpaid: { ar: "دفع الطلب أو تغيّرت حالته", en: "The order was paid, or changed" },
   opted_out: { ar: "أوقف هذه الرسائل", en: "Opted out" },
   suppressed: { ar: "أوقف هذه الرسائل", en: "Opted out" },
   already_sent: { ar: "وصلته من قبل", en: "Already sent" },

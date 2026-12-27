@@ -44,6 +44,34 @@ export type CampaignAudience = {
   quiet_days?: number;
 };
 
+/** A coupon and the customers it is for; no condition = everyone the coupons above it left. */
+export type CouponOffer = {
+  promotion_id: string;
+  product_types?: string[];
+  product_ids?: string[];
+  /** They tried to pay at least this many times. */
+  orders_min?: number;
+  /** USD. */
+  amount_min?: number | null;
+  buyer?: "any" | "never_paid" | "has_paid";
+  countries?: string[];
+};
+
+/** A coupon staff can give out. `working`: checkout takes it now or once it starts. */
+export type CouponChoice = {
+  promotion_id: string;
+  code: string;
+  name: string | null;
+  discount: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  product_types: string[];
+  product_ids: string[];
+  by_category: boolean;
+  first_purchase_only: boolean;
+  working: boolean;
+};
+
 export type CampaignMessage = {
   subject: string;
   preheader: string;
@@ -52,6 +80,10 @@ export type CampaignMessage = {
   button_label: string;
   button_url: string;
   support_button: boolean;
+  /** In order: each customer gets the first that fits and that checkout accepts for their order. */
+  coupons?: CouponOffer[];
+  /** Leaves out customers who would get no coupon. */
+  coupon_required?: boolean;
 };
 
 export type CampaignRow = {
@@ -119,6 +151,8 @@ export type CampaignCheck = {
   opted_out: number;
   unknown_emails: string[];
   sample: AudiencePerson[];
+  /** How many of the first `counted` customers get each coupon now; null without coupons. `required`: those with none get no e-mail. */
+  coupons?: { counted: number; none: number; required: boolean; items: { code: string; count: number }[] } | null;
 };
 
 export type CampaignRecipient = {
@@ -127,6 +161,7 @@ export type CampaignRecipient = {
   full_name: string | null;
   status: RecipientStatus;
   reason: string | null;
+  coupon_code?: string | null;
   sent_at: string | null;
   updated_at: string;
 };
@@ -169,6 +204,7 @@ export const campaignPaths = {
   list: "admin/emails/campaigns",
   options: "admin/emails/campaigns/options",
   products: "admin/emails/campaigns/products",
+  coupons: "admin/emails/campaigns/coupons",
   audience: "admin/emails/campaigns/audience",
   item: "admin/emails/campaigns/{campaign_id}",
   duplicate: "admin/emails/campaigns/{campaign_id}/duplicate",
@@ -219,6 +255,13 @@ export const campaignQueries = {
     queryOptions({
       queryKey: [...campaignKeys.all, "products", params] as const,
       queryFn: () => apiGet<{ items: CampaignProduct[] }>(campaignPaths.products, { query: params }),
+      staleTime: 60_000,
+    }),
+  /** Coupons to give out: a search, or the ones in `ids`. Personal and referral codes aren't listed. */
+  coupons: (params: { q?: string; ids?: string[] }) =>
+    queryOptions({
+      queryKey: [...campaignKeys.all, "coupons", params] as const,
+      queryFn: () => apiGet<{ items: CouponChoice[] }>(campaignPaths.coupons, { query: params }),
       staleTime: 60_000,
     }),
   audience: (id: string, category: EmailRuleCategory, audience: CampaignAudience) =>

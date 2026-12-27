@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPost, apiPut } from "@/lib/api/client";
+import type { CouponOffer } from "@/lib/api/emails/campaigns";
 
 /**
  * Email studio (`/admin/emails`): every e-mail the platform sends, as editable types with versions, the layouts
@@ -292,6 +293,8 @@ export type EmailRuleFields = {
   quiet_end: number | null;
   cap_kind: EmailCapKind;
   cap_days: number | null;
+  coupons?: CouponOffer[];
+  coupon_required?: boolean;
 };
 
 export type EmailRuleRow = EmailRuleFields & {
@@ -315,6 +318,7 @@ export type EmailRuleJob = {
   reason: string | null;
   due_at: string;
   log_id: string | null;
+  coupon_code?: string | null;
   updated_at: string;
   email: string | null;
   full_name: string | null;

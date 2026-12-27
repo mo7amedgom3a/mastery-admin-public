@@ -228,7 +228,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Labelled({ label, children }: { label: string; children: ReactNode }) {
+export function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ma-field">
       <span className="ma-label">{label}</span>
@@ -266,7 +266,7 @@ function EmailList({ audience, set }: { audience: CampaignAudience; set: (patch:
   );
 }
 
-function ProductSelect({ label, selected, onChange }: { label: string; selected: string[]; onChange: (ids: string[]) => void }) {
+export function ProductSelect({ label, selected, onChange }: { label: string; selected: string[]; onChange: (ids: string[]) => void }) {
   const [query, setQuery] = useState("");
   const term = useDebounced(query.trim(), 300);
   const found = useQuery({ ...campaignQueries.products({ q: term || undefined }), placeholderData: keepPreviousData });
