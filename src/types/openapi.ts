@@ -4425,6 +4425,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/lms-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * LMS courses a cohort can be linked to
+         * @description Our list of the LMS courses, to choose a cohort's `lms_reference_id` from. `q` searches titles (any Arabic spelling) and course numbers; `course_id` returns one course. Courses that look like `cohort_id`'s own come first (`suggested`), then the newest. `linked_*` tells which cohort already uses a course.
+         */
+        get: operations["list_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/lms-courses/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh the LMS course list
+         * @description Copies new and changed courses from the LMS into our list now, for a course that was just created there. The LMS is only read. Requires `admin:catalog:write` or `admin:live_diplomas:manage`.
+         */
+        post: operations["refresh_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/live-diplomas/{slug}/waitlist": {
         parameters: {
             query?: never;
@@ -28731,6 +28771,60 @@ export interface components {
              */
             generated_readme?: string | null;
         };
+        /** LmsCourseView */
+        LmsCourseView: {
+            /**
+             * Lms Course Id
+             * @description MAS_DEF_Course.Id: what a cohort's `lms_reference_id` holds.
+             */
+            lms_course_id: string;
+            /** Title */
+            title: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /**
+             * Active
+             * @description The LMS shows the course.
+             */
+            active: boolean;
+            /**
+             * Cohort Number
+             * @description The cohort number its LMS title names.
+             */
+            cohort_number?: number | null;
+            /**
+             * Linked Cohort Id
+             * @description The cohort that already uses this course.
+             */
+            linked_cohort_id?: string | null;
+            /** Linked Slug */
+            linked_slug?: string | null;
+            /** Linked Title */
+            linked_title?: string | null;
+            /** Linked Cohort Number */
+            linked_cohort_number?: number | null;
+            /**
+             * Suggested
+             * @description Looks like this cohort's course: same programme, its number or dates.
+             * @default false
+             */
+            suggested: boolean;
+        };
+        /** LmsCourseSync */
+        LmsCourseSync: {
+            /**
+             * Read
+             * @description Courses in the LMS.
+             */
+            read: number;
+            /**
+             * Changed
+             * @description Courses that were new or different from our copy.
+             */
+            changed: number;
+        };
         /** CohortView */
         CohortView: {
             /** Cohort Number */
@@ -51236,6 +51330,79 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    refresh_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCourseSync"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                cohort_id?: string | null;
+                course_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCourseView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put: {
         parameters: {
             query?: never;
