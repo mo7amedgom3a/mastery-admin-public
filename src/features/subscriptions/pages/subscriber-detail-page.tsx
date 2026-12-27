@@ -41,6 +41,8 @@ export default function SubscriberDetailPage() {
 
   const snapshot = (s?.plan_snapshot ?? {}) as Record<string, unknown>;
   const discount = snapshot.discount as { label?: string | null; discount_type?: string; value?: string } | null | undefined;
+  // A gift from another customer: paid once, ends on its date, and can't be resumed.
+  const giftedOnce = snapshot.fixed_term === true;
   const live = s && (s.status === "active" || s.status === "past_due");
 
   return (
@@ -52,7 +54,7 @@ export default function SubscriberDetailPage() {
         sub={s?.customer_email ? <bdi>{s.customer_email}</bdi> : undefined}
         actions={live && can("subscribersManage.manage") ? (
           <>
-            {s.cancel_at_period_end ? (
+            {giftedOnce ? null : s.cancel_at_period_end ? (
               <Button sm kind="primary" label={t("استئناف", "Resume")} onClick={() => setAction("resume")} />
             ) : (
               <Button sm kind="soft" label={t("إلغاء بنهاية الفترة", "Cancel at period end")} onClick={() => setAction("cancel_period_end")} />
@@ -70,8 +72,10 @@ export default function SubscriberDetailPage() {
         </Alert>
       ) : null}
       {live && s.cancel_at_period_end ? (
-        <Alert kind="info" title={t("إلغاء مجدول", "Cancellation scheduled")}>
-          {t(`ينتهي الاشتراك في ${formatDate(s.current_period_end)} ما لم يُستأنف.`, `The subscription ends on ${formatDate(s.current_period_end)} unless it is resumed.`)}
+        <Alert kind="info" title={giftedOnce ? t("اشتراك هدية", "Gifted subscription") : t("إلغاء مجدول", "Cancellation scheduled")}>
+          {giftedOnce
+            ? t(`دفع ثمنه عميل آخر مرة واحدة. ينتهي في ${formatDate(s.current_period_end)} ولا يتجدد.`, `Paid once by another customer. It ends on ${formatDate(s.current_period_end)} and never renews.`)
+            : t(`ينتهي الاشتراك في ${formatDate(s.current_period_end)} ما لم يُستأنف.`, `The subscription ends on ${formatDate(s.current_period_end)} unless it is resumed.`)}
         </Alert>
       ) : null}
       <PageState error={detail.error}>

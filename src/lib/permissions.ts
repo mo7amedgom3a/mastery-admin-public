@@ -99,6 +99,9 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "studyLimits.write": ["admin:learning_paths:manage"],
   "orders.read": ["admin:orders:read", "admin:orders:write"],
   "orders.write": ["admin:orders:write"],
+  // Gift discount tiers: orders staff see them, promotions staff set them.
+  "giftTiers.read": ["admin:orders:read", "admin:promotions:read", "admin:promotions:write"],
+  "giftTiers.write": ["admin:promotions:write"],
   "payments.read": ["admin:payments:read", "admin:payments:refund"],
   "payments.refund": ["admin:payments:refund"],
   "refunds.write": ["admin:payments:refund"],

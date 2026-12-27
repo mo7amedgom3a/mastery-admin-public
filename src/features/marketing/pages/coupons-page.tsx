@@ -55,7 +55,15 @@ function NativeCoupons() {
       cell: (row) => <span className="ma-num">{row.stats.conversion_rate == null ? "—" : formatPercent(row.stats.conversion_rate * 100)}</span>,
     },
     { key: "ends", header: t("ينتهي", "Ends"), exportKind: "datetime", exportValue: (row) => dateValue(row.ends_at), cell: (row) => formatDate(row.ends_at) },
-    { key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status, cell: (row) => <Badge def={couponStatusBadge(row.status)} /> },
+    {
+      key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status,
+      cell: (row) => (
+        <span className="flex flex-wrap items-center gap-1">
+          <Badge def={couponStatusBadge(row.status)} />
+          {row.auto_apply ? <Badge def={{ label: { ar: "تلقائي", en: "Automatic" }, tone: "info" }} /> : null}
+        </span>
+      ),
+    },
     {
       key: "actions", header: "", exportable: false, align: "end",
       cell: (row) =>

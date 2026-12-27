@@ -20,6 +20,7 @@ export * from "@/lib/api/iam/security";
 export * from "@/lib/api/dashboard/dashboard";
 
 // Sales
+export * from "@/lib/api/sales/gifts";
 export * from "@/lib/api/sales/orders";
 export * from "@/lib/api/sales/payments";
 export * from "@/lib/api/sales/refund-cases";
