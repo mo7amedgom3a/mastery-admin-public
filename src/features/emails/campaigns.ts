@@ -44,7 +44,7 @@ export function cleanAudience(audience: CampaignAudience): CampaignAudience {
 
 /** Opens the copilot with a request about this campaign, ready to finish and send. */
 export function askAgent(text: string) {
-  useCopilot.getState().openCompose({ specialist: "sales", text });
+  useCopilot.getState().openCompose({ hint: "sales", text });
 }
 
 export function useDebounced<T>(value: T, ms: number): T {

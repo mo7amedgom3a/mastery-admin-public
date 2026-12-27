@@ -68,7 +68,7 @@ export default function InboxPage() {
         ]
       : []),
     ...(agentsOn
-      ? [{ n: agentSummary.data?.pending_proposals ?? 0, icon: "check", label: t("اقتراحات الوكلاء بانتظار الموافقة", "Agent proposals waiting"), href: "/ai/agents/actions" }]
+      ? [{ n: agentSummary.data?.pending_proposals ?? 0, icon: "check", label: t("اقتراحات المساعد بانتظار الموافقة", "Assistant proposals waiting"), href: "/ai/agents/actions" }]
       : []),
   ];
 

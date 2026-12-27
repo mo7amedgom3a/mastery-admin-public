@@ -96,7 +96,7 @@ export function CustomerDiagnosisPanel({
   const askAgent = () => {
     const label = SYMPTOMS.find(([key]) => key === symptom);
     openCompose({
-      specialist: "support",
+      hint: "support",
       text: t(
         `شخّص مشكلة هذا العميل (${label?.[1] ?? symptom})${product ? ` في «${product}»` : ""} وجهّز الإصلاح أو الرد المناسب.`,
         `Diagnose this customer's ${label?.[2]?.toLowerCase() ?? symptom} problem${product ? ` with "${product}"` : ""} and prepare the fix or the reply.`,
@@ -166,14 +166,14 @@ export function CustomerDiagnosisPanel({
     return (
       <div className="ma-diag ma-diag--compact">
         {body}
-        <Button kind="ghost" sm icon="sparkle" label={t("اطلب من وكيل الدعم", "Ask the Support agent")} onClick={askAgent} />
+        <Button kind="ghost" sm icon="sparkle" label={t("اطلب من المساعد", "Ask the assistant")} onClick={askAgent} />
       </div>
     );
   }
   return (
     <Card
       title={t("تشخيص مشكلة العميل", "Diagnose the customer's problem")}
-      actions={<Button sm icon="sparkle" label={t("اطلب من وكيل الدعم", "Ask the Support agent")} onClick={askAgent} />}
+      actions={<Button sm icon="sparkle" label={t("اطلب من المساعد", "Ask the assistant")} onClick={askAgent} />}
       className="ma-section-gap"
     >
       <div className="ma-diag">{body}</div>
@@ -260,7 +260,7 @@ function FixAction({ finding, customerRef }: { finding: DiagnosisFinding; custom
     return <span className="ma-tag ma-tag--lilac ma-diag__fix">{t(`قرار لدى ${ar}`, `Decision for ${en}`)}</span>;
   }
   if (fix === "certificates.issue") {
-    return <span className="ma-tag ma-tag--green ma-diag__fix">{t("مستحق للشهادة: أصدرها من صفحة الشهادات أو اطلبها من الوكيل", "Earned: issue it from Certificates or ask the agent")}</span>;
+    return <span className="ma-tag ma-tag--green ma-diag__fix">{t("مستحق للشهادة: أصدرها من صفحة الشهادات أو اطلبها من المساعد", "Earned: issue it from Certificates or ask the assistant")}</span>;
   }
   if (!(isRetry || isResync)) return null;
   if (!can("customers.write")) return <span className="ma-tag ma-tag--soft ma-diag__fix">{t("يحتاج صلاحية تعديل العملاء", "Needs customer write access")}</span>;

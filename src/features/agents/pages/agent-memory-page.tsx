@@ -28,10 +28,10 @@ const KINDS: [AdminMemoryKind, string, string, string, string][] = [
 ];
 
 function learnedBy(value: string | null | undefined, t: (ar: string, en: string) => string): string {
-  if (value === "admin_copilot") return t("تعلّمها المساعد", "Learned by the copilot");
+  if (value === "admin_copilot") return t("تعلّمها المساعد", "Learned by the assistant");
   if (value === "ceo") return t("تعلّمها الرئيس التنفيذي", "Learned by the CEO agent");
   if (value === "person") return t("أضفتها أنت", "Added by you");
-  return value ? value : t("وكيل", "An agent");
+  return t("تعلّمها المساعد", "Learned by the assistant");
 }
 
 function errorText(error: unknown, t: (ar: string, en: string) => string): string {
@@ -64,7 +64,7 @@ export default function AgentMemoryPage() {
     mutationFn: () => addAdminMemory({ kind, text: text.trim() }),
     onSuccess: () => {
       setText("");
-      toast.success(t("حُفظت. سيأخذها الوكلاء في الاعتبار من رسالتك القادمة.", "Saved. The agents use it from your next message."));
+      toast.success(t("حُفظت. سيأخذها المساعد في الاعتبار من رسالتك القادمة.", "Saved. The assistant uses it from your next message."));
       void refresh();
     },
     onError,
@@ -81,7 +81,7 @@ export default function AgentMemoryPage() {
   const forget = useMutation({
     mutationFn: forgetAdminMemory,
     onSuccess: () => {
-      toast.success(t("حُذفت، ولن يستخدمها أي وكيل.", "Deleted. No agent will use it."));
+      toast.success(t("حُذفت، ولن يستخدمها المساعد.", "Deleted. The assistant will not use it."));
       void refresh();
     },
     onError,
@@ -112,10 +112,10 @@ export default function AgentMemoryPage() {
   return (
     <div className="ma-page">
       <PageHead
-        title={t("ما يتذكّره الوكلاء عنك", "What the agents remember about you")}
+        title={t("ما يتذكّره المساعد عنك", "What the assistant remembers about you")}
         sub={t(
           "يتعلّم المساعد والرئيس التنفيذي طريقة عملك وقواعدك الثابتة وما تركّز عليه، لا بيانات العمل. صحّح أي شيء أو احذفه أو أوقف التعلّم مؤقتًا. لا يرى ذاكرتك غيرك.",
-          "The copilot and the CEO agent learn how you work, your standing rules and your current focus, never business data. Correct or delete anything, or pause it. Only you see your memory.",
+          "The assistant and the CEO agent learn how you work, your standing rules and your current focus, never business data. Correct or delete anything, or pause it. Only you see your memory.",
         )}
         actions={
           data ? (
@@ -142,8 +142,8 @@ export default function AgentMemoryPage() {
       {data && !data.enabled ? (
         <Alert kind="warning" title={t("التعلّم متوقف", "Memory is paused")}>
           {t(
-            "لا يقرأ أي وكيل ما يلي ولا يتعلّم شيئًا جديدًا عنك حتى تستأنف. ما حُفظ يبقى حتى تحذفه.",
-            "No agent reads what is below or learns anything new about you until you resume. What is kept stays until you delete it.",
+            "لا يقرأ المساعد ما يلي ولا يتعلّم شيئًا جديدًا عنك حتى تستأنف. ما حُفظ يبقى حتى تحذفه.",
+            "The assistant does not read what is below or learn anything new about you until you resume. What is kept stays until you delete it.",
           )}
         </Alert>
       ) : null}
@@ -211,10 +211,10 @@ export default function AgentMemoryPage() {
         open={confirmAll}
         onOpenChange={setConfirmAll}
         tone="danger"
-        title={t("حذف كل ما يتذكّره الوكلاء عنك؟", "Delete everything the agents remember about you?")}
+        title={t("حذف كل ما يتذكّره المساعد عنك؟", "Delete everything the assistant remembers about you?")}
         message={t(
-          "تُحذف كل القواعد والتفضيلات وملخّصات محادثاتك السابقة، ويبدأ الوكلاء من جديد. لا يمكن التراجع.",
-          "Every rule, preference and the summaries of your earlier chats are deleted, and the agents start fresh. This can't be undone.",
+          "تُحذف كل القواعد والتفضيلات وملخّصات محادثاتك السابقة، ويبدأ المساعد من جديد. لا يمكن التراجع.",
+          "Every rule, preference and the summaries of your earlier chats are deleted, and the assistant starts fresh. This can't be undone.",
         )}
         confirmLabel={t("احذف الكل", "Delete everything")}
         loading={forgetAll.isPending}

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Copilot thinking level against the running dev stack: the picker next to the attach button sends the
- * chosen level with the message, is remembered per agent, and the reply footer shows the level, time and
+ * chosen level with the message, is remembered in the browser, and the reply footer shows the level, time and
  * cost. The turn itself is stubbed (no model call).
  */
 test.describe("copilot thinking level", () => {

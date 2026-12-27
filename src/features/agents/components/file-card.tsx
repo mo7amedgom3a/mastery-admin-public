@@ -40,7 +40,7 @@ export function FileCard({ file }: { file: AgentFile }) {
       anchor.remove();
     } catch (error) {
       const gone = error instanceof ApiError && (error.status === 404 || error.status === 410);
-      toast.error(gone ? t("انتهت صلاحية الملف؛ اطلب من الوكيل إنشاءه من جديد.", "This file expired; ask the agent to make it again.") : t("تعذّر تنزيل الملف", "The download failed"));
+      toast.error(gone ? t("انتهت صلاحية الملف؛ اطلب من المساعد إنشاءه من جديد.", "This file expired; ask the assistant to make it again.") : t("تعذّر تنزيل الملف", "The download failed"));
     } finally {
       setBusy(false);
     }

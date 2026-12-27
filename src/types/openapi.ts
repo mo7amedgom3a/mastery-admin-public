@@ -20024,6 +20024,90 @@ export interface paths {
         patch: operations["change_gift_recipient_api_v1_admin_gifts__gift_id__recipient_patch"];
         trace?: never;
     };
+    "/api/v1/admin/advisor/faqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The advisor's common questions
+         * @description Listed under «الأسئلة الشائعة» in the chat and answered word for word. Requires `admin:catalog:read`.
+         */
+        get: operations["admin_get_advisor_faqs_api_v1_admin_advisor_faqs_get"];
+        /**
+         * Replace the advisor's common questions
+         * @description Saves the list in the order given. An empty list restores the built-in questions. Requires `admin:catalog:write`.
+         */
+        put: operations["admin_replace_advisor_faqs_api_v1_admin_advisor_faqs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/advisor/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the advisor knows from the diplomas' brochures
+         * @description Requires `admin:catalog:read`.
+         */
+        get: operations["admin_list_advisor_knowledge_api_v1_admin_advisor_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/advisor/knowledge/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct what the advisor knows about a program
+         * @description Only the parts that differ from the brochure's reading are kept as corrections, and a new reading never changes them. Requires `admin:catalog:write`.
+         */
+        put: operations["admin_correct_advisor_knowledge_api_v1_admin_advisor_knowledge__product_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/advisor/knowledge/{product_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a diploma's brochure again
+         * @description Runs in the background (about a minute). Corrections stay. Requires `admin:catalog:write`.
+         */
+        post: operations["admin_read_advisor_brochure_api_v1_admin_advisor_knowledge__product_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -50755,6 +50839,207 @@ export interface components {
             recipient_email: string;
             /** Recipient Name */
             recipient_name?: string | null;
+        };
+        /** ProgramKnowledgeListOut */
+        ProgramKnowledgeListOut: {
+            /** Items */
+            items: components["schemas"]["ProgramKnowledgeOut"][];
+        };
+        /** KnowledgeQuestion */
+        KnowledgeQuestion: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** KnowledgeModule */
+        KnowledgeModule: {
+            /** Title */
+            title: string;
+            /** Topics */
+            topics?: string[];
+        };
+        /** AdvisorFaqItem */
+        AdvisorFaqItem: {
+            /** Faq Id */
+            faq_id?: string | null;
+            /** Group */
+            group: string;
+            /** Question Ar */
+            question_ar: string;
+            /** Answer Ar */
+            answer_ar: string;
+            /** Question En */
+            question_en?: string | null;
+            /** Answer En */
+            answer_en?: string | null;
+            /**
+             * Aliases
+             * @description Other ways customers ask it. Matched, never shown.
+             */
+            aliases?: string[];
+            /**
+             * Show In Chat
+             * @description Listed under «الأسئلة الشائعة» in the chat.
+             * @default true
+             */
+            show_in_chat: boolean;
+            /**
+             * Offer Contact
+             * @description The answer comes with the buttons that reach the team.
+             * @default false
+             */
+            offer_contact: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** AdvisorFaqPlaceholder */
+        AdvisorFaqPlaceholder: {
+            /**
+             * Token
+             * @description Written in a question or answer as {{token}}.
+             */
+            token: string;
+            /** Meaning */
+            meaning: string;
+            /**
+             * Value
+             * @description What it shows now; its questions are hidden while it is null.
+             */
+            value?: string | null;
+        };
+        /** ProgramKnowledgeOut */
+        ProgramKnowledgeOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Product Type */
+            product_type: string;
+            /** Brochure Url */
+            brochure_url?: string | null;
+            /**
+             * Based On
+             * @description The live diploma whose brochure this recorded edition is told from.
+             */
+            based_on?: string | null;
+            /**
+             * Status
+             * @description ready, needs_review, failed; null when not read yet.
+             */
+            status?: string | null;
+            /** Problem */
+            problem?: string | null;
+            /** Extracted At */
+            extracted_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /** @description What the advisor answers from: the reading with the corrections. */
+            knowledge: components["schemas"]["ProgramKnowledge"];
+            /**
+             * Corrected
+             * @description Parts staff have corrected; a new reading never changes them.
+             */
+            corrected: string[];
+        };
+        /**
+         * CorrectKnowledgeRequest
+         * @description The parts as they should be. A part that is the same as the brochure's reading is not kept as a correction.
+         */
+        CorrectKnowledgeRequest: {
+            knowledge: components["schemas"]["ProgramKnowledge"];
+        };
+        /** AdminAdvisorFaqsOut */
+        AdminAdvisorFaqsOut: {
+            /** Faqs */
+            faqs: components["schemas"]["AdvisorFaqItem"][];
+            /**
+             * Is Default
+             * @description True while nothing was saved: these are the built-in questions.
+             */
+            is_default: boolean;
+            /** Groups */
+            groups: components["schemas"]["AdvisorFaqGroup"][];
+            /** Placeholders */
+            placeholders: components["schemas"]["AdvisorFaqPlaceholder"][];
+            /**
+             * Preview
+             * @description The Arabic questions as the chat lists them now.
+             */
+            preview: components["schemas"]["AdvisorFaqPreview"][];
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
+        /**
+         * ProgramKnowledge
+         * @description Every part is optional: a brochure that says nothing about it leaves it empty.
+         */
+        ProgramKnowledge: {
+            /**
+             * Overview
+             * @default
+             */
+            overview: string;
+            /** Audience */
+            audience?: string[];
+            /** Requirements */
+            requirements?: string[];
+            /** Modules */
+            modules?: components["schemas"]["KnowledgeModule"][];
+            /** Skills */
+            skills?: string[];
+            /** Outcomes */
+            outcomes?: string[];
+            /** Tools */
+            tools?: string[];
+            /** Activities */
+            activities?: string[];
+            /** Completion Requirements */
+            completion_requirements?: string[];
+            /** Certificates */
+            certificates?: string[];
+            /**
+             * Consultations
+             * @default
+             */
+            consultations: string;
+            /** Trainers */
+            trainers?: string[];
+            /** Faqs */
+            faqs?: components["schemas"]["KnowledgeQuestion"][];
+        };
+        /** AdvisorFaqGroup */
+        AdvisorFaqGroup: {
+            /** Id */
+            id: string;
+            /** Label Ar */
+            label_ar: string;
+            /** Label En */
+            label_en: string;
+        };
+        /** AdvisorFaqPreview */
+        AdvisorFaqPreview: {
+            /** Group */
+            group: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** ReplaceAdvisorFaqsRequest */
+        ReplaceAdvisorFaqsRequest: {
+            /** Faqs */
+            faqs?: components["schemas"]["AdvisorFaqItem"][];
         };
     };
     responses: never;
@@ -94315,6 +94600,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminGiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_advisor_faqs_api_v1_admin_advisor_faqs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAdvisorFaqsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_replace_advisor_faqs_api_v1_admin_advisor_faqs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceAdvisorFaqsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAdvisorFaqsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_advisor_knowledge_api_v1_admin_advisor_knowledge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramKnowledgeListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_correct_advisor_knowledge_api_v1_admin_advisor_knowledge__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectKnowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramKnowledgeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_read_advisor_brochure_api_v1_admin_advisor_knowledge__product_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

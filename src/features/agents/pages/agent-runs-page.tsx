@@ -33,7 +33,7 @@ const OUTCOME: Record<string, BadgeDef> = {
 const SOURCES: [Source, string, string][] = [
   ["any", "كل المصادر", "Every source"],
   ["chat", "محادثات", "Chats"],
-  ["trigger", "وكلاء الخلفية", "Background agents"],
+  ["trigger", "العمل التلقائي", "Background work"],
   ["mission", "مهام المنظمة", "Missions"],
   ["cycle", "الدورات", "Cycles"],
 ];
@@ -46,28 +46,23 @@ const usd = (value: number | null | undefined) => (value == null ? "—" : `$${v
  */
 export default function AgentRunsPage() {
   const t = useT();
-  const lang = useLang();
   const [params, setParams] = useSearchParams();
   const [source, setSource] = useState<Source>("any");
-  const [specialist, setSpecialist] = useState<string>("any");
-  const specialists = useQuery(agentQueries.specialists(lang));
   const query: AgentRunsQuery = {
     limit: 100,
     ...(source !== "any" ? { source } : {}),
-    ...(specialist !== "any" ? { specialist } : {}),
   };
   const runs = useQuery(agentQueries.runs(query));
   const openRun = params.get("run");
-  const titleOf = (key: string) => specialists.data?.find((item) => item.key === key)?.title ?? key;
   const total = (runs.data ?? []).reduce((sum, run) => sum + (run.cost_usd ?? 0), 0);
 
   return (
     <div className="ma-page">
       <PageHead
-        title={t("سجل تشغيل الوكلاء", "Agent run history")}
+        title={t("سجل عمل المساعد", "Assistant history")}
         sub={t(
-          "كل تشغيل للوكلاء: ما طُلب منه، وكيف انتهى، وخطواته، ومدته، وتكلفته. يشمل وكلاء الخلفية ومهام المنظمة.",
-          "Every agent run: what it was asked, how it ended, its steps, how long it took and what it cost, including background agents and missions.",
+          "كل ما عمل عليه المساعد: ما طُلب منه، وكيف انتهى، وخطواته، ومدته، وتكلفته. يشمل العمل التلقائي ومهام المنظمة.",
+          "Everything the assistant worked on: what it was asked, how it ended, its steps, how long it took and what it cost, including background work and missions.",
         )}
         actions={<Button kind="ghost" sm icon="check" label={t("الموافقات", "Approvals")} href="/ai/agents/actions" />}
       />
@@ -77,15 +72,6 @@ export default function AgentRunsPage() {
           value={source}
           onChange={setSource}
           options={SOURCES.map(([value, ar, en]) => ({ value, label: t(ar, en) }))}
-        />
-        <SelectField
-          label={t("الوكيل", "Agent")}
-          value={specialist}
-          onChange={setSpecialist}
-          options={[
-            { value: "any", label: t("كل الوكلاء", "Every agent") },
-            ...(specialists.data ?? []).map((item) => ({ value: item.key, label: item.title })),
-          ]}
         />
         {runs.data?.length ? (
           <span className="ma-cell-sub">
@@ -101,7 +87,6 @@ export default function AgentRunsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>{t("الوقت", "When")}</TableHead>
-              <TableHead>{t("الوكيل", "Agent")}</TableHead>
               <TableHead>{t("المهمة", "Asked")}</TableHead>
               <TableHead>{t("المصدر", "Source")}</TableHead>
               <TableHead>{t("النتيجة", "Outcome")}</TableHead>
@@ -114,7 +99,6 @@ export default function AgentRunsPage() {
             {runs.data.map((run: AgentRunSummary) => (
               <TableRow key={run.run_id} className="ma-row-link" onClick={() => setParams({ run: run.run_id })}>
                 <TableCell>{formatDateTime(run.created_at)}</TableCell>
-                <TableCell>{titleOf(run.specialist)}</TableCell>
                 <TableCell>
                   <span className="ma-cell-clip" dir="auto">{run.message}</span>
                 </TableCell>
@@ -128,19 +112,19 @@ export default function AgentRunsPage() {
           </TableBody>
         </Table>
       ) : null}
-      {openRun ? <RunModal runId={openRun} onClose={() => setParams({})} titleOf={titleOf} /> : null}
+      {openRun ? <RunModal runId={openRun} onClose={() => setParams({})} /> : null}
     </div>
   );
 }
 
-function RunModal({ runId, onClose, titleOf }: { runId: string; onClose: () => void; titleOf: (key: string) => string }) {
+function RunModal({ runId, onClose }: { runId: string; onClose: () => void }) {
   const t = useT();
   const lang = useLang();
   const run = useQuery(agentQueries.run(runId));
   const data = run.data;
   const usage = (data?.usage ?? {}) as { cost_usd?: number; prompt_tokens?: number; completion_tokens?: number; models?: Record<string, unknown> };
   return (
-    <Modal open onOpenChange={(open) => !open && onClose()} size="lg" title={data ? titleOf(data.specialist) : t("تشغيل", "Run")}>
+    <Modal open onOpenChange={(open) => !open && onClose()} size="lg" title={t("تفاصيل العمل", "Run details")}>
       {run.isLoading ? <Loading /> : null}
       <ErrorAlert error={run.error} />
       {data ? (
@@ -163,7 +147,8 @@ function RunModal({ runId, onClose, titleOf }: { runId: string; onClose: () => v
           <div>
             <strong>{t("الخطوات", "Steps")}</strong>
             <ol className="ma-run-steps">
-              {data.trace.map((step, index) => {
+              {/* The trace also holds internal notes (routing, memory): only tool steps are shown. */}
+              {data.trace.filter((step) => typeof (step as { tool?: unknown }).tool === "string").map((step, index) => {
                 const item = step as { tool?: string; ok?: boolean; label?: { ar: string; en: string }; error?: string; message?: string; proposal?: string };
                 return (
                   <li key={index} className={item.ok === false ? "is-failed" : undefined}>

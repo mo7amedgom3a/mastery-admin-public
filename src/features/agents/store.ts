@@ -94,23 +94,18 @@ export function toTurns(items: ChatItem[]): ChatTurnItem[] {
   return turns;
 }
 
-type Session = { threadId: string | null; items: ChatItem[] };
-
 type CopilotState = {
   open: boolean;
   threadId: string | null;
-  /** Forced specialist for the next turn (null = routed by page and message). */
-  specialist: string | null;
+  /**
+   * Set by a page button that prepared a message ("diagnose this customer"): that ONE message goes straight to
+   * the specialist that does it. The admin never sees it, and the server routes every other message itself.
+   */
+  hint: string | null;
   items: ChatItem[];
   busy: boolean;
-  /** The open conversation of every other agent, so switching agents never loses a chat. */
-  sessions: Record<string, Session>;
   setOpen: (open: boolean) => void;
   toggle: () => void;
-  /** Talk to another agent (null = automatic): its own open conversation comes back. */
-  setSpecialist: (key: string | null) => void;
-  /** Open the panel on one agent (a page's agent button). */
-  openWith: (key: string | null) => void;
   newThread: () => void;
   loadThread: (detail: AgentThreadDetail) => void;
   start: (text: string) => string;
@@ -119,15 +114,15 @@ type CopilotState = {
   updateAction: (action: AgentAction) => void;
   attachments: CopilotAttachment[];
   setAttachments: (update: (list: CopilotAttachment[]) => CopilotAttachment[]) => void;
-  /** The thinking level the admin chose for each agent ("" = automatic mode); remembered in this browser. */
-  efforts: Record<string, AgentEffort>;
-  setEffort: (key: string | null, effort: AgentEffort) => void;
+  /** The thinking level the admin chose; remembered in this browser. */
+  effort: AgentEffort;
+  setEffort: (effort: AgentEffort) => void;
   /** Records picked from the `@` menu for the next message. */
   mentions: CopilotMention[];
   setMentions: (update: (list: CopilotMention[]) => CopilotMention[]) => void;
   compose: CopilotCompose | null;
-  /** Open the panel on an agent with a message (and attachments) ready; `send` sends it at once. */
-  openCompose: (options: { specialist: string | null; text: string; attachments?: CopilotAttachment[]; send?: boolean }) => void;
+  /** Open a new conversation with a message (and attachments) ready; `send` sends it at once. */
+  openCompose: (options: { hint?: string; text: string; attachments?: CopilotAttachment[]; send?: boolean }) => void;
   clearCompose: () => void;
 };
 
@@ -156,11 +151,12 @@ function effortFromUsage(usage: Record<string, unknown> | null | undefined): Age
 
 const EFFORT_STORAGE = "mastery.copilot.effort";
 
-function loadEfforts(): Record<string, AgentEffort> {
+/** Kept as `{"": level}`: the shape browsers already hold (it once had a level per agent). */
+function loadEffort(): AgentEffort {
   try {
-    return JSON.parse(localStorage.getItem(EFFORT_STORAGE) ?? "{}") as Record<string, AgentEffort>;
+    return (JSON.parse(localStorage.getItem(EFFORT_STORAGE) ?? "{}") as Record<string, AgentEffort>)[""] ?? "auto";
   } catch {
-    return {};
+    return "auto";
   }
 }
 
@@ -381,41 +377,21 @@ export function failItems(items: ChatItem[], agentId: string, message: string): 
   return patchAgent(items, agentId, (item) => ({ ...item, status: "error", thought: undefined, error: message }));
 }
 
-const sessionKey = (key: string | null) => key ?? "";
-
-/** The state after switching to `key`: the current chat is kept, `key`'s own chat comes back. */
-function switched(state: CopilotState, key: string | null): Partial<CopilotState> {
-  if (state.busy || key === state.specialist) return {};
-  const sessions = { ...state.sessions, [sessionKey(state.specialist)]: { threadId: state.threadId, items: state.items } };
-  const next = sessions[sessionKey(key)] ?? { threadId: null, items: [] };
-  // Another agent offers other record kinds: the picked records stay with the draft they were typed in.
-  return { sessions, specialist: key, threadId: next.threadId, items: next.items, mentions: [] };
-}
-
 export const useCopilot = create<CopilotState>((set, get) => ({
   open: false,
   threadId: null,
-  specialist: null,
+  hint: null,
   items: [],
   busy: false,
-  sessions: {},
   setOpen: (open) => set({ open }),
   toggle: () => set({ open: !get().open }),
-  setSpecialist: (specialist) => set((state) => switched(state, specialist)),
-  openWith: (key) => set((state) => ({ ...switched(state, key), open: true })),
-  newThread: () => set({ threadId: null, items: [], busy: false, mentions: [] }),
+  newThread: () => set({ threadId: null, items: [], busy: false, mentions: [], hint: null }),
   loadThread: (detail) => {
-    // On an agent's own chat the conversation stays with that agent; in automatic mode it stays automatic.
-    set((state) => ({
-      threadId: detail.thread.thread_id,
-      specialist: state.specialist === null ? null : detail.thread.specialist,
-      items: itemsFromThread(detail),
-      busy: false,
-    }));
+    set({ threadId: detail.thread.thread_id, items: itemsFromThread(detail), busy: false, hint: null });
   },
   start: (text) => {
-    const { items, agentId } = startItems(get().items, text, get().specialist ?? "");
-    set({ busy: true, items });
+    const { items, agentId } = startItems(get().items, text, "");
+    set({ busy: true, items, hint: null });
     return agentId;
   },
   apply: (agentId, event) => set((state) => applyAgentEvent(state.items, agentId, event)),
@@ -423,28 +399,25 @@ export const useCopilot = create<CopilotState>((set, get) => ({
   updateAction: (action) => set((state) => ({ items: replaceAction(state.items, action) })),
   attachments: [],
   setAttachments: (update) => set((state) => ({ attachments: update(state.attachments) })),
-  efforts: loadEfforts(),
-  setEffort: (key, effort) =>
-    set((state) => {
-      const efforts = { ...state.efforts, [sessionKey(key)]: effort };
-      try {
-        localStorage.setItem(EFFORT_STORAGE, JSON.stringify(efforts));
-      } catch {
-        // Private mode or a full quota: the choice still holds for this session.
-      }
-      return { efforts };
-    }),
+  effort: loadEffort(),
+  setEffort: (effort) => {
+    try {
+      localStorage.setItem(EFFORT_STORAGE, JSON.stringify({ "": effort }));
+    } catch {
+      // Private mode or a full quota: the choice still holds for this session.
+    }
+    set({ effort });
+  },
   mentions: [],
   setMentions: (update) => set((state) => ({ mentions: update(state.mentions) })),
   compose: null,
-  openCompose: ({ specialist, text, attachments, send = false }) =>
+  openCompose: ({ hint, text, attachments, send = false }) =>
     set((state) => {
       if (state.busy) return { open: true };
-      // A fresh conversation on that agent: the prepared message is about the page, not the old chat.
-      const moved = switched(state, specialist);
+      // A fresh conversation: the prepared message is about the page, not the old chat (it stays in the history).
       return {
-        ...moved,
         open: true,
+        hint: hint ?? null,
         threadId: null,
         items: [],
         attachments: attachments ?? [],

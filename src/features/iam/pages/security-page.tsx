@@ -42,7 +42,7 @@ export default function SecurityPage() {
   const risky = useQuery(securityQueries.risky(Math.max(days, 30)));
   const [kind, setKind] = useState("");
   const events = useQuery(securityQueries.events({ days, kind: kind || undefined, limit: 100 }));
-  const openWith = useCopilot((state) => state.openWith);
+  const setOpen = useCopilot((state) => state.setOpen);
 
   const admins = overview.data?.admins;
   const refused =
@@ -69,7 +69,7 @@ export default function SecurityPage() {
                 { value: "90", label: t("آخر 90 يومًا", "Last 90 days") },
               ]}
             />
-            <Button kind="primary" icon="sparkle" label={t("اسأل وكيل الأمن", "Ask the security agent")} onClick={() => openWith("security")} />
+            <Button kind="primary" icon="sparkle" label={t("اسأل المساعد", "Ask the assistant")} onClick={() => setOpen(true)} />
           </>
         }
       />

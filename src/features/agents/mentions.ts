@@ -1,7 +1,7 @@
 /**
  * `@` mentions in the copilot (PLAN-AI-CHAT-FEATURES.md, feature 1). The record kinds the `@` menu offers
- * depend on the agent: each specialist lists its own (`mention_kinds`, most useful first, already narrowed
- * to what this admin can read). The server checks every mention again; the marker kept in the message
+ * are every one this admin can read (`mention_kinds` of the specialists behind the assistant), the ones that
+ * fit the page first. The server checks every mention again; the marker kept in the message
  * (`[@ kind:ref «title»]`) is what history and reopened threads show as a chip.
  */
 import type { AdminSearchKind } from "@/lib/api";
@@ -40,22 +40,16 @@ export const MAX_MENTIONS = 10;
 
 type WithKinds = { key: string; mention_kinds?: string[]; tools?: number };
 
-/**
- * The kinds the `@` menu offers: the selected agent's, or in automatic mode the page agent's first, then
- * the concierge's and every other agent's own records (its first kinds).
- */
-export function kindsFor(specialists: WithKinds[], selected: string | null, pageAgent: string | null): AdminSearchKind[] {
+/** The kinds the `@` menu offers: the ones the page works with, then the everyday ones, then all the others. */
+export function kindsFor(specialists: WithKinds[], pageAgent: string | null): AdminSearchKind[] {
   const byKey = new Map(specialists.map((item) => [item.key, item]));
   const ordered: string[] = [];
   const add = (kinds: string[] | undefined) => {
     for (const kind of kinds ?? []) if (!ordered.includes(kind)) ordered.push(kind);
   };
-  if (selected) add(byKey.get(selected)?.mention_kinds);
-  else {
-    if (pageAgent) add(byKey.get(pageAgent)?.mention_kinds);
-    add(byKey.get("concierge")?.mention_kinds);
-    for (const item of specialists) if (item.tools) add(item.mention_kinds?.slice(0, 2));
-  }
+  if (pageAgent) add(byKey.get(pageAgent)?.mention_kinds);
+  add(byKey.get("concierge")?.mention_kinds);
+  for (const item of specialists) if (item.tools) add(item.mention_kinds);
   return ordered as AdminSearchKind[];
 }
 
@@ -91,7 +85,7 @@ export function activeMention(text: string, caret: number): { start: number; que
   return { start: at, query };
 }
 
-/** A leading type word narrows the kinds (only to one the agent offers); the rest is the search text. */
+/** A leading type word narrows the kinds (only to one the menu offers); the rest is the search text. */
 export function parseMentionQuery(query: string, kinds: AdminSearchKind[]): { q: string; kinds: AdminSearchKind[] } {
   const match = /^([^\s:]+)[:\s]?(.*)$/u.exec(query.trim());
   const word = match?.[1]?.toLowerCase();

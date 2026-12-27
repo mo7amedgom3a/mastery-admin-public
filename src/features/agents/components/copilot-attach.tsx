@@ -146,7 +146,7 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
             }}
             labels={{
               title: t("أفلت ملف PDF أو Excel أو CSV أو نص", "Drop a PDF, Excel, CSV or text file"),
-              hint: t("حتى 20 م.ب · يقرؤه الوكيل ويستشهد بصفحاته، ويحلّل أوراق Excel", "Up to 20 MB · the agent reads it, cites its pages and analyses Excel sheets"),
+              hint: t("حتى 20 م.ب · يقرؤه المساعد ويستشهد بصفحاته، ويحلّل أوراق Excel", "Up to 20 MB · the assistant reads it, cites its pages and analyses Excel sheets"),
               browse: t("اختر ملفاً", "Choose a file"),
               tooLarge: t("الملف أكبر من 20 م.ب", "The file is over 20 MB"),
               wrongType: t("نوع غير مدعوم (PDF / XLSX / CSV / MD / TXT فقط)", "Unsupported type (PDF / XLSX / CSV / MD / TXT only)"),
@@ -173,7 +173,7 @@ export function AttachPanel({ open, onClose }: { open: boolean; onClose: () => v
                 disabled={full}
                 onChange={(event) => setUrl(event.target.value)}
                 placeholder="https://…"
-                aria-label={t("رابط صفحة ليقرأها الوكيل", "A page link for the agent to read")}
+                aria-label={t("رابط صفحة ليقرأها المساعد", "A page link for the assistant to read")}
                 className="ma-input h-8 w-full ps-8 text-[13px]"
               />
             </span>
