@@ -15,6 +15,8 @@ const SPECIALISTS: Record<string, [string, string]> = {
   marketing: ["التسويق", "Marketing"],
   insights: ["التحليلات", "Insights"],
   security: ["الأمن والصلاحيات", "Security & access"],
+  emails: ["رسائل البريد", "E-mail studio"],
+  platform: ["تشغيل المنصة", "Platform operations"],
 };
 
 /** Display name of an organization party: the CEO, a department (its manager) or a specialist. */

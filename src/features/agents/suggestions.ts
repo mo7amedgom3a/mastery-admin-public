@@ -91,8 +91,17 @@ export function pageStarters(pathname: string, t: T): string[] {
     [/^\/marketing\/blog\/?$/, [["لخّص المسودات الثلاث الأخيرة", "Summarize the last three drafts"]]],
     [/^\/(customers\/tickets|admin\/support\/b2c)\/[^/]+/, [["اقترح ردًا على هذه التذكرة", "Suggest a reply to this ticket"]]],
     [/^\/sales\/orders\/[^/]+/, [["لخّص حالة هذا الطلب", "Summarize this order"]]],
-    [/^\/customers\/(?!tickets|accounts|entitlements|segments)[^/]+/, [["لخّص نشاط هذا الطالب", "Summarize this student's activity"]]],
+    [/^\/customers\/(?!tickets|accounts|entitlements|segments|lms-email)[^/]+/, [["لخّص نشاط هذا الطالب", "Summarize this student's activity"]]],
     [/^\/learning\/catalog\/[^/]+/, [["راجع صفحة هذه الدورة", "Review this course page"]]],
+    [/^\/emails\/rules/, [["كم عميلًا كانت القاعدة ستصلهم آخر 30 يومًا؟", "How many customers would the rule have reached in 30 days?"]]],
+    [/^\/emails\/log/, [["ما الرسائل التي فشل إرسالها هذا الأسبوع؟", "Which e-mails failed this week?"]]],
+    [/^\/emails\/?$/, [["ما الرسائل التلقائية المتوقفة؟", "Which automatic e-mails are off?"]]],
+    [/^\/sales\/gifts/, [["ما الهدايا التي لم تُقبل بعد؟", "Which gifts were not accepted yet?"]]],
+    [/^\/learning\/expert-changes/, [["لخّص التعديلات التي تنتظر المراجعة", "Summarize the changes waiting for review"]]],
+    [/^\/learning\/live-diplomas/, [["ما الدفعات المفتوح باب التسجيل فيها الآن؟", "Which cohorts are open for registration now?"]]],
+    [/^\/subscriptions\/study-usage/, [["ما الدورات التي فيها أسئلة بلا إجابة؟", "Which courses have unanswered questions?"]]],
+    [/^\/settings\/webhooks/, [["هل فشل أي إشعار وارد اليوم؟", "Did any incoming webhook fail today?"]]],
+    [/^\/settings\/search-index/, [["ما المنتجات غير المفهرسة؟", "Which products are not indexed?"]]],
     [/^\/sales\/coupons\/?$/, [["ما الكوبونات التي تنتهي هذا الأسبوع؟", "Which coupons expire this week?"]]],
   ];
   for (const [pattern, items] of rules) {
