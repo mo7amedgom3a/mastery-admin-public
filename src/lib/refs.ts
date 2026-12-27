@@ -14,6 +14,9 @@ export const productTabHref = (ref: string, tab: string): string => `${productHr
 /** Course Studio of a product (page editor with live preview). */
 export const studioHref = (ref: string): string => `${productHref(ref)}/studio`;
 
+/** One live cohort's own page editor. */
+export const cohortStudioHref = (ref: string, cohortId: string): string => `${productHref(ref)}/cohorts/${cohortId}/studio`;
+
 /** Short display id of a ref: `#120345` for legacy rows, `#1a2b3c4d` for B2C UUIDs. */
 export function shortRef(ref: string | null | undefined): string {
   if (!ref) return "—";

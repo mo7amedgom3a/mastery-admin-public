@@ -121,6 +121,7 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "catalog.publish": CATALOG_PUBLISH,
   // Live diplomas: catalog staff, and staff who manage live diplomas only (see `canOnProduct`).
   "liveDiplomas.create": [...CATALOG_CREATE, LIVE_DIPLOMAS],
+  "liveDiplomas.update": ["admin:catalog:write", "admin:catalog:update", LIVE_DIPLOMAS],
   "liveDiplomas.publish": [...CATALOG_PUBLISH, LIVE_DIPLOMAS],
   "liveDiplomas.delete": [...CATALOG_DELETE, LIVE_DIPLOMAS],
   "courses.write": CATALOG_EDIT,

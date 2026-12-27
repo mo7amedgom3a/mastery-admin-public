@@ -49,6 +49,7 @@ export function ReadmePanel({
   onChange,
   kind,
   notice,
+  external = false,
 }: {
   productRef: string;
   editable: boolean;
@@ -60,14 +61,17 @@ export function ReadmePanel({
   notice?: ReactNode;
   /** Product type; `live_diploma` turns on the card elements. */
   kind?: string | null;
+  /** The page around it holds and saves the text (a live cohort's README): no saved README is read, no save button. */
+  external?: boolean;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const query = useQuery(studioQueries.readme(productRef));
+  const query = useQuery({ ...studioQueries.readme(productRef), enabled: !external });
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
-  const saved = query.data?.markdown ?? "";
+  const source = external ? null : query.data?.source;
+  const saved = external ? "" : query.data?.markdown ?? "";
   const value = current ?? saved;
   const live = kind === "live_diploma";
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -111,12 +115,12 @@ export function ReadmePanel({
   return (
     <div style={{ display: "grid", gap: "var(--space-3)" }}>
       {notice}
-      {query.data?.source === "sections" ? (
+      {source === "sections" ? (
         <Alert kind="info" title={t("مُولَّد من الأقسام القديمة", "Generated from the legacy sections")}>
           {t("لم يُحفظ README بعد؛ احفظه ليصبح مصدر محتوى الصفحة.", "No README is saved yet; save it to make it the page's content source.")}
         </Alert>
       ) : null}
-      {query.data?.source === "consultation" ? (
+      {source === "consultation" ? (
         <Alert kind="info" title={t("مُولَّد من تفاصيل الاستشارة", "Generated from the consultation's details")}>
           {t(
             "لم يُحفظ README بعد: جمعنا الوصف وأقسام النظام القديم وبيانات الجلسة. عدّله ثم احفظه ليصبح محتوى الصفحة.",
@@ -124,7 +128,7 @@ export function ReadmePanel({
           )}
         </Alert>
       ) : null}
-      {query.data?.source === "description" ? (
+      {source === "description" ? (
         <Alert kind="info" title={t("مُولَّد من وصف المنتج", "Generated from the product's description")}>
           {t(
             "لم يُحفظ README بعد: جمعنا وصف المنتج ومخرجات التعلم. عدّله ثم احفظه ليصبح محتوى الصفحة.",
@@ -132,7 +136,7 @@ export function ReadmePanel({
           )}
         </Alert>
       ) : null}
-      {query.data?.source === "live_marketing" ? (
+      {source === "live_marketing" ? (
         <Alert kind="info" title={t("محوَّل من صفحة الدبلوم الحالية", "Converted from the current diploma page")}>
           {t(
             "لم يُحفظ README بعد: حوّلنا أقسام الصفحة الحالية إلى Markdown بعناصر بطاقات. عدّله ثم احفظه ليصبح محتوى صفحة /live.",
@@ -215,9 +219,11 @@ export function ReadmePanel({
       <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
         {editable ? (
           <>
-            <button type="button" className="ma-btn ma-btn--primary" disabled={!dirty || state === "saving"} onClick={save}>
-              {state === "saving" ? t("جارٍ الحفظ…", "Saving…") : t("حفظ README", "Save README")}
-            </button>
+            {external ? null : (
+              <button type="button" className="ma-btn ma-btn--primary" disabled={!dirty || state === "saving"} onClick={save}>
+                {state === "saving" ? t("جارٍ الحفظ…", "Saving…") : t("حفظ README", "Save README")}
+              </button>
+            )}
             {!value ? (
               <button type="button" className="ma-btn" onClick={() => update(TEMPLATE)}>
                 {t("ابدأ بقالب", "Start from a template")}
