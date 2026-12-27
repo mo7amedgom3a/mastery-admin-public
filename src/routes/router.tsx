@@ -46,6 +46,7 @@ import StaffActivityPage from "@/features/observability/pages/staff-activity-pag
 import RequestPage, { TracePage } from "@/features/observability/pages/request-page";
 import RetentionPage from "@/features/settings/pages/retention-page";
 import SearchIndexPage from "@/features/settings/pages/search-index-page";
+import LmsSyncPage from "@/features/settings/pages/lms-sync-page";
 import GeneralSettingsPage from "@/features/settings/pages/general-settings-page";
 import AdminAiAccessPage from "@/features/settings/pages/ai-access-page";
 import WebhooksPage from "@/features/settings/pages/webhooks-page";
@@ -413,6 +414,7 @@ export const ROUTER = createBrowserRouter([
       { path: "settings/audit/legacy", element: <AuditPage /> },
       { path: "settings/retention", element: <RequireScope permission="retention.read"><RetentionPage /></RequireScope> },
       { path: "settings/search-index", element: <RequireScope permission="searchIndex.read"><SearchIndexPage /></RequireScope> },
+      { path: "settings/lms-sync", element: <RequireScope permission="lmsSync.read"><LmsSyncPage /></RequireScope> },
       { path: "settings/webhooks", element: <RequireScope permission="webhooks.read"><WebhooksPage /></RequireScope> },
       // Email studio: types, version studio, layouts, sent log.
       { path: "emails", element: <RequireScope permission="emails.read"><EmailTypesPage /></RequireScope> },

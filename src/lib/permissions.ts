@@ -57,6 +57,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   // Mastery admin MCP: your AI tokens and the /mcp/admin endpoint.
   ai: "admin:ai:use",
   retention: "admin:retention:read",
+  // LMS sync page: the sync workflows, their runs and what they synced.
+  lmsSync: ["admin:operations:read", "admin:operations:manage"],
   // Content indexing console (vector index behind smart search and the advisor).
   searchIndex: ["admin:catalog:read", "admin:catalog:write"],
   // Access management (groups, policies, audit traces).

@@ -94,6 +94,7 @@ export * from "@/lib/api/settings/settings";
 export * from "@/lib/api/settings/integrations";
 export * from "@/lib/api/settings/retention";
 export * from "@/lib/api/settings/search-index";
+export * from "@/lib/api/settings/lms-sync";
 export * from "@/lib/api/settings/ai-access";
 export * from "@/lib/api/settings/webhooks";
 export * from "@/lib/api/emails/campaigns";

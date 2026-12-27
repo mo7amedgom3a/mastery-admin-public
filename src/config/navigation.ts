@@ -465,6 +465,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "سجل التدقيق", en: "Audit log" }, href: "/observability/audit", permission: "observability.read" },
           { title: { ar: "الاحتفاظ بالبيانات", en: "Data retention" }, href: "/settings/retention", permission: "retention.read" },
           { title: { ar: "فهرسة المحتوى", en: "Content indexing" }, href: "/settings/search-index", permission: "searchIndex.read" },
+          { title: { ar: "مزامنة LMS", en: "LMS sync" }, href: "/settings/lms-sync", permission: "lmsSync.read" },
           { title: { ar: "الويبهوك", en: "Webhooks" }, href: "/settings/webhooks", permission: "webhooks.read" },
           { title: { ar: "وصول الذكاء الاصطناعي", en: "AI access" }, href: "/settings/ai", permission: "ai.use" },
           { title: { ar: "موافقات المساعد", en: "Assistant approvals" }, href: "/ai/agents/actions", permission: "agents.use" },
