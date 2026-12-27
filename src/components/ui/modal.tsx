@@ -56,7 +56,11 @@ export function Modal({
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next, details) => {
+        // Escape closed a list open inside the dialog (Radix marks the key as handled): keep the dialog.
+        if (!next && details.reason === "escape-key" && details.event.defaultPrevented) return;
+        onOpenChange?.(next);
+      }}
       // Radix selects/popovers render in a body portal. A fully modal Base UI dialog treats
       // those clicks as outside presses and closes itself, so keep pointer dismissal off and
       // let the popups interact; explicit Cancel/Close buttons close the dialog.

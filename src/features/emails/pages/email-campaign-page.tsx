@@ -30,6 +30,7 @@ import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { AudienceCount, CampaignAudienceForm } from "@/features/emails/components/campaign-audience";
 import { CampaignMessageForm } from "@/features/emails/components/campaign-message";
+import { CouponOffers } from "@/features/emails/components/coupon-offers";
 import { EmailPreviewPane } from "@/features/emails/components/email-preview";
 import { CAMPAIGN_STATUS, RECIPIENT_STATUS, SKIP_REASON, UNPAID, askAgent, cleanAudience, useDebounced } from "@/features/emails/campaigns";
 import { studioError } from "@/features/emails/lib";
@@ -112,7 +113,7 @@ function CampaignEditor({ campaign, options }: { campaign: CampaignDetail; optio
       revision: campaign.revision,
       name: name.trim(),
       audience: audienceDirty ? who : undefined,
-      message: messageDirty && !formLocked ? message : undefined,
+      message: messageDirty ? message : undefined,
       replace_html: replace,
     });
   };
@@ -202,6 +203,20 @@ function CampaignEditor({ campaign, options }: { campaign: CampaignDetail; optio
           ) : (
             <CampaignMessageForm message={message} onChange={setMessage} placeholders={options.placeholders} disabled={!canWrite} />
           )}
+          <Card title={t("3. كوبون للعملاء (اختياري)", "3. A coupon for the customers (optional)")}>
+            <CouponOffers
+              offers={message.coupons ?? []}
+              onChange={(coupons) => setMessage((current) => ({ ...current, coupons }))}
+              required={message.coupon_required ?? false}
+              onRequired={(coupon_required) => setMessage((current) => ({ ...current, coupon_required }))}
+              disabled={!canWrite}
+            />
+            {formLocked && message.coupons?.length ? (
+              <Alert kind="info" title={t("ضع {{ coupon.code }} في المحرر المتقدم", "Put {{ coupon.code }} in the advanced editor")}>
+                {t("الرسالة معدّلة هناك، فلا يُضاف الكوبون إليها تلقائيًا.", "The message was edited there, so the coupon isn't added to it for you.")}
+              </Alert>
+            ) : null}
+          </Card>
           <div className="ma-em-row">
             {canWrite ? <Button sm kind="ghost" icon="copy" label={t("نسخ الحملة", "Duplicate")} disabled={duplicate.isPending} onClick={() => duplicate.mutate()} /> : null}
             {canStudio && !formLocked ? <Button sm kind="ghost" icon="edit" href={`/emails/templates/${campaign.template_id}/studio`} label={t("المحرر المتقدم (HTML)", "Advanced editor (HTML)")} /> : null}
@@ -257,18 +272,20 @@ function SendDialog({ check, onClose, onSent }: { check: CampaignCheck; onClose:
     },
   });
   const blocked = check.problems.length > 0;
+  // Without a coupon some get no e-mail. Known only when every customer was counted.
+  const reach = check.coupons?.required && check.coupons.counted >= check.count ? check.count - check.coupons.none : check.count;
   return (
     <Modal
       open
       onOpenChange={(open) => (open ? null : onClose())}
-      title={blocked ? t("لا يمكن الإرسال بعد", "Not ready to send") : t(`إرسال إلى ${formatNumber(check.count)} عميل؟`, `Send to ${formatNumber(check.count)} customers?`)}
+      title={blocked ? t("لا يمكن الإرسال بعد", "Not ready to send") : t(`إرسال إلى ${formatNumber(reach)} عميل؟`, `Send to ${formatNumber(reach)} customers?`)}
       footer={
         <>
           {blocked ? null : (
             <Button
               kind="primary"
               icon="mail"
-              label={when === "later" ? t("جدولة الإرسال", "Schedule") : t(`أرسل إلى ${formatNumber(check.count)}`, `Send to ${formatNumber(check.count)}`)}
+              label={when === "later" ? t("جدولة الإرسال", "Schedule") : t(`أرسل إلى ${formatNumber(reach)}`, `Send to ${formatNumber(reach)}`)}
               disabled={send.isPending || (when === "later" && !at)}
               onClick={() => send.mutate()}
             />
@@ -302,6 +319,7 @@ function SendDialog({ check, onClose, onSent }: { check: CampaignCheck; onClose:
               />
             ) : null}
             {check.opted_out ? <p className="ma-em-stat">{t(`${formatNumber(check.opted_out)} أوقفوا هذه الرسائل ولن تصلهم.`, `${formatNumber(check.opted_out)} opted out and won't get it.`)}</p> : null}
+            {check.coupons ? <CouponCounts coupons={check.coupons} total={check.count} /> : null}
             <p className="ma-em-stat">{t("منهم: ", "Including: ")}{check.sample.map((person) => person.full_name || person.email).join("، ")}</p>
             <p className="ma-em-stat">{t("تُرسل الرسائل بالتدريج، ويمكنك إيقافها في أي وقت.", "The e-mails go out gradually; you can stop them at any time.")}</p>
           </>
@@ -309,6 +327,31 @@ function SendDialog({ check, onClose, onSent }: { check: CampaignCheck; onClose:
         <ErrorAlert error={studioError(send.error)?.message} />
       </div>
     </Modal>
+  );
+}
+
+function CouponCounts({ coupons, total }: { coupons: NonNullable<CampaignCheck["coupons"]>; total: number }) {
+  const t = useT();
+  return (
+    <div className="ma-field">
+      <span className="ma-label">{t("الكوبون الذي سيصل كل عميل", "The coupon each customer gets")}</span>
+      <ul className="ma-em-people">
+        {coupons.items.map((item) => (
+          <li key={item.code}>
+            <span><strong><bdi>{item.code}</bdi></strong> · {t(`${formatNumber(item.count)} عميل`, `${formatNumber(item.count)} customers`)}</span>
+          </li>
+        ))}
+        {coupons.none ? (
+          <li>
+            <span>
+              {t("بلا كوبون", "No coupon")} · {t(`${formatNumber(coupons.none)} عميل`, `${formatNumber(coupons.none)} customers`)}
+              {coupons.required ? t(" (لن تصلهم الرسالة)", " (they won't get the e-mail)") : null}
+            </span>
+          </li>
+        ) : null}
+      </ul>
+      {total > coupons.counted ? <span className="ma-help">{t(`محسوب لأول ${formatNumber(coupons.counted)} عميل.`, `Worked out for the first ${formatNumber(coupons.counted)} customers.`)}</span> : null}
+    </div>
   );
 }
 
@@ -367,6 +410,9 @@ function CampaignProgress({ campaign }: { campaign: CampaignDetail }) {
         return known ? t(known.ar, known.en) : row.status === "sent" ? "" : <span className="ma-em-stat" dir="ltr">{row.reason}</span>;
       },
     },
+    ...(campaign.message.coupons?.length
+      ? [{ key: "coupon", header: t("الكوبون", "Coupon"), cell: (row: CampaignRecipient) => <bdi>{row.coupon_code ?? "—"}</bdi> }]
+      : []),
     { key: "when", header: t("الوقت", "Time"), cell: (row) => <span className="ma-em-stat">{row.sent_at ? formatDateTime(row.sent_at) : "—"}</span> },
   ];
 

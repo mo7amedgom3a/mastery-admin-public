@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { campaignKeys, campaignQueries, previewOrderReminder, sendOrderReminder, type CampaignMessage, type OrderReminder } from "@/lib/api";
+import { campaignKeys, campaignQueries, previewOrderReminder, sendOrderReminder, type CampaignMessage, type CouponOffer, type OrderReminder } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, ErrorAlert, Loading } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
-import { CAMPAIGN_STATUS, RECIPIENT_STATUS, SKIP_REASON } from "@/features/emails/campaigns";
+import { CAMPAIGN_STATUS, RECIPIENT_STATUS, SKIP_REASON, UNPAID } from "@/features/emails/campaigns";
 import { CampaignMessageForm } from "@/features/emails/components/campaign-message";
+import { CouponPick } from "@/features/emails/components/coupon-offers";
 import { EmailPreviewPane } from "@/features/emails/components/email-preview";
 import { studioError } from "@/features/emails/lib";
 
@@ -35,9 +36,12 @@ function ReminderDialog({ orderId, onClose }: { orderId: string; onClose: () => 
   const [chosen, setChosen] = useState<string | null>(null);
   // Edits are kept per type, so looking at another one loses nothing.
   const [edits, setEdits] = useState<Record<string, CampaignMessage>>({});
+  const [coupons, setCoupons] = useState<CouponOffer[]>([]);
   const data = reminder.data;
   const kind = data?.kinds.find((item) => item.key === chosen) ?? data?.kinds[0];
-  const message = kind ? (edits[kind.key] ?? kind.message) : undefined;
+  const text = kind ? (edits[kind.key] ?? kind.message) : undefined;
+  // The coupon stays chosen when another type is picked; without one that works on the order, nothing is sent.
+  const message = text && coupons.length ? { ...text, coupons, coupon_required: true } : text;
 
   const send = useMutation({
     mutationFn: (body: { kind: string; message: CampaignMessage; again: boolean }) => sendOrderReminder(orderId, body),
@@ -102,6 +106,7 @@ function ReminderDialog({ orderId, onClose }: { orderId: string; onClose: () => 
                     ))}
                   </div>
                 </div>
+                {UNPAID.includes(data.order_status) ? <CouponPick offers={coupons} onChange={setCoupons} disabled={send.isPending} /> : null}
                 <details key={kind.key} className="ma-em-more" open={kind.key === "blank" || undefined}>
                   <summary>{t("تعديل نص الرسالة", "Edit the text")}</summary>
                   <CampaignMessageForm

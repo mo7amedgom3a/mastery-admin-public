@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
 import {
+  campaignQueries,
   dryRunEmailRule,
   emailKeys,
   emailQueries,
   saveEmailRule,
   setEmailRuleStatus,
+  type CouponOffer,
   type EmailCapKind,
   type EmailEventsCatalogue,
   type EmailRuleCondition,
@@ -25,13 +27,24 @@ import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, Card, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { toast } from "@/components/ui/toast";
+import { SKIP_REASON } from "@/features/emails/campaigns";
+import { Labelled, ProductSelect } from "@/features/emails/components/campaign-audience";
+import { CouponOffers } from "@/features/emails/components/coupon-offers";
 import { CATEGORY_TONE, JOB_STATUS, RULE_STATUS, TEMPLATE_STATUS, isConflict, ruleErrors, studioError } from "@/features/emails/lib";
 
 const NONE = "none";
+/** Events that name an order, so a coupon can depend on what was ordered. */
+const ORDER_EVENTS = new Set(["order.paid", "order.unpaid"]);
 const HOURS: [string, string][] = Array.from({ length: 24 }, (_, hour): [string, string] => [String(hour), `${String(hour).padStart(2, "0")}:00`]);
 const NO_VALUE_OPS = new Set(["exists", "not_exists"]);
 const LIST_OPS = new Set(["in", "not_in"]);
+/** Fields whose values are picked from a list instead of typed. */
+const PICKED = new Set(["product_ids", "product_types"]);
+const PICKED_OPS = new Set(["in", "not_in", "exists", "not_exists"]);
+const fieldName = (left: string) => left.split(".")[1] ?? "";
+const startOp = (left: string) => (PICKED.has(fieldName(left)) ? "in" : "eq");
 
 type Unit = "minutes" | "hours" | "days";
 const UNIT_MINUTES: Record<Unit, number> = { minutes: 1, hours: 60, days: 1440 };
@@ -50,6 +63,8 @@ type Form = {
   quiet_end: string;
   cap_kind: EmailCapKind;
   cap_days: string;
+  coupons: CouponOffer[];
+  coupon_required: boolean;
 };
 
 function bestUnit(minutes: number): Unit {
@@ -76,6 +91,8 @@ function toForm(rule: EmailRuleDetail): Form {
     quiet_end: rule.quiet_end === null ? NONE : String(rule.quiet_end),
     cap_kind: rule.cap_kind,
     cap_days: rule.cap_days ? String(rule.cap_days) : "7",
+    coupons: rule.coupons ?? [],
+    coupon_required: rule.coupon_required ?? false,
   };
 }
 
@@ -108,6 +125,8 @@ function toFields(form: Form, catalogue: EmailEventsCatalogue | undefined): Part
     quiet_end: hour(form.quiet_end),
     cap_kind: form.cap_kind,
     cap_days: form.cap_kind === "days" ? Number(form.cap_days) : null,
+    coupons: form.coupons,
+    coupon_required: form.coupon_required,
   };
 }
 
@@ -128,6 +147,7 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
   const canWrite = useCan("emails.write");
   const canPublish = useCan("emails.publish");
   const catalogue = useQuery(emailQueries.events());
+  const options = useQuery(campaignQueries.options());
   const [form, setForm] = useState<Form>(() => toForm(rule));
   const [dry, setDry] = useState<EmailRuleDryRun | null>(null);
   const [confirm, setConfirm] = useState<EmailRuleStatus | null>(null);
@@ -196,7 +216,11 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
     { key: "who", header: t("العميل", "Customer"), cell: (row) => (row.customer_id ? <AppLink to={`/customers/${row.customer_id}`}>{row.full_name || row.email || row.customer_id}</AppLink> : "—") },
     { key: "status", header: t("الحالة", "Status"), cell: (row) => <Badge def={JOB_STATUS[row.status]} /> },
     { key: "when", header: t("الموعد", "When"), cell: (row) => <span className="ma-em-stat">{formatDateTime(row.status === "pending" ? row.due_at : row.updated_at)}</span> },
-    { key: "reason", header: t("السبب", "Reason"), cell: (row) => <span className="ma-em-stat" dir="ltr">{row.reason ?? ""}</span> },
+    { key: "reason", header: t("السبب", "Reason"), cell: (row) => {
+      const known = row.reason ? SKIP_REASON[row.reason] : undefined;
+      return known ? t(known.ar, known.en) : <span className="ma-em-stat" dir="ltr">{row.reason ?? ""}</span>;
+    } },
+    ...(rule.coupons?.length ? [{ key: "coupon", header: t("الكوبون", "Coupon"), cell: (row: EmailRuleJob) => <bdi>{row.coupon_code ?? "—"}</bdi> }] : []),
   ];
 
   const statusActions = (
@@ -260,7 +284,7 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
                   icon="plus"
                   label={t("شرط", "Condition")}
                   disabled={form.conditions.length >= 12 || !fieldOptions.length}
-                  onClick={() => set("conditions", [...form.conditions, { left: fieldOptions[0][0], op: "eq", right: "" }])}
+                  onClick={() => set("conditions", [...form.conditions, { left: fieldOptions[0][0], op: startOp(fieldOptions[0][0]), right: "" }])}
                 />
               ) : null
             }
@@ -269,13 +293,30 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
               {form.conditions.length === 0 ? <p className="ma-em-stat">{t("بلا شروط: تُرسل لكل من يحدث له الحدث.", "No conditions: everyone the event happens to.")}</p> : null}
               {form.conditions.map((row, index) => {
                 const kind = fieldKind(catalogue.data, form.trigger_event, row.left);
+                const name = fieldName(row.left);
+                // An older rule may hold another operator here (contains): it keeps the plain text box.
+                const picked = PICKED.has(name) && PICKED_OPS.has(row.op);
+                const values = row.right.split(",").map((v) => v.trim()).filter(Boolean);
                 const update = (patch: Partial<Row>) => set("conditions", form.conditions.map((r, i) => (i === index ? { ...r, ...patch } : r)));
                 return (
                   <div className="ma-em-cond" key={index}>
-                    <Field id={`cond-left-${index}`} label={t("الحقل", "Field")} value={row.left} options={fieldOptions} onChange={(v) => update({ left: v })} disabled={!editable} />
-                    <Field id={`cond-op-${index}`} label={t("العملية", "Operator")} value={row.op} options={opOptions} onChange={(v) => update({ op: v })} disabled={!editable} />
+                    <Field id={`cond-left-${index}`} label={t("الحقل", "Field")} value={row.left} options={fieldOptions} onChange={(v) => update(fieldName(v) !== name && (PICKED.has(name) || PICKED.has(fieldName(v))) ? { left: v, op: startOp(v), right: "" } : { left: v })} disabled={!editable} />
+                    <Field id={`cond-op-${index}`} label={t("العملية", "Operator")} value={row.op} options={picked ? opOptions.filter(([op]) => PICKED_OPS.has(op)) : opOptions} onChange={(v) => update({ op: v })} disabled={!editable} />
                     {NO_VALUE_OPS.has(row.op) ? (
                       <span />
+                    ) : picked ? (
+                      <Labelled label={t("القيم", "Values")}>
+                        {name === "product_ids" ? (
+                          <ProductSelect label={t("اختر المنتجات", "Choose products")} selected={values} onChange={(ids) => update({ right: ids.join(", ") })} />
+                        ) : (
+                          <MultiSelect
+                            label={t("اختر الأنواع", "Choose kinds")}
+                            options={Object.entries(options.data?.product_types ?? {}).map(([value, label]) => ({ value, label }))}
+                            selected={values}
+                            onChange={(types) => update({ right: types.join(", ") })}
+                          />
+                        )}
+                      </Labelled>
                     ) : kind === "bool" && !LIST_OPS.has(row.op) ? (
                       <Field id={`cond-right-${index}`} label={t("القيمة", "Value")} value={row.right || "true"} options={[["true", t("نعم", "Yes")], ["false", t("لا", "No")]]} onChange={(v) => update({ right: v })} disabled={!editable} />
                     ) : (
@@ -324,6 +365,22 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
                 <Field id="rule-cap-days" type="number" min={1} max={365} label={t("مرة كل (أيام)", "Once every (days)")} value={form.cap_days} onChange={(v) => set("cap_days", v)} disabled={!editable} />
               ) : null}
             </div>
+          </Card>
+
+          <Card title={t("كوبون للعميل (اختياري)", "A coupon for the customer (optional)")}>
+            <CouponOffers
+              offers={form.coupons}
+              onChange={(coupons) => set("coupons", coupons)}
+              required={form.coupon_required}
+              onRequired={(required) => set("coupon_required", required)}
+              orders={ORDER_EVENTS.has(form.trigger_event)}
+              disabled={!editable}
+            />
+            {form.coupons.length ? (
+              <p className="ma-em-stat">
+                {t("ضع في نص الرسالة {{ coupon.code }} و{{ coupon.discount }} و{{ coupon.expires }}، فتتغير لكل عميل. قاعدة «طلب لم يكتمل دفعه» تبدأ برسالة فيها الكوبون.", "Use {{ coupon.code }}, {{ coupon.discount }} and {{ coupon.expires }} in the message; they change per customer. A rule on “order not completed” starts with a message that has them.")}
+              </p>
+            ) : null}
           </Card>
 
           {errors?.length ? (
