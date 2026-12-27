@@ -21846,6 +21846,205 @@
         }
       }
     },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/lms-courses": {
+      "get": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "LMS courses a cohort can be linked to",
+        "description": "Our list of the LMS courses, to choose a cohort's `lms_reference_id` from. `q` searches titles (any Arabic spelling) and course numbers; `course_id` returns one course. Courses that look like `cohort_id`'s own come first (`suggested`), then the newest. `linked_*` tells which cohort already uses a course.",
+        "operationId": "list_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LmsCourseView"
+                  },
+                  "title": "Response List Lms Courses Api V1 Admin Catalog Live Diplomas  Slug  Lms Courses Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/lms-courses/sync": {
+      "post": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Refresh the LMS course list",
+        "description": "Copies new and changed courses from the LMS into our list now, for a course that was just created there. The LMS is only read. Requires `admin:catalog:write` or `admin:live_diplomas:manage`.",
+        "operationId": "refresh_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_sync_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LmsCourseSync"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/catalog/live-diplomas/{slug}/waitlist": {
       "get": {
         "tags": [
@@ -119858,6 +120057,139 @@
           "own"
         ],
         "title": "CohortVersionView"
+      },
+      "LmsCourseView": {
+        "properties": {
+          "lms_course_id": {
+            "type": "string",
+            "title": "Lms Course Id",
+            "description": "MAS_DEF_Course.Id: what a cohort's `lms_reference_id` holds."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "The LMS shows the course."
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number",
+            "description": "The cohort number its LMS title names."
+          },
+          "linked_cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Cohort Id",
+            "description": "The cohort that already uses this course."
+          },
+          "linked_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Slug"
+          },
+          "linked_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Title"
+          },
+          "linked_cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Cohort Number"
+          },
+          "suggested": {
+            "type": "boolean",
+            "title": "Suggested",
+            "description": "Looks like this cohort's course: same programme, its number or dates.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "lms_course_id",
+          "title",
+          "active"
+        ],
+        "title": "LmsCourseView"
+      },
+      "LmsCourseSync": {
+        "properties": {
+          "read": {
+            "type": "integer",
+            "title": "Read",
+            "description": "Courses in the LMS."
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "description": "Courses that were new or different from our copy."
+          }
+        },
+        "type": "object",
+        "required": [
+          "read",
+          "changed"
+        ],
+        "title": "LmsCourseSync"
       },
       "CohortView": {
         "properties": {

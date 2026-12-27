@@ -13,6 +13,8 @@ type GetOp = "get_live_diploma_api_v1_admin_catalog_live_diplomas__slug__get";
 type UpdateOp = "update_live_diploma_api_v1_admin_catalog_live_diplomas__slug__put";
 type ArchiveOp = "archive_live_diploma_api_v1_admin_catalog_live_diplomas__slug__delete";
 type AttachLmsOp = "attach_lms_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_attach_lms_post";
+type LmsCoursesOp = "list_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_get";
+type LmsSyncOp = "refresh_lms_courses_api_v1_admin_catalog_live_diplomas__slug__lms_courses_sync_post";
 type CreateCohortOp = "create_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts_post";
 type CohortOp = "get_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__get";
 type EnrollmentOp =
@@ -40,6 +42,10 @@ export type NotifyWaitlistResult = SuccessResponse<NotifyOp>;
 export type CohortStatus = Cohort["status"];
 export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
 export type AttachLmsCohortResult = SuccessResponse<AttachLmsOp>;
+/** An LMS course a cohort can be linked to. */
+export type LmsCourse = SuccessResponse<LmsCoursesOp>[number];
+export type LmsCourseSync = SuccessResponse<LmsSyncOp>;
+export type LmsCourseFilter = { q?: string; cohort_id?: string; course_id?: string };
 export type Session = SuccessResponse<UpdateSessionOp>;
 export type SessionWrite = RequestBody<CreateSessionOp>;
 export type CohortStudent = SuccessResponse<StudentsOp>[number];
@@ -51,6 +57,8 @@ export const liveDiplomaPaths = {
   diploma: "admin/catalog/live-diplomas/{slug}",
   cohorts: "admin/catalog/live-diplomas/{slug}/cohorts",
   attachLms: "admin/catalog/live-diplomas/{slug}/cohorts/attach-lms",
+  lmsCourses: "admin/catalog/live-diplomas/{slug}/lms-courses",
+  lmsCoursesSync: "admin/catalog/live-diplomas/{slug}/lms-courses/sync",
   cohort: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}",
   enrollment: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment",
   version: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version",
@@ -70,6 +78,7 @@ export const liveDiplomaKeys = {
   cohort: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "cohort", slug, cohortId] as const,
   version: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "version", slug, cohortId] as const,
   students: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "students", slug, cohortId] as const,
+  lmsCourses: (slug: string) => [...liveDiplomaKeys.all, "lms-courses", slug] as const,
   waitlist: (slug: string) => [...liveDiplomaKeys.all, "waitlist", slug] as const,
 };
 
@@ -161,6 +170,16 @@ export function notifyWaitlist(slug: string, cohort_id: string): Promise<NotifyW
   return apiPost(liveDiplomaPaths.notifyWaitlist, { path: { slug, cohort_id } });
 }
 
+/** LMS courses a cohort can be linked to: suggested ones first, then the newest. */
+export function listLmsCourses(slug: string, filter: LmsCourseFilter = {}): Promise<LmsCourse[]> {
+  return apiGet(liveDiplomaPaths.lmsCourses, { path: { slug }, query: filter });
+}
+
+/** Copies new and changed courses from the LMS into that list now. */
+export function syncLmsCourses(slug: string): Promise<LmsCourseSync> {
+  return apiPost(liveDiplomaPaths.lmsCoursesSync, { path: { slug } });
+}
+
 export const liveDiplomaQueries = {
   list: () => queryOptions({ queryKey: liveDiplomaKeys.list(), queryFn: () => listLiveDiplomas() }),
   detail: (slug: string) =>
@@ -179,6 +198,11 @@ export const liveDiplomaQueries = {
     queryOptions({
       queryKey: liveDiplomaKeys.students(slug, cohortId),
       queryFn: () => listCohortStudents(slug, cohortId),
+    }),
+  lmsCourses: (slug: string, filter: LmsCourseFilter) =>
+    queryOptions({
+      queryKey: [...liveDiplomaKeys.lmsCourses(slug), filter],
+      queryFn: () => listLmsCourses(slug, filter),
     }),
   waitlist: (slug: string) =>
     queryOptions({ queryKey: liveDiplomaKeys.waitlist(slug), queryFn: () => listWaitlist(slug) }),
