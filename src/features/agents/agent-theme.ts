@@ -20,6 +20,8 @@ export const AGENT_COLORS: Record<string, string> = {
   consultations: "#a3e635",
   marketing: "#ff3fbf",
   security: "#7c8cff",
+  emails: "#ffa8d9",
+  platform: "#9fb3c8",
   // The AI organization (Executive room): the CEO and the managers of the five departments.
   ceo: "#f5b700",
   revenue: "#ff9f1c",
