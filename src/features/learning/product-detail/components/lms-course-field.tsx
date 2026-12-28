@@ -31,8 +31,8 @@ function useLmsSync(slug: string) {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.lmsCourses(slug), refetchType: "all" });
       toast.success(
         result.changed
-          ? t(`تمت المزامنة: ${result.changed} دورة جديدة أو محدثة`, `Synced: ${result.changed} new or updated courses`)
-          : t("تمت المزامنة: القائمة محدثة بالفعل", "Synced: the list was already up to date"),
+          ? t(`تم التحديث: ${result.changed} دورة جديدة أو محدثة`, `Reloaded: ${result.changed} new or updated courses`)
+          : t("القائمة محدثة بالفعل", "The list was already up to date"),
       );
     },
   });
@@ -102,10 +102,10 @@ function CourseList({
         })}
         {list.isLoading ? <span className="ma-picker__empty">{t("جارٍ التحميل…", "Loading…")}</span> : null}
         {list.isSuccess && list.data.length === 0 ? (
-          <span className="ma-picker__empty">{t("لا نتائج. إن أُنشئت الدورة في LMS للتو فزامن القائمة.", "No matches. If the course was just created in the LMS, sync the list.")}</span>
+          <span className="ma-picker__empty">{t("لا نتائج. إن أُنشئت الدورة في LMS للتو فحدّث القائمة.", "No matches. If the course was just created in the LMS, reload the list.")}</span>
         ) : null}
       </div>
-      <ErrorAlert error={list.error || sync.error} title={list.error ? t("تعذّر تحميل الدورات", "Couldn't load the courses") : t("تعذّرت المزامنة", "Couldn't sync")} />
+      <ErrorAlert error={list.error || sync.error} title={list.error ? t("تعذّر تحميل الدورات", "Couldn't load the courses") : t("تعذّر التحديث من LMS", "Couldn't reload from the LMS")} />
       <div className="ma-picker__foot">
         <span>{t("الدورات المقترحة ثم الأحدث", "Suggested first, then newest")}</span>
         {syncButton}
@@ -155,7 +155,7 @@ export function LmsCourseField({
     setOpen(false);
   };
   const syncButton = canSync ? (
-    <Button sm icon="refresh" label={sync.isPending ? t("جارٍ المزامنة…", "Syncing…") : t("مزامنة من LMS", "Sync from LMS")} disabled={sync.isPending} onClick={() => sync.mutate()} />
+    <Button sm icon="refresh" label={sync.isPending ? t("جارٍ المزامنة…", "Syncing…") : t("تحديث القائمة من LMS", "Reload from LMS")} disabled={sync.isPending} onClick={() => sync.mutate()} />
   ) : null;
 
   return (
@@ -185,9 +185,12 @@ export function LmsCourseField({
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
+        {syncButton}
         {value ? <Button sm kind="ghost" label={t("إزالة", "Clear")} onClick={() => onChange("")} /> : null}
       </div>
 
+      {/* The open list shows its own copy. */}
+      {open ? null : <ErrorAlert error={sync.error} title={t("تعذّر التحديث من LMS", "Couldn't reload from the LMS")} />}
       {course ? (
         <div data-testid={`${id}-course`}>
           <span className="ma-cell-main">{course.title}</span>
@@ -201,10 +204,7 @@ export function LmsCourseField({
       {course && !usedElsewhere && otherDates ? <Alert kind="warning" title={t("تاريخ بداية الدورة في LMS يختلف عن بداية الدفعة.", "The LMS course starts on a different day than this cohort.")} /> : null}
       {missing ? (
         <Alert kind="warning" title={t("هذا الرقم غير موجود في قائمة دورات LMS.", "This number isn't in the LMS course list.")}>
-          <p>{t("راجع الرقم، أو زامن القائمة إن أُنشئت الدورة للتو.", "Check the number, or sync the list if the course was just created.")}</p>
-          {syncButton}
-          {/* The popover shows its own copy when open. */}
-          {open ? null : <ErrorAlert error={sync.error} title={t("تعذّرت المزامنة", "Couldn't sync")} />}
+          <p>{t("راجع الرقم، أو حدّث القائمة من LMS إن أُنشئت الدورة للتو.", "Check the number, or reload the list if the course was just created.")}</p>
         </Alert>
       ) : null}
       {value.trim() ? null : (
