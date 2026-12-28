@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 
 import { downloadInstallmentsCsv, installmentsKeys, installmentsQueries, listInstallmentContracts, type InstallmentContract, type InstallmentFilters, type InstallmentTotals } from "@/lib/api";
 import { riyadhBounds } from "@/lib/dates";
@@ -8,12 +9,14 @@ import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref } from "@/lib/refs";
 import { AppLink } from "@/components/ui/app-link";
-import { Alert, Badge, Button, Card, ErrorAlert, Kpi, PageHead } from "@/components/ui/kit";
+import { Badge, Button, Card, ErrorAlert, Kpi, PageHead } from "@/components/ui/kit";
 import type { Column } from "@/components/ui/data-table";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
 import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
+import { DefaultPlansCard } from "../installments/plans";
 import { InstallmentPolicyCard } from "../installments/policy-card";
+import { InstallmentProductsList } from "../installments/products-list";
 import { CONTRACT_STATUS, FILTER_STATUSES } from "../installments/labels";
 
 const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
@@ -72,10 +75,44 @@ function Totals({ data }: { data: InstallmentTotals }) {
   );
 }
 
-/** Contracts paid monthly by card: what was collected, what is due and who is late. */
+/** Installments: the contracts, which products offer them, and the plans and rules of all of them. */
 export default function InstallmentsPage() {
   const t = useT();
-  const canSeePolicy = useCan("installments.plans");
+  const canSeePlans = useCan("installments.plans");
+  const [params] = useSearchParams();
+  const wanted = params.get("tab");
+  const tab = canSeePlans && (wanted === "products" || wanted === "settings") ? wanted : "contracts";
+  const tabs = [["contracts", t("العقود", "Contracts")], ["products", t("المنتجات", "Products")], ["settings", t("الخطط والإعدادات", "Plans and settings")]] as const;
+  return (
+    <>
+      <PageHead
+        title={t("التقسيط المباشر", "Installments")}
+        sub={t("دفعات شهرية بالبطاقة عبر Stripe. متاح لكل المنتجات ما لم توقفه، وتتحمل ماستري مخاطر التحصيل.", "Monthly card payments through Stripe. Every product has them unless you switch them off. Mastery carries the collection risk.")}
+      />
+      {canSeePlans ? (
+        <nav className="ma-pagetabs" aria-label={t("أقسام الصفحة", "Page sections")}>
+          {tabs.map(([key, label]) => (
+            <AppLink key={key} to={key === "contracts" ? "/sales/installments" : `/sales/installments?tab=${key}`} aria-current={tab === key ? "page" : undefined}>
+              {label}
+            </AppLink>
+          ))}
+        </nav>
+      ) : null}
+      {tab === "contracts" ? <Contracts /> : null}
+      {tab === "products" ? <InstallmentProductsList /> : null}
+      {tab === "settings" ? (
+        <div className="grid gap-6">
+          <DefaultPlansCard />
+          <InstallmentPolicyCard />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Contracts paid monthly by card: what was collected, what is due and who is late. */
+function Contracts() {
+  const t = useT();
   // What the list shows now: the figures and the CSV follow the same filters.
   const [shown, setShown] = useState<InstallmentFilters>({});
   const [period, setPeriod] = useSalesPeriod();
@@ -140,11 +177,6 @@ export default function InstallmentsPage() {
 
   return (
     <>
-      <PageHead
-        title={t("التقسيط المباشر", "Installments")}
-        sub={t("عقود تُدفع شهريًا بالبطاقة عبر Stripe، وتتحمل ماستري مخاطر تحصيلها.", "Contracts paid monthly by card through Stripe. Mastery carries the collection risk.")}
-        actions={<Button icon="download" label={csv.isPending ? t("جارٍ التجهيز…", "Preparing…") : t("تنزيل CSV", "Download CSV")} disabled={csv.isPending} onClick={() => csv.mutate()} />}
-      />
       <ErrorAlert error={csv.error} title={t("تعذّر تنزيل الملف", "Could not download the file")} />
       <ErrorAlert error={totals.error} />
       {totals.data ? <Totals data={totals.data} /> : null}
@@ -152,7 +184,12 @@ export default function InstallmentsPage() {
         <PagedList
           queryKeyBase={installmentsKeys.lists}
           scope={period}
-          toolbar={<SalesPeriodFilter label={t("عقود اليوم", "Bought today")} value={period} onChange={setPeriod} />}
+          toolbar={
+            <>
+              <SalesPeriodFilter label={t("عقود اليوم", "Bought today")} value={period} onChange={setPeriod} />
+              <Button sm icon="download" label={csv.isPending ? t("جارٍ التجهيز…", "Preparing…") : t("تنزيل CSV", "Download CSV")} disabled={csv.isPending} onClick={() => csv.mutate()} />
+            </>
+          }
           refreshOnFocus
           fetchPage={({ query, offset, limit, filters: selected }) => {
             const next: InstallmentFilters = {
@@ -170,12 +207,6 @@ export default function InstallmentsPage() {
           empty={t("لا عقود تقسيط. تظهر هنا بعد دفع أول قسط.", "No contracts. They appear here once the first payment is made.")}
         />
       </div>
-      {totals.data && !totals.data.currencies.length && !Object.values(shown).some(Boolean) ? (
-        <Alert kind="info" title={t("كيف يبدأ التقسيط؟", "How do installments start?")}>
-          {t("افتح منتجًا سعره عند الحد الأدنى أو أعلى، أو باقة سنوية، ثم أضف خطة من تبويب «التقسيط» وفعّلها.", "Open a product priced at the minimum or above, or an annual plan, go to its Installments tab, then add a plan and switch it on.")}
-        </Alert>
-      ) : null}
-      {canSeePolicy ? <InstallmentPolicyCard /> : null}
     </>
   );
 }

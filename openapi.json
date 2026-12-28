@@ -96826,6 +96826,343 @@
           }
         }
       }
+    },
+    "/api/v1/admin/installments/products": {
+      "get": {
+        "tags": [
+          "Admin Installments"
+        ],
+        "summary": "Installment Products",
+        "description": "Published products, dearest first, and whether each has installments. Annual subscription plans have their own page.",
+        "operationId": "installment_products_api_v1_admin_installments_products_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Title or slug.",
+              "title": "Query"
+            },
+            "description": "Title or slug."
+          },
+          {
+            "name": "product_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "course",
+                    "diploma",
+                    "package",
+                    "bundle",
+                    "curriculum"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Type"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "on",
+                    "off",
+                    "changed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`changed`: switched on or off by staff.",
+              "title": "State"
+            },
+            "description": "`changed`: switched on or off by staff."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size (max items returned).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size (max items returned)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of items to skip (for paging).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Number of items to skip (for paging)."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallmentProductsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/installments/products/mode": {
+      "put": {
+        "tags": [
+          "Admin Installments"
+        ],
+        "summary": "Switch Products",
+        "description": "Installments always on or always off for these products, or the price range decides again. New purchases only.",
+        "operationId": "switch_products_api_v1_admin_installments_products_mode_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductModeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/installments/default-plans": {
+      "get": {
+        "tags": [
+          "Admin Installments"
+        ],
+        "summary": "Default Plans",
+        "description": "The plans of every product that has none of its own.",
+        "operationId": "default_plans_api_v1_admin_installments_default_plans_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultPlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin Installments"
+        ],
+        "summary": "Add Default Plan",
+        "operationId": "add_default_plan_api_v1_admin_installments_default_plans_post",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -185884,12 +186221,32 @@
             "title": "Reminder Days",
             "description": "Days before a due date. 0: no reminder."
           },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "False: nobody can start a new contract. Contracts that began go on.",
+            "default": true
+          },
           "minimum_price_sar": {
             "type": "integer",
             "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Minimum Price Sar",
-            "description": "Products cheaper than this, in riyals, can't be paid in installments."
+            "description": "Products cheaper than this, in riyals, have no installments. 0: any price."
+          },
+          "maximum_price_sar": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Price Sar",
+            "description": "Nor do products dearer than this. Null: no upper limit."
           },
           "minimum_plan_price_sar": {
             "type": "integer",
@@ -186054,9 +186411,17 @@
             "title": "Template Id"
           },
           "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id",
+            "description": "Null: a default plan, for every product without a plan of its own."
           },
           "examples": {
             "additionalProperties": {
@@ -186074,8 +186439,7 @@
         "required": [
           "name",
           "payments_count",
-          "template_id",
-          "product_id"
+          "template_id"
         ],
         "title": "TemplateOut"
       },
@@ -186084,7 +186448,7 @@
           "enabled": {
             "type": "boolean",
             "title": "Enabled",
-            "description": "False: STRIPE_INSTALLMENTS_ENABLED stops new contracts everywhere."
+            "description": "False: new contracts are stopped everywhere, in the settings or by STRIPE_INSTALLMENTS_ENABLED."
           },
           "eligible": {
             "type": "boolean",
@@ -186099,7 +186463,9 @@
                   "live",
                   "not_supported",
                   "not_on_sale",
-                  "below_minimum"
+                  "switched_off",
+                  "below_minimum",
+                  "above_maximum"
                 ]
               },
               {
@@ -186107,6 +186473,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "description": "`on` / `off`: set for this product. `default`: the price range decides.",
+            "default": "default"
           },
           "price_sar_minor": {
             "anyOf": [
@@ -186125,12 +186496,25 @@
             "title": "Minimum Price Sar",
             "description": "The minimum that applies to this product, in riyals."
           },
+          "maximum_price_sar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Price Sar",
+            "description": "The maximum that applies to it. Null: none."
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TemplateOut"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Its own plans, then the default ones, which count only while it has no active plan of its own."
           }
         },
         "type": "object",
@@ -186272,6 +186656,175 @@
           "canceled"
         ],
         "title": "Stage"
+      },
+      "DefaultPlansOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "DefaultPlansOut"
+      },
+      "ProductModeIn": {
+        "properties": {
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Product Ids"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_ids",
+          "mode"
+        ],
+        "title": "ProductModeIn"
+      },
+      "ProductModeOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "ProductModeOut"
+      },
+      "InstallmentProductOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "price_usd": {
+            "type": "number",
+            "title": "Price Usd"
+          },
+          "price_sar": {
+            "type": "number",
+            "title": "Price Sar"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "offered": {
+            "type": "boolean",
+            "title": "Offered",
+            "description": "Customers can pay it in installments, while installments are enabled."
+          },
+          "own_plans": {
+            "type": "integer",
+            "title": "Own Plans",
+            "description": "Active plans of its own. 0: the default plans."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "title",
+          "product_type",
+          "price_usd",
+          "price_sar",
+          "mode",
+          "offered",
+          "own_plans"
+        ],
+        "title": "InstallmentProductOut"
+      },
+      "InstallmentProductsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InstallmentProductOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "default_plans": {
+            "type": "integer",
+            "title": "Default Plans"
+          },
+          "minimum_price_sar": {
+            "type": "integer",
+            "title": "Minimum Price Sar"
+          },
+          "maximum_price_sar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Price Sar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "enabled",
+          "default_plans",
+          "minimum_price_sar"
+        ],
+        "title": "InstallmentProductsOut"
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "default",
+          "on",
+          "off"
+        ],
+        "title": "Mode",
+        "description": "Whether one product has installments."
       }
     },
     "securitySchemes": {
