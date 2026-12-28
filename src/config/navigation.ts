@@ -70,7 +70,7 @@ export const navigation: NavModule[] = [
     id: "sales",
     title: { ar: "المبيعات", en: "Sales" },
     icon: "cart",
-    scopes: ["admin:orders:read", "admin:orders:write", "admin:payments:read", "admin:payments:refund", "admin:operations:read", "admin:operations:manage", "admin:emails:campaigns"],
+    scopes: ["admin:orders:read", "admin:orders:write", "admin:payments:read", "admin:payments:refund", "admin:installments:read", "admin:installments:manage", "admin:operations:read", "admin:operations:manage", "admin:emails:campaigns"],
     sections: [
       {
         title: { ar: "التجارة", en: "Commerce" },
@@ -80,6 +80,7 @@ export const navigation: NavModule[] = [
           { title: { ar: "الطلبات", en: "Orders" }, href: "/sales/orders", permission: "orders.read" },
           { title: { ar: "الهدايا", en: "Gifts" }, href: "/sales/gifts", permission: "orders.read" },
           { title: { ar: "المدفوعات", en: "Payments" }, href: "/sales/payments", permission: "payments.read" },
+          { title: { ar: "التقسيط المباشر", en: "Installments" }, href: "/sales/installments", permission: "installments.read" },
           { title: { ar: "الاستردادات", en: "Refunds" }, href: "/sales/refunds", permission: "refunds.read", badge: "refunds" },
           { title: { ar: "الفواتير", en: "Invoices" }, href: "/sales/invoices", permission: "invoices.read" },
           { title: { ar: "الحملات والتذكيرات", en: "Campaigns & reminders" }, href: "/emails/campaigns", permission: "emailCampaigns.read" },

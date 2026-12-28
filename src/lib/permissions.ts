@@ -106,6 +106,11 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "giftTiers.write": ["admin:promotions:write"],
   "payments.read": ["admin:payments:read", "admin:payments:refund"],
   "payments.refund": ["admin:payments:refund"],
+  // Installment contracts: `manage` = cancel, settle, check; `plans` = see plans and policy; `configure` = change them.
+  "installments.read": ["admin:installments:read", "admin:installments:manage"],
+  "installments.manage": ["admin:installments:manage"],
+  "installments.plans": ["admin:installments:read", "admin:installments:configure"],
+  "installments.configure": ["admin:installments:configure"],
   "refunds.write": ["admin:payments:refund"],
   "refunds.create": ["admin:payments:refund"],
   // Coupons, vouchers and pricing (promotions); `coupons.write` = add or edit.

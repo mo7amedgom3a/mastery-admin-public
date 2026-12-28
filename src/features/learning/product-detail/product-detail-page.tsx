@@ -43,6 +43,7 @@ import {
 import { LiveDiplomaTab } from "./tabs/live-diploma-tab";
 import { PackageTab } from "./tabs/package-tab";
 import { ReportTab } from "./tabs/report-tab";
+import { InstallmentPlans } from "@/features/sales/installments/plans";
 import { EntitlementDirectory } from "@/features/entitlements/components/entitlement-lists";
 import { can, canOnProduct } from "@/lib/permissions";
 
@@ -181,6 +182,9 @@ export function ProductDetailPage() {
     // Who holds this product (B2C products only): extend, suspend, reinstate or revoke each customer's access.
     const access: DetailTabDef[] =
       isB2c && can("subscribers.read") ? [{ id: "access", labelAr: "وصول العملاء", labelEn: "Customer access" }] : [];
+    // Monthly card payments this product can be bought with. Live diplomas are never sold this way.
+    const installments: DetailTabDef[] =
+      isB2c && can("installments.plans") ? [{ id: "installments", labelAr: "التقسيط", labelEn: "Installments" }] : [];
     // B2C courses, diplomas and live diplomas carry a certificate (settings, preview, issuing).
     const certificate: DetailTabDef[] =
       isB2c && can("certificates.read") ? [{ id: "certificate", labelAr: "الشهادة", labelEn: "Certificate" }] : [];
@@ -193,9 +197,9 @@ export function ProductDetailPage() {
 
     switch (productType) {
       case "package":
-        return [overview, { id: "package", labelAr: "الحزمة", labelEn: "Package" }, orders, ...access, ...report, related];
+        return [overview, { id: "package", labelAr: "الحزمة", labelEn: "Package" }, orders, ...installments, ...access, ...report, related];
       case "bundle":
-        return [overview, { id: "bundle", labelAr: "باقة الدورات", labelEn: "Bundle contents" }, orders, ...access, ...report, related];
+        return [overview, { id: "bundle", labelAr: "باقة الدورات", labelEn: "Bundle contents" }, orders, ...installments, ...access, ...report, related];
       case "consultation":
         return [
           overview,
@@ -237,6 +241,7 @@ export function ProductDetailPage() {
           instructors,
           ...(productType === "course" || productType === "diploma" ? certificate : []),
           orders,
+          ...installments,
           ...access,
           ...report,
           related,
@@ -366,6 +371,10 @@ export function ProductDetailPage() {
           ) : null}
 
           {activeTab === "orders" && <OrdersTab productRef={productRef} />}
+
+          {activeTab === "installments" && item?.product_id ? (
+            <InstallmentPlans productId={item.product_id} />
+          ) : null}
 
           {activeTab === "access" && item?.product_id ? <EntitlementDirectory productId={item.product_id} productTitle={item.title} /> : null}
 

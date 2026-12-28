@@ -17821,6 +17821,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/me/{subscription_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for more years of a subscription (Tamara or card, one payment)
+         * @description At the plan's price today. The years start when the paid time ends, or now when it already ended.
+         *     409 while a card renews the subscription by itself, and when its plan isn't sold in advance any more.
+         */
+        post: operations["renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/me/{subscription_id}/selections": {
         parameters: {
             query?: never;
@@ -20166,6 +20187,259 @@ export interface paths {
          * @description Runs in the background (about a minute). Corrections stay. Requires `admin:catalog:write`.
          */
         post: operations["admin_read_advisor_brochure_api_v1_admin_advisor_knowledge__product_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contracts
+         * @description Newest first. A payment page that was never paid is not listed.
+         */
+        get: operations["list_contracts_api_v1_admin_installments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contract Totals
+         * @description Per currency, never added across currencies. `expected` is by due date, not by sale.
+         */
+        get: operations["contract_totals_api_v1_admin_installments_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Contracts
+         * @description The same list, up to 10,000 contracts.
+         */
+        get: operations["export_contracts_api_v1_admin_installments_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Installment Settings */
+        get: operations["installment_settings_api_v1_admin_installments_settings_get"];
+        /** Save Installment Settings */
+        put: operations["save_installment_settings_api_v1_admin_installments_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/products/{product_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product Plans */
+        get: operations["product_plans_api_v1_admin_installments_products__product_id__plans_get"];
+        put?: never;
+        /** Add Product Plan */
+        post: operations["add_product_plan_api_v1_admin_installments_products__product_id__plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/plans/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Product Plan
+         * @description For new purchases only: signed contracts keep the plan they were made with.
+         */
+        put: operations["change_product_plan_api_v1_admin_installments_plans__template_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contract Detail */
+        get: operations["contract_detail_api_v1_admin_installments__contract_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Contract
+         * @description No more payments, and unpaid invoices are withdrawn. Not a refund, and access stays: do those on their own pages.
+         */
+        post: operations["cancel_contract_api_v1_admin_installments__contract_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle Contract
+         * @description The whole rest was received outside Stripe. Stripe is stopped first, so nothing is collected twice.
+         */
+        post: operations["settle_contract_api_v1_admin_installments__contract_id__settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Contract
+         * @description Read Stripe now, as the daily job does, instead of waiting for it.
+         */
+        post: operations["check_contract_api_v1_admin_installments__contract_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/workflow/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Contract Workflow
+         * @description Look at the contract now, and start its workflow if it stopped. It charges only what is already due.
+         */
+        post: operations["run_contract_workflow_api_v1_admin_installments__contract_id__workflow_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contract Workflow
+         * @description The contract's stage, what happens next by itself, and whether its workflow is running.
+         */
+        get: operations["contract_workflow_api_v1_admin_installments__contract_id__workflow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/{contract_id}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Charge Contract
+         * @description Charge the oldest late payment now, from the saved card. The planned retries stay as they are.
+         */
+        post: operations["charge_contract_api_v1_admin_installments__contract_id__charge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -30942,6 +31216,11 @@ export interface components {
                 [key: string]: string[];
             };
             discount?: components["schemas"]["PlanDiscountIn"] | null;
+            /**
+             * Prepaid Years
+             * @description Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way.
+             */
+            prepaid_years?: number[] | null;
         };
         /** CreateTicketRequest */
         CreateTicketRequest: {
@@ -31548,6 +31827,16 @@ export interface components {
             seats?: components["schemas"]["SubscriptionSeatOut"][];
             /** Selections */
             selections?: components["schemas"]["CourseSelectionOut"][];
+            /**
+             * Prepaid Until
+             * @description Paid in advance until this date; it doesn't renew by itself. Null: not prepaid.
+             */
+            prepaid_until?: string | null;
+            /**
+             * Renewable Years
+             * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
+             */
+            renewable_years?: number[];
         };
         /** CustomerSubscriptionResponse */
         CustomerSubscriptionResponse: {
@@ -31619,6 +31908,16 @@ export interface components {
             /** Customer Name */
             customer_name?: string | null;
             onboarding_contact?: components["schemas"]["OnboardingContactOut"] | null;
+            /**
+             * Prepaid Until
+             * @description Paid in advance until this date; it doesn't renew by itself. Null: not prepaid.
+             */
+            prepaid_until?: string | null;
+            /**
+             * Renewable Years
+             * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
+             */
+            renewable_years?: number[];
         };
         /** CustomerTargetSkillResponse */
         CustomerTargetSkillResponse: {
@@ -47370,6 +47669,27 @@ export interface components {
              * @description A coupon that covers subscriptions (by plan product or the `subscription` product type).
              */
             coupon_code?: string | null;
+            /**
+             * Provider
+             * @default stripe
+             * @enum {string}
+             */
+            provider: "stripe" | "tamara";
+            /**
+             * Prepaid Years
+             * @description Pay an annual individual plan once for this many years, with no automatic renewal (one of the plan's `prepaid_year_options`). Needed with Tamara, which can't charge again by itself.
+             */
+            prepaid_years?: number | null;
+            /**
+             * Phone Number
+             * @description Tamara: the customer's mobile.
+             */
+            phone_number?: string | null;
+            /**
+             * Failure Url
+             * @description Tamara: where a declined customer returns.
+             */
+            failure_url?: string | null;
         };
         /** SubscriptionFeatureAdminOut */
         SubscriptionFeatureAdminOut: {
@@ -47648,6 +47968,16 @@ export interface components {
             created_at?: string | null;
             /** Updated At */
             updated_at?: string | null;
+            /**
+             * Prepaid Year Options
+             * @description How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered.
+             */
+            prepaid_year_options?: number[];
+            /**
+             * Prepaid Years
+             * @description The saved setting; null = the default years.
+             */
+            prepaid_years?: number[] | null;
         };
         /** SubscriptionPlanBenefitIn */
         SubscriptionPlanBenefitIn: {
@@ -47881,6 +48211,11 @@ export interface components {
              * @description Points for ماستري الذكي each month (each employee, on company plans); null while points are not in use.
              */
             ai_points_monthly?: number | null;
+            /**
+             * Prepaid Year Options
+             * @description How many years can be paid at once (Tamara or card, no automatic renewal); empty when not offered.
+             */
+            prepaid_year_options?: number[];
         };
         /**
          * SubscriptionQuoteOut
@@ -47919,6 +48254,11 @@ export interface components {
             discount_duration: ("once" | "repeating" | "forever") | null;
             /** Discount Months */
             discount_months: number | null;
+            /**
+             * Prepaid Years
+             * @description Set when the price is one payment for these years.
+             */
+            prepaid_years?: number | null;
         };
         /** SubscriptionQuoteRequest */
         SubscriptionQuoteRequest: {
@@ -47930,6 +48270,35 @@ export interface components {
             seat_count?: number | null;
             /** Coupon Code */
             coupon_code?: string | null;
+            /**
+             * Prepaid Years
+             * @description Price this many years paid at once.
+             */
+            prepaid_years?: number | null;
+        };
+        /** SubscriptionRenewRequest */
+        SubscriptionRenewRequest: {
+            /**
+             * Provider
+             * @default stripe
+             * @enum {string}
+             */
+            provider: "stripe" | "tamara";
+            /**
+             * Years
+             * @description Added after the end of the time already paid for.
+             */
+            years: number;
+            /** Phone Number */
+            phone_number?: string | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Success Url */
+            success_url?: string | null;
+            /** Cancel Url */
+            cancel_url?: string | null;
+            /** Failure Url */
+            failure_url?: string | null;
         };
         /** SubscriptionSeatOut */
         SubscriptionSeatOut: {
@@ -49220,6 +49589,11 @@ export interface components {
             card_features?: {
                 [key: string]: string[];
             } | null;
+            /**
+             * Prepaid Years
+             * @description Annual individual plans: the years a customer may pay for at once. Null = the default (1, 2, 3); [] = not sold this way.
+             */
+            prepaid_years?: number[] | null;
         };
         /** UpdateUnitRequest */
         UpdateUnitRequest: {
@@ -51320,6 +51694,534 @@ export interface components {
         ReplaceAdvisorFaqsRequest: {
             /** Faqs */
             faqs?: components["schemas"]["AdvisorFaqItem"][];
+        };
+        /** AdminContractOut */
+        AdminContractOut: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract Number */
+            contract_number: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            status: components["schemas"]["ContractStatus"];
+            /** Currency Code */
+            currency_code: string;
+            /** Total Minor */
+            total_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Payments Count */
+            payments_count: number;
+            /** Paid Count */
+            paid_count: number;
+            /** Card Brand */
+            card_brand?: string | null;
+            /** Card Last4 */
+            card_last4?: string | null;
+            /** Access Suspended */
+            access_suspended: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Email */
+            customer_email?: string | null;
+            /** Next Due At */
+            next_due_at?: string | null;
+            /** Next Amount Minor */
+            next_amount_minor?: number | null;
+            /** Past Due Since */
+            past_due_since?: string | null;
+            /** Has Alert */
+            has_alert: boolean;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** List Price Minor */
+            list_price_minor: number;
+            /** Discount Minor */
+            discount_minor: number;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /**
+             * Plan Id
+             * @description The subscription plan, when the contract is for one.
+             */
+            plan_id?: string | null;
+            /**
+             * Last Notice Kind
+             * @description The last message the customer got about this contract.
+             */
+            last_notice_kind?: string | null;
+            /** Last Notice At */
+            last_notice_at?: string | null;
+            /** Fx Rate */
+            fx_rate?: number | null;
+            /** Status Reason */
+            status_reason?: string | null;
+            /** Schedule Error */
+            schedule_error?: string | null;
+            /** Livemode */
+            livemode: boolean;
+            /** Stripe Customer Id */
+            stripe_customer_id: string;
+            /** Stripe Schedule Id */
+            stripe_schedule_id?: string | null;
+            /** Stripe Subscription Id */
+            stripe_subscription_id?: string | null;
+            /** Installments */
+            installments: components["schemas"]["AdminInstallmentOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Consents */
+            consents: components["schemas"]["ConsentOut"][];
+        };
+        /** AdminContractRow */
+        AdminContractRow: {
+            /**
+             * Contract Id
+             * Format: uuid
+             */
+            contract_id: string;
+            /** Contract Number */
+            contract_number: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            status: components["schemas"]["ContractStatus"];
+            /** Currency Code */
+            currency_code: string;
+            /** Total Minor */
+            total_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Payments Count */
+            payments_count: number;
+            /** Paid Count */
+            paid_count: number;
+            /** Card Brand */
+            card_brand?: string | null;
+            /** Card Last4 */
+            card_last4?: string | null;
+            /** Access Suspended */
+            access_suspended: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Email */
+            customer_email?: string | null;
+            /** Next Due At */
+            next_due_at?: string | null;
+            /** Next Amount Minor */
+            next_amount_minor?: number | null;
+            /** Past Due Since */
+            past_due_since?: string | null;
+            /** Has Alert */
+            has_alert: boolean;
+        };
+        /** AdminContractsOut */
+        AdminContractsOut: {
+            /** Items */
+            items: components["schemas"]["AdminContractRow"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** AdminInstallmentOut */
+        AdminInstallmentOut: {
+            /** Number */
+            number: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            status: components["schemas"]["InstallmentStatus"];
+            /** Paid At */
+            paid_at?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Pay Url
+             * @description Stripe's secure page to pay a late one, also when the bank asks for a code.
+             */
+            pay_url?: string | null;
+            /** Failure Code */
+            failure_code?: string | null;
+            /** Next Attempt At */
+            next_attempt_at?: string | null;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Retries
+             * @description Of the two retries, how many were made.
+             */
+            retries: number;
+            /** Failure Message */
+            failure_message?: string | null;
+            /** Invoice Id */
+            invoice_id?: string | null;
+        };
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** ConsentOut */
+        ConsentOut: {
+            /** Kind */
+            kind: string;
+            /** Terms Version */
+            terms_version: string;
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+        };
+        /**
+         * ContractStatus
+         * @enum {string}
+         */
+        ContractStatus: "pending_payment" | "abandoned" | "schedule_pending" | "active" | "past_due" | "collections" | "disputed" | "completed" | "canceled";
+        /** CurrencyTotals */
+        CurrencyTotals: {
+            /** Currency Code */
+            currency_code: string;
+            /** Contracts */
+            contracts: number;
+            /** Contracted Minor */
+            contracted_minor: number;
+            /** Collected Minor */
+            collected_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Net Minor */
+            net_minor: number;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Overdue Minor */
+            overdue_minor: number;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Event Type */
+            event_type: string;
+            /** Is Alert */
+            is_alert: boolean;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            /** Admin Id */
+            admin_id?: string | null;
+            /** Admin Name */
+            admin_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * FirstPayment
+         * @enum {string}
+         */
+        FirstPayment: "equal" | "fixed" | "percent";
+        /**
+         * InstallmentStatus
+         * @enum {string}
+         */
+        InstallmentStatus: "scheduled" | "invoiced" | "failed" | "paid" | "void";
+        /** InstallmentTotalsOut */
+        InstallmentTotalsOut: {
+            /** Currencies */
+            currencies: components["schemas"]["CurrencyTotals"][];
+            /** Expected */
+            expected: components["schemas"]["MonthDue"][];
+            /** Late Contracts */
+            late_contracts: number;
+            /** Open Contracts */
+            open_contracts: number;
+            /**
+             * Late Rate
+             * @description Late contracts / open contracts.
+             */
+            late_rate: number;
+            /**
+             * Collection Rate
+             * @description Of the later payments due until now, the share collected.
+             */
+            collection_rate: number;
+        };
+        /** MonthDue */
+        MonthDue: {
+            /**
+             * Month
+             * @description YYYY-MM, by due date.
+             */
+            month: string;
+            /** Currency Code */
+            currency_code: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Number */
+            number: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             * @description UTC. The first one is paid now.
+             */
+            due_at: string;
+        };
+        /** PolicyIO */
+        PolicyIO: {
+            /**
+             * Reminder Days
+             * @description Days before a due date. 0: no reminder.
+             */
+            reminder_days: number;
+            /**
+             * Minimum Price Sar
+             * @description Products cheaper than this, in riyals, can't be paid in installments.
+             */
+            minimum_price_sar: number;
+            /**
+             * Minimum Plan Price Sar
+             * @description The same for annual subscription plans. 0: any price.
+             */
+            minimum_plan_price_sar: number;
+            /**
+             * First Retry Days
+             * @description Days after a declined payment until it is charged again.
+             */
+            first_retry_days: number;
+            /**
+             * Second Retry Days
+             * @description Days after it until the last retry. Then the team follows up.
+             */
+            second_retry_days: number;
+            /**
+             * Suspend Access
+             * @description Stop access when the first retry is declined too, until the payment.
+             */
+            suspend_access: boolean;
+        };
+        /**
+         * Stage
+         * @enum {string}
+         */
+        Stage: "not_started" | "scheduling" | "next_payment" | "first_retry" | "second_retry" | "collections" | "disputed" | "completed" | "canceled";
+        /**
+         * WorkflowOut
+         * @description `stage` and `next_at` come from the contract itself; the rest from Temporal.
+         */
+        WorkflowOut: {
+            stage: components["schemas"]["Stage"];
+            /**
+             * Next At
+             * @description When Stripe charges, or when a declined payment is charged again.
+             */
+            next_at?: string | null;
+            /**
+             * Running
+             * @description Null: Temporal didn't answer.
+             */
+            running: boolean | null;
+            /** Since */
+            since?: string | null;
+            /** Looks Again At */
+            looks_again_at?: string | null;
+            /**
+             * Error
+             * @description Why its last look failed. It goes on trying.
+             */
+            error?: string | null;
+        };
+        /** ChargeOut */
+        ChargeOut: {
+            contract: components["schemas"]["AdminContractOut"];
+            /** Number */
+            number: number;
+            /**
+             * Paid
+             * @description False: the bank declined it; the reason is on the payment.
+             */
+            paid: boolean;
+        };
+        /** SettleIn */
+        SettleIn: {
+            /**
+             * Reference
+             * @description Proof of the payment outside Stripe, e.g. a transfer number.
+             */
+            reference: string;
+            /** Reason */
+            reason: string;
+        };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Payments Count
+             * @description The first payment included.
+             */
+            payments_count: number;
+            /** @default equal */
+            first_payment_kind: components["schemas"]["FirstPayment"];
+            /**
+             * First Payment Value
+             * @description US cents for `fixed`, whole percent (1-90) for `percent`.
+             */
+            first_payment_value?: number | null;
+            /**
+             * Is Active
+             * @default false
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /** Name */
+            name: string;
+            /**
+             * Payments Count
+             * @description The first payment included.
+             */
+            payments_count: number;
+            /** @default equal */
+            first_payment_kind: components["schemas"]["FirstPayment"];
+            /**
+             * First Payment Value
+             * @description US cents for `fixed`, whole percent (1-90) for `percent`.
+             */
+            first_payment_value?: number | null;
+            /**
+             * Is Active
+             * @default false
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Examples
+             * @default {}
+             */
+            examples: {
+                [key: string]: components["schemas"]["PaymentOut"][];
+            };
+        };
+        /** TemplatesOut */
+        TemplatesOut: {
+            /**
+             * Enabled
+             * @description False: STRIPE_INSTALLMENTS_ENABLED stops new contracts everywhere.
+             */
+            enabled: boolean;
+            /**
+             * Eligible
+             * @description False: customers can't pay this product in installments, for `reason`.
+             */
+            eligible: boolean;
+            /** Reason */
+            reason?: ("live" | "not_supported" | "not_on_sale" | "below_minimum") | null;
+            /**
+             * Price Sar Minor
+             * @description Today's price in riyals, before a coupon.
+             */
+            price_sar_minor?: number | null;
+            /**
+             * Minimum Price Sar
+             * @description The minimum that applies to this product, in riyals.
+             */
+            minimum_price_sar: number;
+            /** Items */
+            items: components["schemas"]["TemplateOut"][];
+        };
+        /** ActionOut */
+        app__modules__installments__presentation__schemas__ActionOut: {
+            contract: components["schemas"]["AdminContractOut"];
+            /**
+             * Stripe Stopped
+             * @description False: Stripe didn't answer yet; it is tried again every ten minutes.
+             */
+            stripe_stopped: boolean;
         };
     };
     responses: never;
@@ -89754,6 +90656,45 @@ export interface operations {
             };
         };
     };
+    renew_my_subscription_api_v1_subscriptions_me__subscription_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                subscription_id: string;
+            };
+            cookie?: {
+                b2c_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRenewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_my_choose_x_selections_api_v1_subscriptions_me__subscription_id__selections_get: {
         parameters: {
             query?: {
@@ -95201,6 +96142,566 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contracts_api_v1_admin_installments_get: {
+        parameters: {
+            query?: {
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+                /** @description Customer, email, contract number or product. */
+                query?: string | null;
+                status?: components["schemas"]["ContractStatus"] | null;
+                /** @description Only contracts with a late payment. */
+                late?: boolean;
+                product_id?: string | null;
+                customer_id?: string | null;
+                /** @description Bought from. */
+                start?: string | null;
+                /** @description Bought until; a date alone includes that day. */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminContractsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contract_totals_api_v1_admin_installments_totals_get: {
+        parameters: {
+            query?: {
+                /** @description Customer, email, contract number or product. */
+                query?: string | null;
+                status?: components["schemas"]["ContractStatus"] | null;
+                /** @description Only contracts with a late payment. */
+                late?: boolean;
+                product_id?: string | null;
+                customer_id?: string | null;
+                /** @description Bought from. */
+                start?: string | null;
+                /** @description Bought until; a date alone includes that day. */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentTotalsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_contracts_api_v1_admin_installments_export_csv_get: {
+        parameters: {
+            query?: {
+                /** @description Customer, email, contract number or product. */
+                query?: string | null;
+                status?: components["schemas"]["ContractStatus"] | null;
+                /** @description Only contracts with a late payment. */
+                late?: boolean;
+                product_id?: string | null;
+                customer_id?: string | null;
+                /** @description Bought from. */
+                start?: string | null;
+                /** @description Bought until; a date alone includes that day. */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    installment_settings_api_v1_admin_installments_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_installment_settings_api_v1_admin_installments_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_plans_api_v1_admin_installments_products__product_id__plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_product_plan_api_v1_admin_installments_products__product_id__plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_product_plan_api_v1_admin_installments_plans__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contract_detail_api_v1_admin_installments__contract_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminContractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_contract_api_v1_admin_installments__contract_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__installments__presentation__schemas__ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_contract_api_v1_admin_installments__contract_id__settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__installments__presentation__schemas__ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_contract_api_v1_admin_installments__contract_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminContractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_contract_workflow_api_v1_admin_installments__contract_id__workflow_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contract_workflow_api_v1_admin_installments__contract_id__workflow_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    charge_contract_api_v1_admin_installments__contract_id__charge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
                 };
             };
             /** @description Validation Error */

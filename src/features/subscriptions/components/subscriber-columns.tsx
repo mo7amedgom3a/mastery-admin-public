@@ -12,6 +12,9 @@ import { INTERVAL_LABELS, labelOf, toNumber } from "../lib";
 export const paidPrice = (row: SubscriberRow): number =>
   toNumber((row.plan_snapshot?.effective_price as string | undefined) ?? (row.plan_snapshot?.price as string | undefined) ?? row.price);
 
+/** When the time already paid for ends: the prepaid date, else the current period's end. */
+export const paidUntil = (row: SubscriberRow): string => row.prepaid_until ?? row.current_period_end;
+
 /** Columns for subscriber tables; `hidePlan` on a single plan's page. */
 export function useSubscriberColumns({ hidePlan = false }: { hidePlan?: boolean } = {}): Column<SubscriberRow>[] {
   const t = useT();
@@ -41,6 +44,7 @@ export function useSubscriberColumns({ hidePlan = false }: { hidePlan?: boolean 
     { key: "status", header: t("الحالة", "Status"), exportValue: (r) => r.status, cell: (r) => (
       <span className="ma-cell-flex">
         <Badge def={subscriberStatusBadge(r.status)} />
+        {r.prepaid_until && r.status === "active" ? <span className="ma-cell-sub">{t("مدفوع مقدماً", "paid in advance")}</span> : null}
         {r.cancel_at_period_end && r.status === "active" ? <span className="ma-cell-sub">{t("يُلغى بنهاية الفترة", "cancels at period end")}</span> : null}
       </span>
     ) },
@@ -50,7 +54,7 @@ export function useSubscriberColumns({ hidePlan = false }: { hidePlan?: boolean 
     },
     { key: "seats", header: t("المقاعد", "Seats"), align: "end", exportKind: "number", exportValue: (r) => r.seat_limit, cell: (r) => <span className="ma-num">{r.seat_limit}</span> },
     { key: "started", header: t("بدأ", "Started"), exportKind: "date", exportValue: (r) => r.created_at ?? null, cell: (r) => formatDate(r.created_at) },
-    { key: "period_end", header: t("نهاية الفترة", "Period ends"), exportKind: "date", exportValue: (r) => r.current_period_end, cell: (r) => formatDate(r.current_period_end) },
+    { key: "period_end", header: t("مدفوع حتى", "Paid until"), exportKind: "date", exportValue: paidUntil, cell: (r) => formatDate(paidUntil(r)) },
   ];
   return hidePlan ? columns.filter((c) => c.key !== "plan") : columns;
 }
