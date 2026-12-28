@@ -140,6 +140,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "studio.publish": CATALOG_PUBLISH,
   "certificates.write": ["admin:certificates:write", "admin:catalog:write"],
   "certificates.issue": ["admin:certificates:issue"],
+  // The name printed on a customer's LMS certificates; the API takes no catalog scope here.
+  "certificates.name": ["admin:certificates:write", "admin:certificates:issue"],
   "fulfillment.write": ["admin:fulfillment:write"],
   "customers.write": ["admin:customers:write", "admin:customers:create", "admin:customers:update"],
   // Bulk access grants (SEC-39): need BOTH of these; check each (`useCan("customers.bulk_grant") && useCan("customers.write_full")`).

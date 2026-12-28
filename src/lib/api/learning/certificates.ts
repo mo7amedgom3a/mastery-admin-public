@@ -34,6 +34,9 @@ type LmsListOp = "list_lms_certificates_api_v1_admin_certificates_lms_get";
 type LmsVisibilityOp =
   "set_lms_certificate_visibility_api_v1_admin_certificates_lms__public_code__visibility_put";
 
+type LmsCustomerNameOp =
+  "correct_customer_certificate_name_api_v1_admin_certificates_lms_customers__customer_id__name_put";
+
 export type CertificateSettings = SuccessResponse<GetSettingsOp>;
 export type CertificateSettingsInput = RequestBody<PutSettingsOp>;
 export type CertificateSignatory = CertificateSettingsInput["signatories"][number];
@@ -70,6 +73,8 @@ export type LmsCertificatesParams = QueryParams<LmsListOp>;
 export type LmsAdminCertificatePage = SuccessResponse<LmsListOp>;
 export type LmsAdminCertificate = LmsAdminCertificatePage["items"][number];
 export type LmsCertificateVisibilityInput = RequestBody<LmsVisibilityOp>;
+export type CustomerCertificateNameInput = RequestBody<LmsCustomerNameOp>;
+export type CustomerCertificateName = SuccessResponse<LmsCustomerNameOp>;
 
 export const certificatePaths = {
   settings: "admin/catalog/products/{product_ref}/certificate-settings",
@@ -92,6 +97,7 @@ export const certificatePaths = {
   signatures: "admin/certificates/signatures",
   issuer: "admin/certificates/issuer",
   lmsList: "admin/certificates/lms",
+  lmsCustomerName: "admin/certificates/lms/customers/{customer_id}/name",
   lmsVisibility: "admin/certificates/lms/{public_code}/visibility",
 } as const;
 
@@ -243,6 +249,17 @@ export function setLmsCertificateVisibility(
   body: LmsCertificateVisibilityInput,
 ): Promise<LmsAdminCertificate> {
   return apiPut(certificatePaths.lmsVisibility, { path: { public_code }, body });
+}
+
+/**
+ * `PUT /admin/certificates/lms/customers/{customer_id}/name`. Puts the name on every LMS certificate of the
+ * customer (issued ones too) and in the LMS. `lms_updated: false` = the LMS gets it within minutes. Audited.
+ */
+export function correctCustomerCertificateName(
+  customer_id: string,
+  body: CustomerCertificateNameInput,
+): Promise<CustomerCertificateName> {
+  return apiPut(certificatePaths.lmsCustomerName, { path: { customer_id }, body });
 }
 
 export const certificateQueries = {
