@@ -1,5 +1,5 @@
 import type { BadgeDef } from "@/components/ui/kit";
-import type { InstallmentContractStatus, InstallmentPayment, InstallmentPlans, InstallmentWorkflow } from "@/lib/api";
+import type { InstallmentContractStatus, InstallmentMode, InstallmentPayment, InstallmentPlans, InstallmentWorkflow } from "@/lib/api";
 
 /** Statuses staff can filter by; a payment page that was never paid is not listed. */
 export const CONTRACT_STATUS: Record<InstallmentContractStatus, BadgeDef> = {
@@ -37,9 +37,17 @@ export const STAGE: Record<InstallmentWorkflow["stage"], BadgeDef> = {
   canceled: { label: { ar: "ملغى", en: "Cancelled" }, tone: "neutral" },
 };
 
-export const NOT_ALLOWED: Record<Exclude<NonNullable<InstallmentPlans["reason"]>, "below_minimum">, { ar: string; en: string }> = {
+/** Who decides whether a product has installments. */
+export const MODE: Record<InstallmentMode, { ar: string; en: string }> = {
+  default: { ar: "حسب نطاق السعر", en: "By price range" },
+  on: { ar: "متاح دائمًا", en: "Always on" },
+  off: { ar: "موقوف", en: "Off" },
+};
+
+export const NOT_ALLOWED: Record<Exclude<NonNullable<InstallmentPlans["reason"]>, "below_minimum" | "above_maximum">, { ar: string; en: string }> = {
   live: { ar: "الدبلومات المباشرة، والحزم التي تضم واحدًا منها، لا تُباع بالتقسيط.", en: "Live diplomas, and packages that include one, aren't sold in installments." },
   not_supported: { ar: "هذا النوع لا يُباع بالتقسيط. باقات الاشتراك: السنوية للأفراد فقط.", en: "This kind of product isn't sold in installments. For subscriptions, only annual plans for individuals." },
+  switched_off: { ar: "أوقف الفريق التقسيط لهذا المنتج.", en: "Your team switched installments off for this product." },
   not_on_sale: { ar: "يجب أن يكون المنتج منشورًا وله سعر.", en: "The product must be published and have a price." },
 };
 

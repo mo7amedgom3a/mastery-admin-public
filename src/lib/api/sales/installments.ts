@@ -12,6 +12,9 @@ type CancelOp = "cancel_contract_api_v1_admin_installments__contract_id__cancel_
 type SettleOp = "settle_contract_api_v1_admin_installments__contract_id__settle_post";
 type SettingsOp = "installment_settings_api_v1_admin_installments_settings_get";
 type PlansOp = "product_plans_api_v1_admin_installments_products__product_id__plans_get";
+type ProductsOp = "installment_products_api_v1_admin_installments_products_get";
+type ModeOp = "switch_products_api_v1_admin_installments_products_mode_put";
+type DefaultPlansOp = "default_plans_api_v1_admin_installments_default_plans_get";
 type ChargeOp = "charge_contract_api_v1_admin_installments__contract_id__charge_post";
 type WorkflowOp = "contract_workflow_api_v1_admin_installments__contract_id__workflow_get";
 type SavePlanOp = "change_product_plan_api_v1_admin_installments_plans__template_id__put";
@@ -28,6 +31,10 @@ export type InstallmentPolicy = SuccessResponse<SettingsOp>;
 export type InstallmentPlans = SuccessResponse<PlansOp>;
 export type InstallmentPlan = InstallmentPlans["items"][number];
 export type InstallmentPlanInput = RequestBody<SavePlanOp>;
+export type InstallmentMode = InstallmentPlans["mode"];
+export type InstallmentProductsParams = QueryParams<ProductsOp>;
+export type InstallmentProductPage = SuccessResponse<ProductsOp>;
+export type InstallmentProduct = InstallmentProductPage["items"][number];
 export type InstallmentWorkflow = SuccessResponse<WorkflowOp>;
 export type InstallmentStopResult = SuccessResponse<CancelOp>;
 
@@ -40,7 +47,10 @@ export const installmentsKeys = {
   detail: (contractId: string) => ["sales", "installments", "detail", contractId] as const,
   workflow: (contractId: string) => ["sales", "installments", "workflow", contractId] as const,
   settings: ["sales", "installments", "settings"] as const,
+  allPlans: ["sales", "installments", "plans"] as const,
   plans: (productId: string) => ["sales", "installments", "plans", productId] as const,
+  defaultPlans: ["sales", "installments", "plans", "default"] as const,
+  products: ["sales", "installments", "products"] as const,
 };
 
 export function listInstallmentContracts(params: InstallmentsParams = {}): Promise<InstallmentContractPage> {
@@ -84,10 +94,23 @@ export function saveInstallmentPolicy(body: InstallmentPolicy): Promise<Installm
   return apiPut(`${base}/settings`, { body });
 }
 
-export function saveInstallmentPlan(product_id: string, template_id: string | null, body: InstallmentPlanInput): Promise<unknown> {
+/** Published products and whether customers can pay each in installments. */
+export function listInstallmentProducts(params: InstallmentProductsParams = {}): Promise<InstallmentProductPage> {
+  return apiGet(`${base}/products`, { query: params });
+}
+
+/** Installments always on, always off, or by the price range (`default`), for these products. New purchases only. Audited. */
+export function switchInstallmentProducts(body: RequestBody<ModeOp>): Promise<SuccessResponse<ModeOp>> {
+  return apiPut(`${base}/products/mode`, { body });
+}
+
+/** `product_id` null: a default plan, for every product without a plan of its own. */
+export function saveInstallmentPlan(product_id: string | null, template_id: string | null, body: InstallmentPlanInput): Promise<unknown> {
   return template_id
     ? apiPut(`${base}/plans/{template_id}`, { path: { template_id }, body })
-    : apiPost(`${base}/products/{product_id}/plans`, { path: { product_id }, body });
+    : product_id
+      ? apiPost(`${base}/products/{product_id}/plans`, { path: { product_id }, body })
+      : apiPost(`${base}/default-plans`, { body });
 }
 
 export const installmentsQueries = {
@@ -98,6 +121,7 @@ export const installmentsQueries = {
   workflow: (contract_id: string) =>
     queryOptions({ queryKey: installmentsKeys.workflow(contract_id), queryFn: (): Promise<InstallmentWorkflow> => apiGet(`${base}/{contract_id}/workflow`, { path: { contract_id } }) }),
   settings: () => queryOptions({ queryKey: installmentsKeys.settings, queryFn: (): Promise<InstallmentPolicy> => apiGet(`${base}/settings`) }),
+  defaultPlans: () => queryOptions({ queryKey: installmentsKeys.defaultPlans, queryFn: (): Promise<SuccessResponse<DefaultPlansOp>> => apiGet(`${base}/default-plans`) }),
   plans: (product_id: string) =>
     queryOptions({ queryKey: installmentsKeys.plans(product_id), queryFn: (): Promise<InstallmentPlans> => apiGet(`${base}/products/{product_id}/plans`, { path: { product_id } }) }),
 };

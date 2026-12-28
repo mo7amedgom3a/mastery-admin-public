@@ -20406,6 +20406,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/installments/default-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Default Plans
+         * @description The plans of every product that has none of its own.
+         */
+        get: operations["default_plans_api_v1_admin_installments_default_plans_get"];
+        put?: never;
+        /** Add Default Plan */
+        post: operations["add_default_plan_api_v1_admin_installments_default_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/products/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Products
+         * @description Installments always on or always off for these products, or the price range decides again. New purchases only.
+         */
+        put: operations["switch_products_api_v1_admin_installments_products_mode_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/installments/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Installment Products
+         * @description Published products, dearest first, and whether each has installments. Annual subscription plans have their own page.
+         */
+        get: operations["installment_products_api_v1_admin_installments_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/installments/{contract_id}/workflow": {
         parameters: {
             query?: never;
@@ -52039,10 +52100,21 @@ export interface components {
              */
             reminder_days: number;
             /**
+             * Is Enabled
+             * @description False: nobody can start a new contract. Contracts that began go on.
+             * @default true
+             */
+            is_enabled: boolean;
+            /**
              * Minimum Price Sar
-             * @description Products cheaper than this, in riyals, can't be paid in installments.
+             * @description Products cheaper than this, in riyals, have no installments. 0: any price.
              */
             minimum_price_sar: number;
+            /**
+             * Maximum Price Sar
+             * @description Nor do products dearer than this. Null: no upper limit.
+             */
+            maximum_price_sar?: number | null;
             /**
              * Minimum Plan Price Sar
              * @description The same for annual subscription plans. 0: any price.
@@ -52176,9 +52248,9 @@ export interface components {
             template_id: string;
             /**
              * Product Id
-             * Format: uuid
+             * @description Null: a default plan, for every product without a plan of its own.
              */
-            product_id: string;
+            product_id?: string | null;
             /**
              * Examples
              * @default {}
@@ -52191,7 +52263,7 @@ export interface components {
         TemplatesOut: {
             /**
              * Enabled
-             * @description False: STRIPE_INSTALLMENTS_ENABLED stops new contracts everywhere.
+             * @description False: new contracts are stopped everywhere, in the settings or by STRIPE_INSTALLMENTS_ENABLED.
              */
             enabled: boolean;
             /**
@@ -52200,7 +52272,12 @@ export interface components {
              */
             eligible: boolean;
             /** Reason */
-            reason?: ("live" | "not_supported" | "not_on_sale" | "below_minimum") | null;
+            reason?: ("live" | "not_supported" | "not_on_sale" | "switched_off" | "below_minimum" | "above_maximum") | null;
+            /**
+             * @description `on` / `off`: set for this product. `default`: the price range decides.
+             * @default default
+             */
+            mode: components["schemas"]["Mode"];
             /**
              * Price Sar Minor
              * @description Today's price in riyals, before a coupon.
@@ -52211,6 +52288,82 @@ export interface components {
              * @description The minimum that applies to this product, in riyals.
              */
             minimum_price_sar: number;
+            /**
+             * Maximum Price Sar
+             * @description The maximum that applies to it. Null: none.
+             */
+            maximum_price_sar?: number | null;
+            /**
+             * Items
+             * @description Its own plans, then the default ones, which count only while it has no active plan of its own.
+             */
+            items: components["schemas"]["TemplateOut"][];
+        };
+        /**
+         * Mode
+         * @description Whether one product has installments.
+         * @enum {string}
+         */
+        Mode: "default" | "on" | "off";
+        /** InstallmentProductsOut */
+        InstallmentProductsOut: {
+            /** Items */
+            items: components["schemas"]["InstallmentProductOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Default Plans */
+            default_plans: number;
+            /** Minimum Price Sar */
+            minimum_price_sar: number;
+            /** Maximum Price Sar */
+            maximum_price_sar?: number | null;
+        };
+        /** InstallmentProductOut */
+        InstallmentProductOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Title */
+            title: string;
+            /** Product Type */
+            product_type: string;
+            /** Price Usd */
+            price_usd: number;
+            /** Price Sar */
+            price_sar: number;
+            mode: components["schemas"]["Mode"];
+            /**
+             * Offered
+             * @description Customers can pay it in installments, while installments are enabled.
+             */
+            offered: boolean;
+            /**
+             * Own Plans
+             * @description Active plans of its own. 0: the default plans.
+             */
+            own_plans: number;
+        };
+        /** ProductModeOut */
+        ProductModeOut: {
+            /** Changed */
+            changed: number;
+        };
+        /** ProductModeIn */
+        ProductModeIn: {
+            /** Product Ids */
+            product_ids: string[];
+            mode: components["schemas"]["Mode"];
+        };
+        /** DefaultPlansOut */
+        DefaultPlansOut: {
             /** Items */
             items: components["schemas"]["TemplateOut"][];
         };
@@ -96634,6 +96787,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_default_plan_api_v1_admin_installments_default_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    default_plans_api_v1_admin_installments_default_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_products_api_v1_admin_installments_products_mode_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    installment_products_api_v1_admin_installments_products_get: {
+        parameters: {
+            query?: {
+                /** @description Title or slug. */
+                query?: string | null;
+                product_type?: ("course" | "diploma" | "package" | "bundle" | "curriculum") | null;
+                /** @description `changed`: switched on or off by staff. */
+                state?: ("on" | "off" | "changed") | null;
+                /** @description Page size (max items returned). */
+                limit?: number;
+                /** @description Number of items to skip (for paging). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentProductsOut"];
                 };
             };
             /** @description Validation Error */

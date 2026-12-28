@@ -183,7 +183,7 @@ export default function SubscriptionPlanDetailPage() {
               {p && tab === "labs" ? <PlanLabsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "benefits" ? <PlanBenefitsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "discount" ? <PlanDiscountTab key={p.updated_at ?? ""} plan={p} /> : null}
-              {p && tab === "installments" ? <InstallmentPlans productId={p.product_id} prepaidYears={p.prepaid_year_options ?? []} /> : null}
+              {p && tab === "installments" ? <InstallmentPlans productId={p.product_id} subscription /> : null}
               {p && tab === "subscribers" ? <PlanSubscribersTab plan={p} /> : null}
             </PageState>
           </div>
