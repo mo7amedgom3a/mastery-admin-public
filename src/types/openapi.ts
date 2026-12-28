@@ -9604,6 +9604,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/certificates/lms/customers/{customer_id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct a customer's name on their LMS certificates
+         * @description Puts the English name on every LMS certificate of the customer, issued ones included, and in the LMS. Audited. Requires `admin:certificates:write` or `issue`.
+         */
+        put: operations["correct_customer_certificate_name_api_v1_admin_certificates_lms_customers__customer_id__name_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/certificates/lms/{public_code}/visibility": {
         parameters: {
             query?: never;
@@ -31569,6 +31589,36 @@ export interface components {
         CustomerCancelBookingRequest: {
             /** Reason */
             reason?: string | null;
+        };
+        /** CustomerCertificateNameIn */
+        CustomerCertificateNameIn: {
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @description Why, kept in the audit log.
+             */
+            reason?: string | null;
+        };
+        /** CustomerCertificateNameOut */
+        CustomerCertificateNameOut: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Certificates
+             * @description LMS certificates of the customer that print the name now.
+             */
+            certificates: number;
+            /**
+             * Lms Updated
+             * @description False: the LMS didn't take it yet; it is sent again within minutes.
+             */
+            lms_updated: boolean;
         };
         /** CustomerContextResponse */
         CustomerContextResponse: {
@@ -72560,6 +72610,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsAdminCertificatePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_customer_certificate_name_api_v1_admin_certificates_lms_customers__customer_id__name_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCertificateNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCertificateNameOut"];
                 };
             };
             /** @description Validation Error */

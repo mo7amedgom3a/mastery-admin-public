@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { certificateKeys, certificateQueries, setLmsCertificateVisibility, type LmsAdminCertificate } from "@/lib/api";
+import { LmsNameCorrection } from "@/features/certificates/components/lms-name-correction";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
@@ -20,8 +21,8 @@ export function LmsIssuerNote({ style }: { style?: React.CSSProperties }) {
   return (
     <p className="ma-help" style={{ margin: 0, ...style }}>
       {t(
-        "تُصدر الشهادات من منصة LMS بتصميمها الموحد. يتحكم هذا القسم في ظهورها للمتعلمين فقط.",
-        "Certificates are issued by the LMS in its unified design. This section only controls whether learners see them.",
+        "تُصدر الشهادات من منصة LMS بتصميمها الموحد. من هنا تتحكم في ظهورها للمتعلمين وتصحح الاسم المطبوع عليها.",
+        "Certificates are issued by the LMS in its unified design. Here you control whether learners see them and correct the printed name.",
       )}
     </p>
   );
@@ -30,12 +31,14 @@ export function LmsIssuerNote({ style }: { style?: React.CSSProperties }) {
 /**
  * Certificates issued by the LMS (the only issuer while the backend reports `lms`). Admins search them, open
  * the public verification page, and hide one from the learner's certificates page and download (public
- * verification is unaffected) or show it again.
+ * verification is unaffected) or show it again, and correct the name printed on a customer's certificates.
  */
 export function LmsCertificates() {
   const t = useT();
   const queryClient = useQueryClient();
   const canWrite = useCan("certificates.write");
+  const canRename = useCan("certificates.name");
+  const [correcting, setCorrecting] = useState<LmsAdminCertificate | null>(null);
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
   const [hiding, setHiding] = useState<LmsAdminCertificate | null>(null);
@@ -143,6 +146,9 @@ export function LmsCertificates() {
                   label={t("صفحة التحقق", "Verify page")}
                   onClick={() => window.open(row.verify_url, "_blank", "noopener")}
                 />
+                {canRename && row.customer_id ? (
+                  <Button sm kind="soft" label={t("تصحيح الاسم", "Correct name")} onClick={() => setCorrecting(row)} />
+                ) : null}
                 {canWrite ? (
                   row.hidden ? (
                     <Button
@@ -207,6 +213,10 @@ export function LmsCertificates() {
         />
         <ErrorAlert error={visibility.error} />
       </Modal>
+
+      {correcting ? (
+        <LmsNameCorrection key={correcting.public_code} certificate={correcting} onClose={() => setCorrecting(null)} />
+      ) : null}
     </Card>
   );
 }

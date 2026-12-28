@@ -44867,6 +44867,83 @@
         }
       }
     },
+    "/api/v1/admin/certificates/lms/customers/{customer_id}/name": {
+      "put": {
+        "tags": [
+          "Admin Certificates"
+        ],
+        "summary": "Correct a customer's name on their LMS certificates",
+        "description": "Puts the English name on every LMS certificate of the customer, issued ones included, and in the LMS. Audited. Requires `admin:certificates:write` or `issue`.",
+        "operationId": "correct_customer_certificate_name_api_v1_admin_certificates_lms_customers__customer_id__name_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerCertificateNameIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerCertificateNameOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/certificates/lms/{public_code}/visibility": {
       "put": {
         "tags": [
@@ -128859,6 +128936,66 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CustomerCancelBookingRequest"
+      },
+      "CustomerCertificateNameIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why, kept in the audit log."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CustomerCertificateNameIn"
+      },
+      "CustomerCertificateNameOut": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "certificates": {
+            "type": "integer",
+            "title": "Certificates",
+            "description": "LMS certificates of the customer that print the name now."
+          },
+          "lms_updated": {
+            "type": "boolean",
+            "title": "Lms Updated",
+            "description": "False: the LMS didn't take it yet; it is sent again within minutes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "certificates",
+          "lms_updated"
+        ],
+        "title": "CustomerCertificateNameOut"
       },
       "CustomerContextResponse": {
         "properties": {
