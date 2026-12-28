@@ -43,6 +43,8 @@ export default function SubscriberDetailPage() {
   const discount = snapshot.discount as { label?: string | null; discount_type?: string; value?: string } | null | undefined;
   // A gift from another customer: paid once, ends on its date, and can't be resumed.
   const giftedOnce = snapshot.fixed_term === true;
+  // Paid once for one or more years: nothing renews, so there is nothing to cancel at period end or resume.
+  const prepaidUntil = s?.prepaid_until ?? null;
   const live = s && (s.status === "active" || s.status === "past_due");
 
   return (
@@ -54,7 +56,7 @@ export default function SubscriberDetailPage() {
         sub={s?.customer_email ? <bdi>{s.customer_email}</bdi> : undefined}
         actions={live && can("subscribersManage.manage") ? (
           <>
-            {giftedOnce ? null : s.cancel_at_period_end ? (
+            {giftedOnce || prepaidUntil ? null : s.cancel_at_period_end ? (
               <Button sm kind="primary" label={t("استئناف", "Resume")} onClick={() => setAction("resume")} />
             ) : (
               <Button sm kind="soft" label={t("إلغاء بنهاية الفترة", "Cancel at period end")} onClick={() => setAction("cancel_period_end")} />
@@ -71,7 +73,13 @@ export default function SubscriberDetailPage() {
             "The customer's access to plan resources is suspended until Stripe collects the payment, then comes back automatically.")}
         </Alert>
       ) : null}
-      {live && s.cancel_at_period_end ? (
+      {live && prepaidUntil ? (
+        <Alert kind="info" title={t("مدفوع مقدماً", "Paid in advance")}>
+          {t(`مدفوع حتى ${formatDate(prepaidUntil)} ولا يتجدد تلقائياً. نذكّر العميل قبل انتهائه ليدفع مدة جديدة.`,
+            `Paid until ${formatDate(prepaidUntil)} and doesn't renew by itself. The customer is reminded before it ends to pay for more time.`)}
+        </Alert>
+      ) : null}
+      {live && !prepaidUntil && s.cancel_at_period_end ? (
         <Alert kind="info" title={giftedOnce ? t("اشتراك هدية", "Gifted subscription") : t("إلغاء مجدول", "Cancellation scheduled")}>
           {giftedOnce
             ? t(`دفع ثمنه عميل آخر مرة واحدة. ينتهي في ${formatDate(s.current_period_end)} ولا يتجدد.`, `Paid once by another customer. It ends on ${formatDate(s.current_period_end)} and never renews.`)
@@ -89,6 +97,7 @@ export default function SubscriberDetailPage() {
                   [t("العميل", "Customer"), <AppLink key="c" className="ma-link" to={`/customers/${s.customer_id}`}><bdi>{s.customer_email ?? s.customer_id}</bdi></AppLink>],
                   ...(s.company_name ? ([[t("الشركة", "Company"), s.company_name]] as [string, string][]) : []),
                   [t("الفترة الحالية", "Current period"), `${formatDate(s.current_period_start)} → ${formatDate(s.current_period_end)}`],
+                  ...(prepaidUntil ? ([[t("مدفوع حتى", "Paid until"), formatDate(prepaidUntil)]] as [string, string][]) : []),
                   [t("التجديد التلقائي", "Auto-renew"), s.auto_renew && !s.cancel_at_period_end ? t("نعم", "Yes") : t("لا", "No")],
                   ...(s.canceled_at ? ([[t("أُلغي في", "Canceled at"), formatDateTime(s.canceled_at)]] as [string, string][]) : []),
                   [t("اشترك في", "Subscribed"), formatDateTime(s.created_at)],

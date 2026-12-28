@@ -14,6 +14,7 @@ export type DetailTab =
   | "availability"
   | "live_diploma"
   | "orders"
+  | "installments"
   | "access"
   | "report"
   | "certificate"

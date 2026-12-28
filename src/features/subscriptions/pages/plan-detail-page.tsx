@@ -11,6 +11,9 @@ import { PageState } from "@/components/ui/primitives";
 
 import { PlanFunnel } from "../components/funnel";
 import { PlanActions } from "../components/plan-actions";
+import { InstallmentPlans } from "@/features/sales/installments/plans";
+import { useCan } from "@/lib/permissions";
+
 import { PlanBenefitsTab } from "../components/plan-benefits-tab";
 import { PlanCard } from "../components/plan-card";
 import { PlanCardItemsTab } from "../components/plan-card-items-tab";
@@ -24,7 +27,7 @@ import { PlanResourcesTab } from "../components/plan-resources-tab";
 import { PlanSubscribersTab } from "../components/plan-subscribers-tab";
 import { AUDIENCE_LABELS, INTERVAL_LABELS, adminPlanToPreview, PLAN_TYPE_LABELS, labelOf, planTitle, toNumber, useStatsWindow } from "../lib";
 
-type Tab = "overview" | "details" | "card" | "features" | "resources" | "labs" | "benefits" | "discount" | "subscribers";
+type Tab = "overview" | "details" | "card" | "features" | "resources" | "labs" | "benefits" | "discount" | "installments" | "subscribers";
 
 /** Tabs whose edits change what customers see, so the live storefront preview sits beside them. */
 const PREVIEW_TABS = new Set<Tab>(["overview", "details", "card", "features", "resources", "discount"]);
@@ -129,6 +132,8 @@ export default function SubscriptionPlanDetailPage() {
   const [previewOpen, setPreviewOpen] = useState(true);
   const withPreview = previewOpen && PREVIEW_TABS.has(tab);
 
+  const canSeeInstallments = useCan("installments.plans");
+
   const tabs: [Tab, string][] = [
     ["overview", t("نظرة عامة", "Overview")],
     ["details", t("البيانات والسعر", "Details & price")],
@@ -138,6 +143,7 @@ export default function SubscriptionPlanDetailPage() {
     ["labs", t("المعامل", "Labs")],
     ["benefits", t("الاستحقاقات", "Benefits")],
     ["discount", t("الخصم", "Discount")],
+    ...(canSeeInstallments ? [["installments", t("التقسيط", "Installments")] as [Tab, string]] : []),
     ["subscribers", t("المشتركون", "Subscribers")],
   ];
   const select = (next: Tab) => setParams((prev) => { const n = new URLSearchParams(prev); n.set("tab", next); return n; }, { replace: true });
@@ -177,6 +183,7 @@ export default function SubscriptionPlanDetailPage() {
               {p && tab === "labs" ? <PlanLabsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "benefits" ? <PlanBenefitsTab key={p.updated_at ?? ""} plan={p} /> : null}
               {p && tab === "discount" ? <PlanDiscountTab key={p.updated_at ?? ""} plan={p} /> : null}
+              {p && tab === "installments" ? <InstallmentPlans productId={p.product_id} prepaidYears={p.prepaid_year_options ?? []} /> : null}
               {p && tab === "subscribers" ? <PlanSubscribersTab plan={p} /> : null}
             </PageState>
           </div>

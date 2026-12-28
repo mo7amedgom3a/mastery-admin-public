@@ -137,8 +137,10 @@ export function SubscriberExtendModal({ subscription, onClose }: { subscription:
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const days = choice === "custom" ? Number.parseInt(custom, 10) : Number.parseInt(choice, 10);
   const valid = reason.trim().length >= 3 && Number.isFinite(days) && days >= 1 && days <= 365;
+  // A prepaid plan moves its paid-until date.
+  const end = subscription.prepaid_until ?? subscription.current_period_end;
   const preview = Number.isFinite(days)
-    ? new Date(new Date(subscription.current_period_end).getTime() + days * DAY_MS).toISOString()
+    ? new Date(new Date(end).getTime() + days * DAY_MS).toISOString()
     : null;
 
   const extend = useMutation({
@@ -175,8 +177,8 @@ export function SubscriberExtendModal({ subscription, onClose }: { subscription:
         ) : null}
         <Dl
           rows={[
-            [t("نهاية الفترة الحالية", "Current period end"), formatDate(subscription.current_period_end)],
-            [t("النهاية الجديدة", "New period end"), formatDate(preview)],
+            [subscription.prepaid_until ? t("مدفوع حتى", "Paid until") : t("نهاية الفترة الحالية", "Current period end"), formatDate(end)],
+            [t("النهاية الجديدة", "New end"), formatDate(preview)],
           ]}
         />
         <p className="ma-help" style={{ margin: 0 }}>

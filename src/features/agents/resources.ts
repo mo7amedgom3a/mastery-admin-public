@@ -53,6 +53,12 @@ const PAGES: Record<string, { noun: Words; area: Words; page: (r: AgentResource)
     page: (r) => `/sales/orders/${r.id}`,
     list: "/sales/orders",
   },
+  installment_contract: {
+    noun: { ar: "عقد تقسيط", en: "installment contract" },
+    area: { ar: "التقسيط المباشر", en: "Installments" },
+    page: (r) => `/sales/installments/${r.id}`,
+    list: "/sales/installments",
+  },
   refund_case: {
     noun: { ar: "حالة استرداد", en: "refund case" },
     area: { ar: "الاستردادات", en: "Refunds" },

@@ -15,6 +15,10 @@ import { usePlanPreviewPatch } from "./plan-preview-draft";
 type PlanType = "standard" | "full_library" | "choose_x";
 type Interval = "month" | "year";
 
+/** The years offered until an admin changes them (the backend's default). */
+const DEFAULT_PREPAID_YEARS = [1, 2, 3];
+const PREPAID_YEAR_CHOICES = [1, 2, 3, 4, 5];
+
 /** Edit plan terms and bilingual content (`PUT /admin/subscriptions/plans/{id}`). */
 export function PlanDetailsTab({ plan }: { plan: SubscriptionPlan }) {
   const t = useT();
@@ -31,6 +35,8 @@ export function PlanDetailsTab({ plan }: { plan: SubscriptionPlan }) {
   const [maxReplacements, setMaxReplacements] = useState(plan.max_replacements_per_period != null ? String(plan.max_replacements_per_period) : "");
   const [maxSeats, setMaxSeats] = useState(String(plan.max_seats ?? 1));
   const [minSeats, setMinSeats] = useState(String(plan.min_seats ?? 1));
+  const [prepaidYears, setPrepaidYears] = useState<number[]>(plan.prepaid_years ?? DEFAULT_PREPAID_YEARS);
+  const [prepaidTouched, setPrepaidTouched] = useState(false);
   const [thumbnail, setThumbnail] = useState(plan.thumbnail_url ?? "");
   const [featured, setFeatured] = useState(Boolean(plan.is_featured));
   const [content, setContent] = useState({
@@ -51,6 +57,8 @@ export function PlanDetailsTab({ plan }: { plan: SubscriptionPlan }) {
   const effectiveInterval: Interval = chooseX ? "year" : interval;
   const company = plan.audience_type === "company";
   const priceNumber = Number(price);
+  // Only annual plans for individuals can be paid in advance.
+  const canPrepay = !company && effectiveInterval === "year";
 
   const termsChanged =
     priceNumber !== toNumber(plan.price) ||
@@ -92,6 +100,8 @@ export function PlanDetailsTab({ plan }: { plan: SubscriptionPlan }) {
         max_replacements_per_period: chooseX && maxReplacements.trim() !== "" ? Number(maxReplacements) : null,
         max_seats: company ? Math.max(1, Number(maxSeats) || 1) : 1,
         min_seats: company ? Math.max(1, Number(minSeats) || 1) : 1,
+        // Sent only when changed: a plan left alone keeps following the default years.
+        ...(prepaidTouched ? { prepaid_years: prepaidYears.toSorted((a, b) => a - b) } : {}),
         thumbnail_url: thumbnail.trim(),
         is_featured: featured,
         translations: [
@@ -176,6 +186,34 @@ export function PlanDetailsTab({ plan }: { plan: SubscriptionPlan }) {
                 </>
               ) : null}
             </div>
+            {canPrepay ? (
+              <fieldset className="ma-field" style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend className="ma-label" style={{ padding: 0 }}>
+                  {t("سنوات الدفع المقدم (تمارا أو بطاقة)", "Years payable in advance (Tamara or card)")}
+                </legend>
+                <div className="ma-cell-flex" style={{ gap: "var(--space-4)", flexWrap: "wrap" }}>
+                  {[...new Set([...PREPAID_YEAR_CHOICES, ...prepaidYears])].toSorted((a, b) => a - b).map((years) => (
+                    <label key={years} className="ma-cell-flex" style={{ gap: "6px" }}>
+                      <input
+                        type="checkbox"
+                        checked={prepaidYears.includes(years)}
+                        onChange={(event) => {
+                          setPrepaidTouched(true);
+                          setPrepaidYears((prev) => (event.target.checked ? [...prev, years] : prev.filter((value) => value !== years)));
+                        }}
+                      />
+                      {years === 1 ? t("سنة", "1 year") : years === 2 ? t("سنتان", "2 years") : t(`${years} سنوات`, `${years} years`)}
+                    </label>
+                  ))}
+                </div>
+                <span className="ma-help">
+                  {prepaidYears.length === 0
+                    ? t("لن يُعرض الدفع المقدم لهذه الباقة، فلا يمكن شراؤها عبر تمارا.", "Paying in advance isn't offered, so the plan can't be bought with Tamara.")
+                    : t("يدفع العميل المدة كلها مرة واحدة دون تجديد تلقائي، ونذكّره قبل انتهائها. لتمارا حد أقصى للمبلغ، فقد لا تتاح للمدد الأطول.",
+                        "The customer pays the whole time once, with no automatic renewal, and is reminded before it ends. Tamara has a maximum amount, so longer times may not be available with it.")}
+                </span>
+              </fieldset>
+            ) : null}
             {termsChanged ? (
               <Alert kind="warning" title={t(`سيُنشأ الإصدار ${plan.version + 1} من الباقة`, `This creates version ${plan.version + 1} of the plan`)}>
                 {t(
