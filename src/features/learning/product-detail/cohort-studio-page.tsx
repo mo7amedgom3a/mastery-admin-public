@@ -4,11 +4,13 @@ import { useParams } from "react-router-dom";
 import { Eye, EyeOff, Monitor, Smartphone } from "lucide-react";
 
 import {
+  getCohort,
   liveDiplomaKeys,
   liveDiplomaQueries,
   productQueries,
   saveCohortVersion,
   studioKeys,
+  updateCohort,
   type Cohort,
   type CohortVersion,
   type CohortVersionView,
@@ -25,6 +27,8 @@ import { productTabHref, refParam } from "@/lib/refs";
 
 import { CohortStatusBadge, EnrollmentActions } from "./components/cohort-enrollment";
 import { CohortStudioForm } from "./components/cohort-studio-form";
+import { LmsCourseField } from "./components/lms-course-field";
+import { isLmsId } from "./components/lms-id";
 
 /** `/learning/catalog/:productId/cohorts/:cohortId/studio`: one live cohort's own page, price and files. */
 export default function CohortStudioPage() {
@@ -51,11 +55,34 @@ function editable(view: CohortVersionView): CohortVersion {
   return version;
 }
 
+/** Changes only the cohort's LMS course: the rest is sent back as the server has it now, not as this page read it. */
+async function linkLmsCourse(slug: string, cohortId: string, lms: string): Promise<Cohort> {
+  const now = await getCohort(slug, cohortId);
+  return updateCohort(slug, cohortId, {
+    cohort_number: now.cohort_number,
+    title: now.title,
+    status: now.status,
+    starts_at: now.starts_at,
+    ends_at: now.ends_at,
+    enrollment_opens_at: now.enrollment_opens_at,
+    enrollment_closes_at: now.enrollment_closes_at,
+    timezone_name: now.timezone_name,
+    weeks_count: now.weeks_count,
+    seat_capacity: now.seat_capacity,
+    lms_reference_id: lms || null,
+  });
+}
+
 function Workspace({ productRef, diploma, cohort, saved }: { productRef: string; diploma: LiveDiploma; cohort: Cohort; saved: CohortVersionView }) {
   const t = useT();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<CohortVersion>(() => editable(saved));
-  const [dirty, setDirty] = useState(false);
+  const [pageDirty, setPageDirty] = useState(false);
+  const savedLms = cohort.lms_reference_id ?? "";
+  const [lmsDraft, setLmsDraft] = useState<string | null>(null);
+  const lms = lmsDraft ?? savedLms;
+  const lmsDirty = lms.trim() !== savedLms;
+  const dirty = pageDirty || lmsDirty;
   const [tab, setTab] = useState<"details" | "readme">("details");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [showPreview, setShowPreview] = useState(true);
@@ -63,7 +90,7 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
 
   const patch = (next: Partial<CohortVersion>) => {
     setDraft((current) => ({ ...current, ...next }));
-    setDirty(true);
+    setPageDirty(true);
   };
 
   const clean = (): CohortVersion => ({
@@ -76,13 +103,27 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
     },
   });
   const save = useMutation({
-    mutationFn: () => saveCohortVersion(diploma.slug, cohort.cohort_id, clean()),
-    onSuccess: (result) => {
-      setDraft(editable(result));
-      setDirty(false);
-      queryClient.setQueryData(liveDiplomaKeys.version(diploma.slug, cohort.cohort_id), result);
-      queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(diploma.slug) });
+    mutationFn: async () => {
+      // The link first: it is the one the server may refuse (a course another cohort uses), before anything is public.
+      if (lmsDirty) await linkLmsCourse(diploma.slug, cohort.cohort_id, lms.trim());
+      return pageDirty ? saveCohortVersion(diploma.slug, cohort.cohort_id, clean()) : null;
+    },
+    // Also after a failure: the link may have been saved before the page was refused.
+    onSettled: async (_result, error) => {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(diploma.slug) });
+      queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.lmsCourses(diploma.slug) });
+      // Still "saving" until this page holds the saved link.
+      await queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(diploma.slug) });
+      if (!error) setLmsDraft(null);
+    },
+    onSuccess: (result) => {
+      if (!result) {
+        toast.success(lms.trim() ? t("تم ربط دورة LMS", "LMS course linked") : t("أُزيل ربط دورة LMS", "LMS course unlinked"));
+        return;
+      }
+      setDraft(editable(result));
+      setPageDirty(false);
+      queryClient.setQueryData(liveDiplomaKeys.version(diploma.slug, cohort.cohort_id), result);
       // The product's own studio shows this cohort's README while it is on the page.
       if (result.on_page) queryClient.invalidateQueries({ queryKey: studioKeys.readme(productRef) });
       toast.success(result.on_page ? t("تم الحفظ ونُشر على الصفحة", "Saved and live on the page") : t("تم حفظ الدفعة", "Cohort saved"));
@@ -131,7 +172,7 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
             {showPreview ? t("إخفاء المعاينة", "Hide preview") : t("إظهار المعاينة", "Show preview")}
           </button>
           <EnrollmentActions slug={diploma.slug} cohort={cohort} published={diploma.status === "published"} waiting={waiting} />
-          <Button kind="primary" icon="check" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ", "Save")} disabled={!dirty || save.isPending || priceInvalid || !draft.title.trim()} onClick={() => save.mutate()} />
+          <Button kind="primary" icon="check" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ", "Save")} disabled={!dirty || save.isPending || !isLmsId(lms) || (pageDirty && (priceInvalid || !draft.title.trim()))} onClick={() => save.mutate()} />
         </div>
       </header>
 
@@ -155,6 +196,9 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
         <section className="ma-studio__canvas" style={{ overflowY: "auto", maxHeight: "calc(100vh - 170px)", padding: "var(--space-2) var(--space-3)" }}>
           {tab === "details" ? (
             <div className="ma-stack" style={{ display: "grid", gap: 16 }}>
+              <Card title={t("دورة LMS المرتبطة بالدفعة", "The cohort's LMS course")}>
+                <LmsCourseField id="cs-lms" slug={diploma.slug} cohortId={cohort.cohort_id} startsAt={cohort.starts_at} value={lms} onChange={setLmsDraft} />
+              </Card>
               <CohortStudioForm productRef={productRef} version={draft} onChange={patch} />
             </div>
           ) : (
