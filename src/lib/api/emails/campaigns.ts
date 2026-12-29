@@ -86,6 +86,8 @@ export type CampaignMessage = {
   button_label: string;
   button_url: string;
   support_button: boolean;
+  /** A green button that opens a WhatsApp chat with the sales team. Absent in messages saved before it existed. */
+  whatsapp_button?: boolean;
   /** In order: each customer gets the first that fits and that checkout accepts for their order. */
   coupons?: CouponOffer[];
   /** Leaves out customers who would get no coupon. */
