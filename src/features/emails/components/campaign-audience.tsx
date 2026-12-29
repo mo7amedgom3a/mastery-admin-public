@@ -28,6 +28,7 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
   const statuses = audience.order_statuses ?? [];
   const unpaid = UNPAID.every((status) => statuses.includes(status)) && statuses.length === UNPAID.length;
   const number = (value: string) => (value.trim() === "" ? null : Number(value));
+  const basket = audience.basket ?? null;
   const more = Boolean(
     audience.order_amount_min || audience.provider || audience.coupon || audience.countries?.length || audience.inactive_days ||
       audience.signup_days_min || audience.signup_days_max || audience.owns_product_ids?.length || audience.not_owns_product_ids?.length ||
@@ -111,6 +112,50 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
                 <Labelled label={t("منتجات محددة", "Certain products")}>
                   <ProductSelect label={t("كل المنتجات", "All products")} selected={audience.product_ids ?? []} onChange={(product_ids) => set({ product_ids })} />
                 </Labelled>
+              </div>
+            ) : null}
+
+            <Group label={t("السلة والمفضلة", "Cart and wishlist")}>
+              {([["cart", t("في سلته منتجات", "Has products in the cart")], ["wishlist", t("في مفضلته منتجات", "Has products in the wishlist")]] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="ma-chip"
+                  aria-pressed={basket === value}
+                  onClick={() => set(basket === value ? { basket: null, basket_days: null, basket_product_types: [] } : { basket: value, basket_days: audience.basket_days ?? 30 })}
+                >
+                  {label}
+                </button>
+              ))}
+            </Group>
+            {basket ? (
+              <div className="ma-em-filters ma-em-filters--flush">
+                <Field
+                  id="aud-basket-days"
+                  type="number"
+                  min={1}
+                  max={1095}
+                  label={t("أضاف منتجًا خلال آخر (أيام)", "Added a product in the last (days)")}
+                  hint={t("من بدأ طلبًا بعدها لا يُحسب هنا، بل في الطلبات غير المدفوعة.", "Whoever started an order since counts under unpaid orders instead.")}
+                  value={audience.basket_days ?? ""}
+                  onChange={(v) => set({ basket_days: number(v) })}
+                />
+                <Labelled label={t("نوع المنتج", "Kind of product")}>
+                  <MultiSelect
+                    label={t("كل الأنواع", "All kinds")}
+                    options={Object.entries(options.product_types).map(([value, label]) => ({ value, label }))}
+                    selected={audience.basket_product_types ?? []}
+                    onChange={(basket_product_types) => set({ basket_product_types })}
+                  />
+                </Labelled>
+              </div>
+            ) : null}
+            {audience.among?.length ? (
+              <div className="ma-em-row">
+                <span className="ma-em-stat">
+                  {t(`من بين ${formatNumber(audience.among.length)} عميل اخترتهم فقط، ما داموا يطابقون الفلاتر.`, `Only among the ${formatNumber(audience.among.length)} customers you picked, while they match the filters.`)}
+                </span>
+                <Button sm kind="ghost" icon="x" label={t("كل من يطابق", "Everyone who matches")} onClick={() => set({ among: [] })} />
               </div>
             ) : null}
 

@@ -41,6 +41,12 @@ export type CampaignAudience = {
   signup_days_max?: number | null;
   inactive_days?: number | null;
   open_ticket?: "any" | "yes" | "no";
+  /** Has products waiting there, and started no order since. */
+  basket?: "cart" | "wishlist" | null;
+  basket_days?: number | null;
+  basket_product_types?: string[];
+  /** Only these customers, while they still meet the filters. */
+  among?: string[];
   quiet_days?: number;
 };
 
