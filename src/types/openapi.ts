@@ -29203,6 +29203,16 @@ export interface components {
              */
             ends_at: string;
             /**
+             * Dates Confirmed
+             * @description False while the team has not approved the dates: customers see none, and pay for a seat or ask for a reminder. Left out of an update, the saved choice stays.
+             */
+            dates_confirmed: boolean;
+            /**
+             * Collects Whatsapp
+             * @description The checkout asks for a WhatsApp number: the dates are not approved yet, or the LMS course is missing.
+             */
+            collects_whatsapp: boolean;
+            /**
              * Enrollment Opens At
              * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
              */
@@ -29302,6 +29312,11 @@ export interface components {
              * Format: date-time
              */
             ends_at: string;
+            /**
+             * Dates Confirmed
+             * @description False while the team has not approved the dates: customers see none, and pay for a seat or ask for a reminder. Left out of an update, the saved choice stays.
+             */
+            dates_confirmed?: boolean;
             /**
              * Enrollment Opens At
              * @description Registration opens by itself at this time (null = no opening scheduled). Left out of an update, the saved time stays.
