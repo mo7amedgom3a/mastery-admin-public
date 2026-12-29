@@ -74,7 +74,7 @@ export function CampaignMessageForm({
           <Field
             id="msg-url"
             label={t("رابط الزر", "Button link")}
-            hint={t("فارغ = صفحة المنتج الذي طلبه العميل.", "Empty = the page of the product they ordered.")}
+            hint={t("فارغ = صفحة المنتج الذي طلبه العميل، أو سلته أو مفضلته.", "Empty = the page of the product they ordered, or their cart or wishlist.")}
             value={message.button_url}
             onChange={(button_url) => set({ button_url: button_url.trim() })}
             placeholder="https://"
