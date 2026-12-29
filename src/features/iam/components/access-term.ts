@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 
 /** How long an attached policy lasts: "never" (permanent) or a number of days. */
@@ -15,6 +16,6 @@ export function useExpiryNote() {
     if (!binding.expires_at) return "";
     if (binding.expired) return ` · ${t("منتهٍ", "expired")}`;
     const iso = /[zZ]|[+-]\d\d:\d\d$/.test(binding.expires_at) ? binding.expires_at : `${binding.expires_at}Z`;
-    return ` · ${t("ينتهي", "ends")} ${new Date(iso).toLocaleString()}`;
+    return ` · ${t("ينتهي", "ends")} ${apiDate(iso).toLocaleString()}`;
   };
 }

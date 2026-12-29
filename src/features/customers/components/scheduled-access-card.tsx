@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { cancelScheduledAccess, listScheduledAccess, ordersKeys, scheduledAccessKey, type ScheduledAccessChange } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -51,7 +52,7 @@ export function ScheduledAccessCard({ customerRef }: { customerRef: string }) {
     void queryClient.invalidateQueries({ queryKey: ordersKeys.all });
   }, [finished, refreshAccess, queryClient]);
 
-  const rows = (changes.data ?? []).filter((row) => isWaiting(row) || (row.status === "failed" && openedAt - new Date(row.finished_at ?? row.run_at).getTime() < SHOW_FAILED_MS));
+  const rows = (changes.data ?? []).filter((row) => isWaiting(row) || (row.status === "failed" && openedAt - apiDate(row.finished_at ?? row.run_at).getTime() < SHOW_FAILED_MS));
   if (changes.error) return <div className="ma-section-gap"><ErrorAlert error={changes.error} title={t("تعذّر تحميل التغييرات المجدولة", "Couldn't load the scheduled changes")} /></div>;
   if (!rows.length) return null;
   const titleOf = (row: ScheduledAccessChange) => row.title || row.slug;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { liveDiplomaKeys, setCohortEnrollment, type Cohort, type CohortEnrollmentWrite } from "@/lib/api";
 import { Alert, Badge, Button, ErrorAlert, Field, type BadgeDef } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
@@ -141,13 +142,13 @@ function EnrollmentModal({
   const [closes, setCloses] = useState(() => {
     // A deadline that has passed would be refused: start empty.
     const saved = cohort.enrollment_closes_at;
-    return saved && new Date(saved) > openedAt ? toLocalInput(saved) : "";
+    return saved && apiDate(saved) > openedAt ? toLocalInput(saved) : "";
   });
   const [notify, setNotify] = useState(cohort.notify_waitlist_on_open);
   const save = useSetEnrollment(slug, onClose);
 
   const scheduling = !isOpen && mode === "date";
-  const ended = new Date(cohort.ends_at) <= openedAt;
+  const ended = apiDate(cohort.ends_at) <= openedAt;
   const problem =
     cohort.seat_capacity === 0
       ? t("عدد المقاعد صفر. حدّد عدد المقاعد، أو اتركه فارغًا بلا حد.", "The cohort has 0 seats. Set a number, or leave it empty for no limit.")

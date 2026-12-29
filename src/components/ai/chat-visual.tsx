@@ -24,6 +24,7 @@ import {
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
+import { dayDate } from "@/lib/dates";
 import type {
   AgentVisual,
   ChartVisualSpec,
@@ -414,7 +415,7 @@ async function exportGrid(grid: Grid, rtl: boolean, generatedAtLabel: string): P
       value: (row) => {
         const value = row[column.key];
         if (column.type === "percent") return toNumber(value) !== null ? formatPercent(toNumber(value) as number) : null;
-        if (column.type === "date" && typeof value === "string") return new Date(value);
+        if (column.type === "date" && typeof value === "string") return dayDate(value);
         if (column.type === "number" || column.type === "money") return toNumber(value);
         return value === null || value === undefined ? null : String(value);
       },

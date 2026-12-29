@@ -6,13 +6,14 @@ import { Icon } from "@/components/ui/icon";
 import { Alert, Badge, Button, ErrorAlert, Field } from "@/components/ui/kit";
 import { toast } from "@/components/ui/toast";
 import { useDebounced } from "@/features/emails/campaigns";
+import { apiDate } from "@/lib/dates";
 import { liveDiplomaKeys, liveDiplomaQueries, syncLmsCourses, type LmsCourse } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 import { isLmsId } from "./lms-id";
 
 /** The LMS keeps its dates as Riyadh days. */
-const riyadhDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date(iso));
+const riyadhDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(apiDate(iso));
 
 function CourseDates({ course }: { course: LmsCourse }) {
   const t = useT();

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   ApiError,
   deleteReportFile,
@@ -122,14 +123,14 @@ export default function ReportLibraryPage() {
       header: t("التاريخ", "Created"),
       cell: (row) => formatDateTime(row.created_at),
       exportKind: "datetime",
-      exportValue: (row) => (row.created_at ? new Date(row.created_at) : null),
+      exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null),
     },
     {
       key: "expires",
       header: t("يُحذف في", "Deleted on"),
       cell: (row) => <span className="ma-cell-sub">{formatDateTime(row.expires_at)}</span>,
       exportKind: "datetime",
-      exportValue: (row) => (row.expires_at ? new Date(row.expires_at) : null),
+      exportValue: (row) => (row.expires_at ? apiDate(row.expires_at) : null),
     },
     {
       key: "actions",

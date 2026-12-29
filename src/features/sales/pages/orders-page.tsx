@@ -1,5 +1,5 @@
 import { listOrders, ordersKeys, type OrderFollowUpStatus, type AdminOrder } from "@/lib/api";
-import { riyadhBounds } from "@/lib/dates";
+import { apiDate, riyadhBounds } from "@/lib/dates";
 import { formatAmount, formatDateTime } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -186,7 +186,7 @@ export default function OrdersPage() {
           pdf: true,
           fetchSize: 200,
           extraColumns: [
-            { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? new Date(row.created_at) : null) },
+            { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? apiDate(row.created_at) : null) },
             { key: "products", header: t("المنتجات", "Products"), value: (row) => (row.product_titles ?? []).join(" · ") },
             { key: "coupon_name", header: t("اسم الكوبون", "Coupon name"), value: (row) => row.coupon_name },
             { key: "discount", header: t("خصم الكوبون", "Coupon discount"), kind: "money", value: (row) => (row.discount_minor == null ? null : row.discount_minor / 100), currency: (row) => row.currency_code },

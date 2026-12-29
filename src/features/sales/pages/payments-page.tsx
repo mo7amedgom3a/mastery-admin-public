@@ -9,7 +9,7 @@ import {
   type AdminPaymentFailure,
   type AdminRefund,
 } from "@/lib/api";
-import { riyadhBounds } from "@/lib/dates";
+import { apiDate, riyadhBounds } from "@/lib/dates";
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -172,7 +172,7 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
         fetchSize: 200,
         describe: () => describePeriod(t, period),
         extraColumns: [
-          { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? new Date(row.created_at) : null) },
+          { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? apiDate(row.created_at) : null) },
           { key: "refunded", header: t("المسترد", "Refunded"), kind: "money", value: (row) => (row.refunded_minor ?? 0) / 100, currency: (row) => row.currency_code },
         ],
       }}
@@ -188,7 +188,7 @@ function paymentStatusLabel(t: (ar: string, en?: string) => string, status: stri
 function FailuresList({ period, onPeriod }: PeriodProps) {
   const t = useT();
   const columns: Column<AdminPaymentFailure>[] = [
-    { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
+    { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => (row.order_id ? `#${row.order_id.slice(0, 8)}` : ""), cell: (row) => <bdi className="ma-num">#{row.order_id?.slice(0, 8) ?? "—"}</bdi> },
     { key: "provider", header: t("المزوّد", "Provider"), exportValue: (row) => row.provider, cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "reason", header: t("السبب", "Reason"), exportValue: (row) => row.failure_message || row.failure_code || "", cell: (row) => <span className="ma-cell-sub">{row.failure_message || row.failure_code || "—"}</span> },
@@ -236,7 +236,7 @@ function FailuresList({ period, onPeriod }: PeriodProps) {
 function RefundsList({ period, onPeriod }: PeriodProps) {
   const t = useT();
   const columns: Column<AdminRefund>[] = [
-    { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
+    { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => (row.order_id ? `#${row.order_id.slice(0, 8)}` : ""), cell: (row) => <bdi className="ma-num">#{row.order_id?.slice(0, 8) ?? "—"}</bdi> },
     { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => formatMinor(row.amount_minor, row.currency_code) },
     { key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status, cell: (row) => <Badge def={{ label: { ar: row.status, en: row.status } }} /> },

@@ -2,6 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { apiDate } from "@/lib/dates";
 import {
   accessKeys,
   accessQueries,
@@ -596,7 +597,7 @@ export default function UserDetailPage() {
                 <span className="ma-cell-sub" dir="ltr">{row.method ?? ""} {row.path ?? row.entity_type}</span>
               </span>
               <span className="ma-cell-sub" dir="ltr">
-                {row.created_at ? new Date(row.created_at).toLocaleString() : ""}
+                {row.created_at ? apiDate(row.created_at).toLocaleString() : ""}
               </span>
             </div>
           ))}

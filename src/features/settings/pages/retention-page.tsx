@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   isRetentionRunFinished,
   previewRetention,
@@ -52,7 +53,7 @@ function statusBadge(status: RetentionRunStatus) {
 
 function runDuration(run: RetentionRun): string {
   if (!run.started_at || !run.finished_at) return "—";
-  const ms = new Date(run.finished_at).getTime() - new Date(run.started_at).getTime();
+  const ms = apiDate(run.finished_at).getTime() - apiDate(run.started_at).getTime();
   if (!Number.isFinite(ms) || ms < 0) return "—";
   return ms < 1000 ? `${ms} ms` : `${Math.round(ms / 1000)} s`;
 }

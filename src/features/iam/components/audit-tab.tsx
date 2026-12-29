@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { apiDate } from "@/lib/dates";
 import {
   accessQueries,
   type AdminTrace,
@@ -415,7 +416,7 @@ function shortId(value: string): string {
 
 function formatDate(value?: string | null): string {
   if (!value) return "—";
-  const date = new Date(value);
+  const date = apiDate(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 

@@ -38,6 +38,18 @@ export function dayEndIso(day: string): string {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * A time from the API as a `Date`. The API stores UTC and often sends it without a zone (`2026-12-29T07:45:22`), which
+ * `new Date` would read as the browser's own time: always read API times with this, so they show in the browser's zone.
+ */
+export const apiDate = (iso: string): Date => new Date(/T[\d:.]+$/.test(iso) ? `${iso}Z` : iso);
+
+/** A whole day rather than a moment: `2026-12-31`, or its first or last second without a zone (a voucher's last day). */
+const isWholeDay = (iso: string): boolean => /^\d{4}-\d\d-\d\d(T00:00:00(\.0+)?|T23:59:59(\.\d+)?)?$/.test(iso);
+
+/** A whole day stays that day in every time zone; a moment falls on the browser's day. */
+export const dayDate = (iso: string): Date => (isWholeDay(iso) ? new Date(`${iso.slice(0, 10)}T00:00:00`) : apiDate(iso));
+
 export const toDay = (date: Date): string => {
   const copy = new Date(date);
   copy.setHours(12, 0, 0, 0);
@@ -68,10 +80,10 @@ const RIYADH_MS = 3 * 3_600_000;
 
 export const riyadhToday = (now = new Date()): string => new Date(now.getTime() + RIYADH_MS).toISOString().slice(0, 10);
 
-/** The time of day in Riyadh, e.g. `1:05 AM`. */
-export function riyadhTime(iso: string | null | undefined): string {
+/** The time of day in the browser's zone, e.g. `1:05 AM`. */
+export function localTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en", { timeStyle: "short", timeZone: "Asia/Riyadh" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(apiDate(iso));
 }
 
 /** The last `days` Riyadh days, today included. */

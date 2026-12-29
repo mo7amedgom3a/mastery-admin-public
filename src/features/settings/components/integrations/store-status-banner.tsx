@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import type { RuntimeStoreStatus, VaultState } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge } from "@/components/ui/kit";
@@ -78,7 +79,7 @@ export function StoreStatusBanner({ store, vault }: { store: RuntimeStoreStatus;
       {store.loaded_at ? (
         <span className="ma-help">
           {t("آخر تحميل: ", "Loaded: ")}
-          {new Date(store.loaded_at).toLocaleString()}
+          {apiDate(store.loaded_at).toLocaleString()}
         </span>
       ) : null}
     </div>

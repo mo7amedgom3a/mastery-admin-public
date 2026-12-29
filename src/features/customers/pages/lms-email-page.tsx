@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import { listLmsUnconfirmedEmails, lmsEmailKeys, type LmsEmailAccount } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -43,7 +44,7 @@ export default function LmsEmailPage() {
         </span>
       ),
     },
-    { key: "added", header: t("التسجيل", "Created"), exportKind: "datetime", exportValue: (row) => (row.added_at ? new Date(row.added_at) : null), cell: (row) => formatDateTime(row.added_at) },
+    { key: "added", header: t("التسجيل", "Created"), exportKind: "datetime", exportValue: (row) => (row.added_at ? apiDate(row.added_at) : null), cell: (row) => formatDateTime(row.added_at) },
     { key: "action", header: "", cell: (row) => <LmsEmailToggle account={row} /> },
   ];
 

@@ -5,6 +5,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Alert, Button, Card, Empty, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
 import { Badge } from "@/components/ui/primitives";
 import { toast } from "@/components/ui/toast";
+import { apiDate } from "@/lib/dates";
 import { ApiError } from "@/lib/api/client";
 import {
   addAdminMemory,
@@ -269,7 +270,7 @@ function MemoryRow({
             <p className="ma-memory__meta">
               {pending ? <Badge tone="warning">{t("تخمين بانتظار تأكيدك", "A guess: confirm it")}</Badge> : null}
               <span>{learnedBy(item.learned_by, t)}</span>
-              {date ? <span>{new Date(date).toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { dateStyle: "medium" })}</span> : null}
+              {date ? <span>{apiDate(date).toLocaleDateString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { dateStyle: "medium" })}</span> : null}
             </p>
           </div>
           <div className="ma-memory__actions">

@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { listOrders, type AdminOrder } from "@/lib/api";
 import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
-import { riyadhBounds } from "@/lib/dates";
+import { apiDate, riyadhBounds } from "@/lib/dates";
 import { formatAmount, formatDayMonth, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
@@ -53,7 +53,7 @@ export default function InvoicesPage() {
 
   const columns: Column<AdminOrder>[] = [
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => shortRef(row.ref), cell: (row) => <bdi className="ma-num">{shortRef(row.ref)}</bdi> },
-    { key: "when", header: t("التاريخ", "Date"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDayMonth(row.created_at ?? undefined) },
+    { key: "when", header: t("التاريخ", "Date"), exportKind: "datetime", exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null), cell: (row) => formatDayMonth(row.created_at ?? undefined) },
     { key: "customer", header: t("العميل", "Customer"), exportValue: (row) => row.customer_email ?? "", cell: (row) => <bdi className="ma-cell-sub">{row.customer_email ?? "—"}</bdi> },
     { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => formatAmount(row.amount_minor / 100, row.currency_code) },
     { key: "invoices", header: t("الفواتير", "Invoices"), align: "end", exportKind: "number", exportValue: (row) => row.invoice_count, cell: (row) => <span className="ma-num">{formatNumber(row.invoice_count)}</span> },

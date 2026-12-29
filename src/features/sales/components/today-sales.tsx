@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { listOrders, ordersKeys, type AdminOrder } from "@/lib/api";
-import { riyadhBounds, riyadhTime, riyadhToday } from "@/lib/dates";
+import { localTime, riyadhBounds, riyadhToday } from "@/lib/dates";
 import { dateValue } from "@/lib/export/columns";
 import { fetchAllPages } from "@/lib/export/fetch-all";
 import { formatMinor, formatNumber } from "@/lib/format";
@@ -38,7 +38,7 @@ export function TodaySales() {
   const paid = sold.filter((order) => order.amount_minor > 0);
 
   const columns: Column<AdminOrder>[] = [
-    { key: "time", header: t("الوقت", "Time"), exportKind: "datetime", exportValue: (row) => dateValue(row.created_at), cell: (row) => <span className="ma-num">{riyadhTime(row.created_at)}</span> },
+    { key: "time", header: t("الوقت", "Time"), exportKind: "datetime", exportValue: (row) => dateValue(row.created_at), cell: (row) => <span className="ma-num">{localTime(row.created_at)}</span> },
     {
       key: "customer",
       header: t("العميل", "Customer"),

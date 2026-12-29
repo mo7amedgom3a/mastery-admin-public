@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
+import { apiDate } from "@/lib/dates";
 import { ApiError } from "@/lib/api/client";
 import { agentFileLink, type AgentFile } from "@/lib/api/agents/agents";
 import { cn } from "@/lib/cn";
@@ -23,7 +24,7 @@ export function FileCard({ file }: { file: AgentFile }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [openedAt] = useState(() => Date.now());
-  const expired = file.expires_at ? new Date(file.expires_at).getTime() < openedAt : false;
+  const expired = file.expires_at ? apiDate(file.expires_at).getTime() < openedAt : false;
   const sheet = file.kind === "xlsx";
   const KindIcon = sheet ? FileSpreadsheet : FileText;
 

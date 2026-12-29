@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   certificateKeys,
   certificateQueries,
@@ -594,7 +595,7 @@ function CertificateRequirementsCard({
                 <>
                   {" "}
                   {t("مفعّل منذ ", "On since ")}
-                  <bdi className="ma-num">{new Date(autoIssueSince).toLocaleString()}</bdi>
+                  <bdi className="ma-num">{apiDate(autoIssueSince).toLocaleString()}</bdi>
                 </>
               ) : null}
             </p>

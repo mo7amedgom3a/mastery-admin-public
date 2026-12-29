@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   getObsCustomerTimeline,
   observabilityKeys,
@@ -167,7 +168,7 @@ export function CustomerActivityCard({ customerId }: { customerId: string }) {
                 </thead>
                 <tbody>
                   {sessions.data.items.map((row) => {
-                    const minutes = Math.round((new Date(row.ended_at).getTime() - new Date(row.started_at).getTime()) / 60000);
+                    const minutes = Math.round((apiDate(row.ended_at).getTime() - apiDate(row.started_at).getTime()) / 60000);
                     return (
                       <tr key={row.session}>
                         <td>{formatDateTime(row.started_at)}</td>
