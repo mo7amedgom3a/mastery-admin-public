@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { customerAdminKeys, customersKeys, entitlementAdminKeys, type AdminEntitlement } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
@@ -8,7 +9,7 @@ export const DAY_MS = 86_400_000;
 export function daysLeft(row: Pick<AdminEntitlement, "status" | "expires_at" | "suspended_remaining_days">): number | null {
   if (row.status === "suspended") return row.suspended_remaining_days ?? null;
   if (!row.expires_at || row.status !== "active") return null;
-  return Math.max(0, Math.ceil((new Date(row.expires_at).getTime() - Date.now()) / DAY_MS));
+  return Math.max(0, Math.ceil((apiDate(row.expires_at).getTime() - Date.now()) / DAY_MS));
 }
 
 export function useSourceLabel() {

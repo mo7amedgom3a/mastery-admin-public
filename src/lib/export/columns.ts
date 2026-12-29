@@ -1,3 +1,4 @@
+import { dayDate } from "@/lib/dates";
 import { translate, type Lang } from "@/lib/i18n";
 import type { Column } from "@/components/ui/data-table";
 import type { ExportColumn, ExportValue } from "./types";
@@ -53,6 +54,6 @@ export function badgeLabel(def: { label: { ar: string; en: string } } | null | u
 /** ISO string → `Date` for typed Excel date cells (null when absent/invalid). */
 export function dateValue(iso: string | null | undefined): Date | null {
   if (!iso) return null;
-  const date = new Date(iso);
+  const date = dayDate(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }

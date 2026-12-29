@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   cancelSubscriber,
   customerAdminKeys,
@@ -140,7 +141,7 @@ export function SubscriberExtendModal({ subscription, onClose }: { subscription:
   // A prepaid plan moves its paid-until date.
   const end = subscription.prepaid_until ?? subscription.current_period_end;
   const preview = Number.isFinite(days)
-    ? new Date(new Date(end).getTime() + days * DAY_MS).toISOString()
+    ? new Date(apiDate(end).getTime() + days * DAY_MS).toISOString()
     : null;
 
   const extend = useMutation({

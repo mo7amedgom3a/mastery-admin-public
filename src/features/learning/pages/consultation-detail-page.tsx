@@ -11,7 +11,7 @@ import {
   type ConsultationSection,
   type ConsultationSessionRequest,
 } from "@/lib/api";
-import { formatAmount, formatDateTime, formatNumber } from "@/lib/format";
+import { formatAmount, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { productHref } from "@/lib/refs";
 import { initialsOf } from "@/lib/status";
@@ -207,7 +207,7 @@ function SessionRequests({ rows }: { rows: ConsultationSessionRequest[] }) {
   const columns: Column<ConsultationSessionRequest>[] = [
     { key: "id", header: t("المعرّف", "Id"), cell: (row) => <span className="ma-num">{row.legacy_session_id}</span> },
     { key: "user", header: t("المستخدم", "User"), cell: (row) => (row.legacy_user_id != null ? `#${row.legacy_user_id}` : "—") },
-    { key: "date", header: t("التاريخ", "Date"), cell: (row) => formatDateTime(row.date) },
+    { key: "date", header: t("التاريخ", "Date"), cell: (row) => formatDate(row.date?.slice(0, 10)) },
     { key: "time", header: t("الوقت", "Time"), cell: (row) => [row.day, row.hour, row.timezone].filter((v) => v != null && v !== "").join(" · ") || "—" },
     { key: "approved", header: t("مقبول", "Approved"), cell: (row) => yes(row.approved) },
     { key: "done", header: t("مُنجز", "Done"), cell: (row) => yes(row.done) },

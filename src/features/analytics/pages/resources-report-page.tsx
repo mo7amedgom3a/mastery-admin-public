@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import {
   listResourceReports,
   resourceReportKeys,
@@ -65,7 +66,7 @@ export default function ResourcesReportPage() {
       key: "last",
       header: t("آخر انضمام", "Last enrolled"),
       exportKind: "datetime",
-      exportValue: (row) => (row.last_enrolled_at ? new Date(row.last_enrolled_at) : null),
+      exportValue: (row) => (row.last_enrolled_at ? apiDate(row.last_enrolled_at) : null),
       cell: (row) => <span className="ma-cell-sub">{formatDateTime(row.last_enrolled_at)}</span>,
     },
   ];
