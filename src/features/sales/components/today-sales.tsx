@@ -7,6 +7,7 @@ import { fetchAllPages } from "@/lib/export/fetch-all";
 import { formatMinor, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { paymentProviderLabel } from "@/lib/status";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { AppLink } from "@/components/ui/app-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Kpi } from "@/components/ui/kit";
@@ -52,7 +53,7 @@ export function TodaySales() {
         ),
     },
     { key: "products", header: t("المنتج", "Product"), exportValue: (row) => (row.product_titles ?? []).join(" · "), cell: (row) => <bdi>{(row.product_titles ?? []).join(" · ") || "—"}</bdi> },
-    { key: "provider", header: t("طريقة الدفع", "Payment method"), exportValue: (row) => paymentProviderLabel(row.payment_provider, lang), cell: (row) => paymentProviderLabel(row.payment_provider, lang) },
+    { key: "provider", header: t("طريقة الدفع", "Payment method"), exportValue: (row) => paymentProviderLabel(row.payment_provider, lang), cell: (row) => <PaymentProvider provider={row.payment_provider} /> },
     { key: "coupon", header: t("الكوبون", "Coupon"), exportValue: (row) => row.coupon_code ?? row.coupon_name, cell: (row) => <OrderCoupon order={row} /> },
     { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span> },
   ];

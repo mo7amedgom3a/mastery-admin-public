@@ -7,6 +7,7 @@ import { formatDateTime, formatMinor } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { customerHref, orderHref, productHref, refParam, shortRef } from "@/lib/refs";
 import { refundCaseStatusBadge, refundEventLabel, refundReasonLabel } from "@/lib/status";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -250,7 +251,7 @@ export default function RefundCaseDetailPage() {
                 ) : null}
                 <Dl
                   rows={[
-                    [t("البوابة", "Gateway"), data.provider],
+                    [t("البوابة", "Gateway"), <PaymentProvider key="provider" provider={data.provider} />],
                     [t("مرجع الاسترداد", "Refund reference"), <bdi key="ref">{data.provider_refund_id ?? "—"}</bdi>],
                     [t("اكتمل", "Completed"), data.completed_at ? formatDateTime(data.completed_at) : "—"],
                   ]}

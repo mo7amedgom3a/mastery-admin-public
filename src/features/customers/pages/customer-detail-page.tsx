@@ -17,6 +17,7 @@ import { riyadhRange } from "@/lib/dates";
 import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { customerStatusBadge, entitlementStatusBadge, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { AppLink } from "@/components/ui/app-link";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -389,7 +390,7 @@ function RecentOrders({ customerRef, name, orders, loading }: { customerRef: str
     { key: "source", header: t("النظام", "System"), cell: (row) => <SourceBadge source={row.source} /> },
     { key: "status", header: t("الحالة", "Status"), cell: (row) => <Badge def={orderStatusBadge(row.status)} /> },
     { key: "payment", header: t("الدفع", "Payment"), cell: (row) => <Badge def={paymentStatusBadge(row.payment_status)} /> },
-    { key: "method", header: t("طريقة الدفع", "Payment method"), cell: (row) => paymentProviderLabel(row.payment_provider, lang) },
+    { key: "method", header: t("طريقة الدفع", "Payment method"), exportValue: (row) => paymentProviderLabel(row.payment_provider, lang), cell: (row) => <PaymentProvider provider={row.payment_provider} /> },
     { key: "total", header: t("الإجمالي", "Total"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span> },
   ];
 

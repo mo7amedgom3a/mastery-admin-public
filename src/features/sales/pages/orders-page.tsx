@@ -1,11 +1,12 @@
-import { listOrders, ordersKeys, setOrderFollowUp, type OrderFollowUpStatus, type AdminOrder } from "@/lib/api";
+import { listOrders, ordersKeys, type OrderFollowUpStatus, type AdminOrder } from "@/lib/api";
 import { riyadhBounds } from "@/lib/dates";
 import { formatAmount, formatDateTime } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, orderHref, shortRef } from "@/lib/refs";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
+import { initialsOf, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { type Column } from "@/components/ui/data-table";
 import { Avatar, Badge, Button, PageHead } from "@/components/ui/kit";
@@ -50,7 +51,6 @@ const PAYMENT_STATUSES: { value: string; ar: string; en: string }[] = [
 
 export default function OrdersPage() {
   const t = useT();
-  const canMove = useCan("orders.write");
   const canRemind = useCan("emailCampaigns.write");
   const lang = useLang();
   const [period, setPeriod] = useSalesPeriod();
@@ -94,11 +94,11 @@ export default function OrdersPage() {
     {
       key: "payment",
       header: t("الدفع", "Payment"),
-      exportValue: (row) => [badgeLabel(paymentStatusBadge(row.payment_status), lang), row.payment_provider].filter(Boolean).join(" · "),
+      exportValue: (row) => [badgeLabel(paymentStatusBadge(row.payment_status), lang), row.payment_provider ? paymentProviderLabel(row.payment_provider, lang) : null].filter(Boolean).join(" · "),
       cell: (row) => (
         <>
           <Badge def={paymentStatusBadge(row.payment_status)} />
-          {row.payment_provider ? <span className="ma-cell-sub">{row.payment_provider}</span> : null}
+          {row.payment_provider ? <span className="ma-cell-sub"><PaymentProvider provider={row.payment_provider} /></span> : null}
         </>
       ),
     },
@@ -134,7 +134,7 @@ export default function OrdersPage() {
     },
     { key: "status", label: t("كل الحالات", "All statuses"), options: STATUSES.map((item) => ({ value: item.value, label: t(item.ar, item.en) })) },
     { key: "payment_status", label: t("كل حالات الدفع", "All payments"), options: PAYMENT_STATUSES.map((item) => ({ value: item.value, label: t(item.ar, item.en) })) },
-    { key: "provider", label: t("كل البوابات", "All gateways"), options: PROVIDERS.map((value) => ({ value, label: value })) },
+    { key: "provider", label: t("كل البوابات", "All gateways"), options: PROVIDERS.map((value) => ({ value, label: paymentProviderLabel(value, lang) })) },
     {
       key: "audience_type",
       label: t("كل أنواع المشتركين", "All subscribers"),
@@ -176,19 +176,6 @@ export default function OrdersPage() {
           })
         }
         toolbar={<SalesPeriodFilter label={t("طلبات اليوم", "Today's orders")} value={period} onChange={setPeriod} />}
-        board={{
-          columns: followUpColumns, stageFilterKey: "follow_up_status", canMove,
-          getId: (row) => row.ref, getStage: (row) => row.follow_up_status,
-          move: (row, stage) => setOrderFollowUp(row.ref, stage as OrderFollowUpStatus),
-          invalidateKeys: [ordersKeys.all],
-          renderCard: (row) => <>
-            <AppLink className="ma-link ma-cell-main" to={orderHref(row.ref)}><bdi>{shortRef(row.ref)}</bdi></AppLink>
-            <span><bdi>{row.customer_email ?? "—"}</bdi></span>
-            <strong className="ma-num">{formatAmount(row.amount_minor / 100, row.currency_code)}</strong>
-            <div className="flex flex-wrap gap-2"><SourceBadge source={row.source} /><Badge def={orderStatusBadge(row.status)} /><Badge def={paymentStatusBadge(row.payment_status)} /></div>
-            <span className="ma-cell-sub">{formatDateTime(row.created_at)}</span>
-          </>,
-        }}
         columns={columns}
         searchPlaceholder={t("ابحث ببريد العميل…", "Search customer email…")}
         filters={filters}

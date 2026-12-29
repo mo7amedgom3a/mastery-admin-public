@@ -14,6 +14,7 @@ import { formatDateTime, formatMinor } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, orderHref, paymentHref, shortRef } from "@/lib/refs";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { SourceBadge } from "@/components/ui/source-badge";
 import { initialsOf, orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
@@ -109,7 +110,7 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
       ),
     },
     { key: "source", header: t("النظام", "System"), exportValue: (row) => row.source, cell: (row) => <SourceBadge source={row.source} /> },
-    { key: "provider", header: t("البوابة", "Gateway"), exportValue: (row) => row.provider, cell: (row) => row.provider },
+    { key: "provider", header: t("البوابة", "Gateway"), exportValue: (row) => row.provider, cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "status", header: t("الدفع", "Payment"), exportValue: (row) => badgeLabel(paymentStatusBadge(row.status), lang), cell: (row) => <Badge def={paymentStatusBadge(row.status)} /> },
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => badgeLabel(orderStatusBadge(row.order_status), lang), cell: (row) => <Badge def={orderStatusBadge(row.order_status)} /> },
     {
@@ -189,7 +190,7 @@ function FailuresList({ period, onPeriod }: PeriodProps) {
   const columns: Column<AdminPaymentFailure>[] = [
     { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => (row.order_id ? `#${row.order_id.slice(0, 8)}` : ""), cell: (row) => <bdi className="ma-num">#{row.order_id?.slice(0, 8) ?? "—"}</bdi> },
-    { key: "provider", header: t("المزوّد", "Provider"), exportValue: (row) => row.provider, cell: (row) => row.provider },
+    { key: "provider", header: t("المزوّد", "Provider"), exportValue: (row) => row.provider, cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "reason", header: t("السبب", "Reason"), exportValue: (row) => row.failure_message || row.failure_code || "", cell: (row) => <span className="ma-cell-sub">{row.failure_message || row.failure_code || "—"}</span> },
     { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => formatMinor(row.amount_minor, row.currency_code) },
   ];
