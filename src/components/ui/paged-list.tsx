@@ -12,8 +12,6 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { Pagination } from "@/components/ui/primitives";
 import { pageSizeChoices, usePageSize } from "@/lib/use-page-size";
 
-import { KanbanBoard, ViewToggle, type KanbanConfig } from "@/components/ui/kanban-board";
-
 export type PageResult<T> = {
   items: T[];
   total: number;
@@ -46,7 +44,6 @@ export type PagedListProps<T> = {
     sort?: SortState;
   }) => Promise<PageResult<T>>;
   columns: Column<T>[];
-  board?: Omit<KanbanConfig<T>, "queryKey" | "fetchPage"> & { stageFilterKey: string };
 
   searchPlaceholder?: string;
   /** Select filters wired straight to API query params. */
@@ -90,7 +87,6 @@ export function PagedList<T>({
   scope,
   fetchPage,
   columns,
-  board,
   searchPlaceholder,
   filters,
   multiFilters,
@@ -103,7 +99,6 @@ export function PagedList<T>({
   exportConfig,
 }: PagedListProps<T>) {
   const t = useT();
-  const [view, setView] = useState<"board" | "table">(board ? "board" : "table");
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
@@ -125,7 +120,6 @@ export function PagedList<T>({
   };
 
   const result = useQuery({
-    enabled: !board || view === "table",
     queryKey: [...queryKeyBase, { search, offset, pageSize, values, multiValues, order, scope }],
     queryFn: () =>
       fetchPage({ query: search || undefined, offset, limit: pageSize, filters: values, multi: multiValues, sort: order }),
@@ -214,16 +208,8 @@ export function PagedList<T>({
   );
   return (
     <Card flush>
-      {board ? <div className="ma-board-toolbar"><ViewToggle value={view} onChange={setView} />{controls}</div> : null}
-      {board && view === "board" ? <KanbanBoard {...board}
-        visibleStage={values[board.stageFilterKey] || undefined}
-        queryKey={[...queryKeyBase, "board", { search, values, multiValues, order, scope }]}
-        fetchPage={(stage, offset) => fetchPage({ query: search || undefined, offset, limit: 25,
-          filters: { ...values, [board.stageFilterKey]: stage }, multi: multiValues, sort: order })}
-      /> : (
-
       <DataTable
-        toolbar={board ? undefined : controls}
+        toolbar={controls}
         columns={columns}
         rows={result.data?.items ?? []}
         empty={empty}
@@ -275,7 +261,6 @@ export function PagedList<T>({
           ) : null
         }
       />
-      )}
     </Card>
   );
 }

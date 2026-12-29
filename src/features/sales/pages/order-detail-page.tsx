@@ -15,8 +15,9 @@ import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { useTableExport } from "@/lib/export/use-table-export";
 import type { ExportColumn } from "@/lib/export/types";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { ExportActions } from "@/components/reports/export-actions";
-import { initialsOf, orderStatusBadge, paymentProviderLabel, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
+import { initialsOf, orderStatusBadge, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Avatar, Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -137,7 +138,7 @@ export default function OrderDetailPage() {
                       : []),
                     [t("الإجمالي", "Total"), <span className="ma-num" key="t">{formatMinor(data.amount_minor, data.currency_code)}</span>],
                     [t("حالة الدفع", "Payment status"), <Badge key="p" def={paymentStatusBadge(data.payment_status)} />],
-                    [t("طريقة الدفع", "Payment method"), paymentProviderLabel(data.payment_provider, lang)],
+                    [t("طريقة الدفع", "Payment method"), <PaymentProvider key="provider" provider={data.payment_provider} />],
                     [t("حالة التنفيذ", "Fulfilment"), data.fulfillment_status || "—"],
                     [t("الفواتير", "Invoices"), data.invoice_count],
                   ]}
@@ -338,7 +339,7 @@ function Invoices({ invoices }: { invoices: AdminOrderInvoice[] }) {
   const t = useT();
   const columns: Column<AdminOrderInvoice>[] = [
     { key: "number", header: t("الفاتورة", "Invoice"), cell: (row) => row.invoice_number || <bdi className="ma-num">{row.invoice_id.slice(0, 8)}</bdi> },
-    { key: "provider", header: t("البوابة", "Provider"), cell: (row) => row.provider },
+    { key: "provider", header: t("البوابة", "Provider"), cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "issued", header: t("أُصدرت", "Issued"), cell: (row) => formatDateTime(row.issued_at) },
     {
       key: "file",
@@ -367,7 +368,7 @@ function Transactions({ transactions }: { transactions: AdminOrderTransaction[] 
     { key: "when", header: t("الوقت", "When"), cell: (row) => formatDateTime(row.created_at) },
     { key: "event", header: t("الحدث", "Event"), cell: (row) => row.event_type },
     { key: "status", header: t("الحالة", "Status"), cell: (row) => <Badge def={paymentStatusBadge(row.status)} /> },
-    { key: "provider", header: t("البوابة", "Provider"), cell: (row) => row.provider },
+    { key: "provider", header: t("البوابة", "Provider"), cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "amount", header: t("المبلغ", "Amount"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span> },
     { key: "failure", header: t("ملاحظة", "Note"), cell: (row) => <span className="ma-cell-sub">{row.failure_message || row.failure_code || "—"}</span> },
   ];
