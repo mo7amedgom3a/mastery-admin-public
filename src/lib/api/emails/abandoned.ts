@@ -47,6 +47,8 @@ export type AbandonedCustomer = {
   at: string | null;
   /** Failed tries (orders); 0 for carts and wishlists. */
   tries: number;
+  /** Unpaid: the last order is under 2 hours old, so they may still be paying and no e-mail counts it yet. */
+  just_now?: boolean;
   opted_out: boolean;
   subscriber: boolean;
   last_email_at: string | null;

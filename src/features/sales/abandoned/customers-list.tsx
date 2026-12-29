@@ -131,6 +131,7 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
     column("at", view === "recovered" ? t("دفع في", "Paid") : orders ? t("آخر محاولة", "Last try") : t("آخر إضافة", "Last added"), (row) => (
       <div className="ma-em-type">
         <span className="ma-em-stat">{formatDateTime(row.at)}</span>
+        {row.just_now ? <span><Badge def={{ label: { ar: "قبل أقل من ساعتين", en: "Under 2 hours ago" }, tone: "warning" }} /></span> : null}
         {row.first_try_at ? <small>{t(`أول محاولة ${formatDate(row.first_try_at)}`, `First try ${formatDate(row.first_try_at)}`)}</small> : null}
       </div>
     ), { exportKind: "datetime", exportValue: (row) => dateValue(row.at) }),

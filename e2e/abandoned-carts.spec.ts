@@ -16,7 +16,7 @@ async function open(page: Page, { scopes = SALES, path = "/sales/abandoned" } = 
   const person = (n: number, name: string, more: object) => ({ customer_id: uuid(n), email: `${name}@example.test`, full_name: name, phone: null, country_code: "SA", at: AT, tries: 1, opted_out: false, subscriber: false, last_email_at: null, order: null, products: [], ...more });
   const order = { order_id: uuid(50), title: "Mastery Plus", product_type: "subscription", status: "payment_failed", amount: 399, currency_code: "USD", coupon: null, created_at: AT, provider: "stripe", failure_code: "insufficient_funds", failure_message: null };
   const lists: Record<string, object[]> = {
-    unpaid: [person(1, "Sara", { order, tries: 3 }), person(2, "Omar", { order: { ...order, failure_code: null, status: "cancelled" } })],
+    unpaid: [person(1, "Sara", { order, tries: 3 }), person(2, "Omar", { just_now: true, order: { ...order, failure_code: null, status: "cancelled" } })],
     recovered: [person(3, "Nora", { order: { ...order, status: "paid", failure_code: null }, tries: 4, first_try_at: AT, emailed: true })],
     cart: [person(4, "Lama", { tries: 0, products: [{ product_id: uuid(60), title: "Excel", product_type: "course", added_at: AT, amount: 49, currency_code: "USD" }] })],
     wishlist: [],
@@ -66,11 +66,14 @@ test("filters the unpaid list and writes to the picked customers only", async ({
   const { writes, reads } = await open(page);
   await expect(page.getByRole("row", { name: /Sara/ })).toContainText("Not enough balance");
   await expect(page.getByRole("row", { name: /Omar/ })).toContainText("Didn't finish the Stripe page");
+  await expect(page.getByRole("row", { name: /Omar/ })).toContainText("Under 2 hours ago");
+  await expect(page.getByRole("row", { name: /Sara/ })).not.toContainText("Under 2 hours ago");
   await page.getByRole("combobox", { name: "Number of tries" }).click();
   await page.getByRole("option", { name: "3 tries or more" }).click();
   await expect.poll(() => reads.at(-1)?.searchParams.get("tries")).toBe("3");
   await page.getByRole("checkbox", { name: "Select Sara" }).check();
   await page.getByRole("button", { name: "E-mail selected (1)" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Orders under 2 hours old don't count");
   await page.getByRole("button", { name: /unpaid_coupon/ }).click();
   await page.getByRole("button", { name: "Continue to the message" }).click();
   await expect(page).toHaveURL(new RegExp(`/emails/campaigns/${uuid(80)}`));

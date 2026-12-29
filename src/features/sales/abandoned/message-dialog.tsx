@@ -40,6 +40,7 @@ export function MessageDialog({ view, audience, onClose }: { view: AbandonedView
     >
       <div className="ma-em-stack">
         <p>{t("تُفتح مسودة تعدّل فيها النص والكوبون وترى عدد العملاء. لا يُرسل شيء قبل أن تضغط إرسال.", "A draft opens, where you edit the text and coupon and see how many customers get it. Nothing is sent until you press send.")}</p>
+        {view === "unpaid" ? <p className="ma-help">{t("لا تُحتسب عند الإرسال الطلبات الأحدث من ساعتين، فقد يكون العميل ما زال يدفع.", "Orders under 2 hours old don't count when it is sent: the customer may still be paying.")}</p> : null}
         {options.isLoading ? <Loading /> : null}
         <div className="ma-em-presets" role="group" aria-label={t("نوع الرسالة", "Type of e-mail")}>
           {presets.map((item) => (
