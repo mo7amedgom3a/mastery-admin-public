@@ -35,6 +35,10 @@ export type AbandonedOrder = {
   provider: string | null;
   failure_code: string | null;
   failure_message: string | null;
+  /** What the customer said stopped them, on the page they come back to. */
+  answer?: "price" | "payment" | "unsure" | "later" | null;
+  /** When they asked to be reminded by e-mail. */
+  remind_at?: string | null;
 };
 
 export type AbandonedCustomer = {
