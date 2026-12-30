@@ -165,7 +165,7 @@ test("Arabic: every tab is in sight on desktop, and a phone scrolls them sideway
   // Opened from a link, the last tab is in sight inside its row.
   await page.goto(page.url().replace("tab=orders", "tab=emails"));
   const last = list.getByRole("tab", { selected: true });
-  await expect(last).toHaveText("رسائل البريد");
+  await expect(last).toHaveText("البريد وواتساب");
   await list.evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 200));
   await expect(last).toBeInViewport({ ratio: 0.9 });
 });

@@ -63,6 +63,11 @@ import { EmailRulesPage } from "@/features/emails/pages/email-rules-page";
 import { EmailCampaignPage } from "@/features/emails/pages/email-campaign-page";
 import { EmailCampaignsPage } from "@/features/emails/pages/email-campaigns-page";
 import { EmailRulePage } from "@/features/emails/pages/email-rule-page";
+import { WhatsappOverviewPage } from "@/features/whatsapp/pages/whatsapp-overview-page";
+import { WhatsappAutomationsPage } from "@/features/whatsapp/pages/whatsapp-automations-page";
+import { WhatsappTemplatesPage } from "@/features/whatsapp/pages/whatsapp-templates-page";
+import { WhatsappStudioPage } from "@/features/whatsapp/pages/whatsapp-studio-page";
+import { WhatsappLogPage } from "@/features/whatsapp/pages/whatsapp-log-page";
 import AgentActionsPage from "@/features/agents/pages/agent-actions-page";
 import AgentMemoryPage from "@/features/agents/pages/agent-memory-page";
 import AgentRunsPage from "@/features/agents/pages/agent-runs-page";
@@ -435,6 +440,11 @@ export const ROUTER = createBrowserRouter([
       { path: "emails/campaigns/:campaignId", element: <RequireScope permission="emailCampaigns.read"><EmailCampaignPage /></RequireScope> },
       { path: "emails/rules", element: <RequireScope permission="emails.read"><EmailRulesPage /></RequireScope> },
       { path: "emails/rules/:ruleId", element: <RequireScope permission="emails.read"><EmailRulePage /></RequireScope> },
+      { path: "whatsapp", element: <RequireScope permission="whatsapp.read"><WhatsappOverviewPage /></RequireScope> },
+      { path: "whatsapp/automations", element: <RequireScope permission="whatsapp.read"><WhatsappAutomationsPage /></RequireScope> },
+      { path: "whatsapp/templates", element: <RequireScope permission="whatsapp.read"><WhatsappTemplatesPage /></RequireScope> },
+      { path: "whatsapp/templates/:templateId/studio", element: <RequireScope permission="whatsapp.read"><WhatsappStudioPage /></RequireScope>, handle: { studio: true } },
+      { path: "whatsapp/log", element: <RequireScope permission="whatsapp.read"><WhatsappLogPage /></RequireScope> },
       { path: "settings/ai", element: <RequireScope permission="ai.use"><AdminAiAccessPage /></RequireScope> },
       { path: "settings/copilot", element: <Navigate to="/ai/agents/actions" replace /> },
       { path: "ai/agents/actions", element: <RequireScope permission="agents.use"><AgentActionsPage /></RequireScope> },

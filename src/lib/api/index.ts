@@ -101,6 +101,7 @@ export * from "@/lib/api/settings/webhooks";
 export * from "@/lib/api/emails/abandoned";
 export * from "@/lib/api/emails/campaigns";
 export * from "@/lib/api/emails/studio";
+export * from "@/lib/api/whatsapp";
 export * from "@/lib/api/agents/agents";
 export * from "@/lib/api/system/health";
 export * from "@/lib/api/system/fx";

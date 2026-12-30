@@ -32,6 +32,7 @@ import { toast } from "@/components/ui/toast";
 import { SKIP_REASON } from "@/features/emails/campaigns";
 import { Labelled, ProductSelect } from "@/features/emails/components/campaign-audience";
 import { CouponOffers } from "@/features/emails/components/coupon-offers";
+import { WhatsappLinkCard } from "@/features/whatsapp/components/link-editor";
 import { CATEGORY_TONE, JOB_STATUS, RULE_STATUS, TEMPLATE_STATUS, isConflict, ruleErrors, studioError } from "@/features/emails/lib";
 
 const NONE = "none";
@@ -443,6 +444,8 @@ function RuleEditor({ rule }: { rule: EmailRuleDetail }) {
             ) : null}
             <DataTable columns={templateColumns} rows={rule.templates} exportConfig={false} showColumnToggle={false} empty={t("لا نسخ.", "No versions.")} />
           </Card>
+
+          <WhatsappLinkCard typeKey={rule.type_key} />
 
           <Card title={t("آخر الإرسالات", "Latest sends")} flush>
             <DataTable columns={jobColumns} rows={rule.jobs} exportConfig={false} showColumnToggle={false} empty={t("لم تُرسل بعد.", "Nothing sent yet.")} />

@@ -24,6 +24,7 @@ import { formatDateTime } from "@/lib/format";
 import { IntroVideoField } from "@/features/learning/components/intro-video-field";
 import { videoFileUrl, youtubeId } from "@/lib/youtube";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, Loading, Alert } from "@/components/ui/kit";
+import { CohortMessageButton } from "@/features/whatsapp/components/cohort-message";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { ToggleField } from "@/features/learning/product-form/fields";
@@ -431,7 +432,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
         <Button kind="primary" label={t("إضافة جلسة", "Add session")} disabled={createSession.isPending || !session.starts || !session.ends} onClick={() => createSession.mutate()} />
       </Card>
 
-      <Card title={t("الطلاب", "Students")} className="ma-section-gap">
+      <Card title={t("الطلاب", "Students")} className="ma-section-gap" actions={<CohortMessageButton cohortId={cohortId} disabled={!students.data?.length} />}>
         {students.isLoading ? <Loading /> : <DataTable rows={students.data ?? []} columns={columns} empty={t("لا طلاب.", "No students.")} />}
       </Card>
     </Card>

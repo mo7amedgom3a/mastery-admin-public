@@ -75,6 +75,8 @@ const AREA_SCOPE: Record<string, string | string[]> = {
   // Webhooks hub: outbound subscriptions (webhooks) and inbound receivers / event queue (integrations).
   webhooks: ["admin:webhooks:read", "admin:webhooks:manage", "admin:integrations:read", "admin:integrations:manage"],
   // Email studio: e-mail types, versions, layouts and the sent log.
+  // WhatsApp templates, automatic messages and log.
+  whatsapp: ["admin:whatsapp:read", "admin:whatsapp:write", "admin:whatsapp:publish"],
   emails: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send"],
   // Campaigns and reminders to customers: sales and support staff, without the rest of the studio.
   emailCampaigns: ["admin:emails:campaigns", "admin:emails:read", "admin:emails:write", "admin:emails:publish"],
@@ -196,6 +198,9 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "emails.write": ["admin:emails:write"],
   "emails.publish": ["admin:emails:publish"],
   "emails.send": ["admin:emails:send"],
+  "whatsapp.write": ["admin:whatsapp:write"],
+  "whatsapp.publish": ["admin:whatsapp:publish"],
+  "whatsapp.send": ["admin:whatsapp:send"],
   "emailCampaigns.write": ["admin:emails:campaigns", "admin:emails:write"],
   "emailCampaigns.send": ["admin:emails:campaigns", "admin:emails:publish"],
   "emailCampaigns.test": ["admin:emails:campaigns", "admin:emails:send"],

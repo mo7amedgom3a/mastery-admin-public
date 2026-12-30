@@ -16,6 +16,7 @@ import { useAdminAuth } from "@/lib/auth/store";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { MyNumberCard } from "@/features/whatsapp/components/my-number-card";
 
 /** The signed-in admin's own two-factor sign-in (TOTP authenticator app). */
 export default function MySecurityPage() {
@@ -228,6 +229,7 @@ export default function MySecurityPage() {
           <ErrorAlert error={signOutAll.error} />
         </div>
       </Card>
+      <MyNumberCard />
       <ConfirmModal
         open={confirmSignOutAll}
         onOpenChange={setConfirmSignOutAll}

@@ -528,6 +528,7 @@ function Sidebar({ module, activeHref, onCollapse }: { module: NavModule; active
                         <NavLink
                           className={cn("ma-sidebar__link", (isItemActive || isChildActive) && "is-active")}
                           to={item.href}
+                          end
                         >
                           <span>{translate(lang, item.title.ar, item.title.en)}</span>
                         </NavLink>

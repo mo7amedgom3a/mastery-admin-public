@@ -47,6 +47,7 @@ import { CustomerDiagnosisPanel } from "@/features/customers/components/customer
 import { LmsEmailConfirmationValue } from "@/features/customers/components/lms-email-confirmation";
 import { CustomerActivityCard } from "@/features/observability/components/customer-activity-card";
 import { CustomerEmailsCard } from "@/features/emails/components/customer-emails-card";
+import { CustomerWhatsappCard } from "@/features/whatsapp/components/customer-whatsapp";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
   { value: "active", ar: "تفعيل", en: "Activate" },
@@ -225,7 +226,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
     { id: "activity", label: t("نشاط العميل (360)", "Customer activity (360)"), show: Boolean(customerId) && canSeeActivity, content: () => (customerId ? <CustomerActivityCard customerId={customerId} /> : null) },
     { id: "sessions", label: t("الجلسات والجهاز", "Sessions and device"), show: Boolean(ownId) && canSeeActivity, content: () => (ownId ? <CustomerPosthogCard customerId={ownId} /> : null) },
     { id: "chats", label: t("محادثات الذكاء", "AI chats"), show: Boolean(ownId) && canSeeChats, content: () => (ownId ? <CustomerChats customerId={ownId} /> : null) },
-    { id: "emails", label: t("رسائل البريد", "Emails"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <CustomerEmailsCard customerId={customerId} /> : null) },
+    { id: "emails", label: t("البريد وواتساب", "E-mail and WhatsApp"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <div className="ma-em-stack"><CustomerEmailsCard customerId={customerId} /><CustomerWhatsappCard customerId={customerId} /></div> : null) },
   ];
   const shown = tabs.filter((tab) => tab.show);
   const active = (shown.find((tab) => tab.id === params.get("tab")) ?? shown[0]).id;
