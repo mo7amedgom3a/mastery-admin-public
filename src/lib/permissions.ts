@@ -105,6 +105,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "orders.write": ["admin:orders:write"],
   // Customers who left before paying: whoever sees orders or writes campaigns.
   "abandoned.read": ["admin:orders:read", "admin:emails:campaigns", "admin:emails:read", "admin:emails:write", "admin:emails:publish"],
+  // «الأتمتة»: tagging a customer and moving them on the sales pipeline.
+  "salesFlow.assign": ["admin:orders:write", "admin:emails:campaigns"],
   // Gift discount tiers: orders staff see them, promotions staff set them.
   "giftTiers.read": ["admin:orders:read", "admin:promotions:read", "admin:promotions:write"],
   "giftTiers.write": ["admin:promotions:write"],
