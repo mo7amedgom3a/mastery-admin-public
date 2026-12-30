@@ -10,13 +10,13 @@ const GUEST_CHAT = "00000000-0000-0000-0000-0000000000a2";
 const EXCEL = "00000000-0000-0000-0000-0000000000e1";
 const REPLAY = "https://eu.posthog.com/project/1/replay/s1";
 const excel = { product_id: EXCEL, slug: "excel", product_type: "course", title: "دورة اكسل المتقدمة لتحليل البيانات" };
-const counts = { chats: 40, customers: 12, guests: 20, messages: 130, tokens: 250000, unanswered_chats: 10, reviewed: 20 };
+const counts = { chats: 40, customers: 12, guests: 20, messages: 130, tokens: 250000, unanswered_chats: 10, reviewed: 20, typed_messages: 14, typed_chats: 8, typed_answered: 6, button_chats: 12, button_answered: 12, wrong_claims: 3 };
 const chat = {
   agent: "advisor", conversation_id: CHAT, customer_id: CUSTOMER, customer_email: "sara@example.test", started_at: "2026-12-24T09:00:00Z", last_at: "2026-12-24T09:05:00Z",
-  messages: 2, tokens: 5200, unanswered: false, summary: "سألت عن سعر دورة الاكسل وطريقة التقسيط.", mood: "confused", buying_interest: "high", answered: "partly", objection: "price",
+  messages: 2, tokens: 5200, unanswered: false, summary: "سألت عن سعر دورة الاكسل وطريقة التقسيط.", mood: "confused", buying_interest: "high", answered: "partly", objection: "price", typed_messages: 1, typed_answered: "no", wrong_claim: "ذكر خصمًا لا يشمل الدورة.",
   reviewed_at: "2026-12-24T09:40:00Z", review_model: "small", review_is_old: false, products: [{ ...excel, on_page: true }, { ...excel, product_id: ADMIN, title: "Power BI", on_page: false }],
 };
-const guest = { ...chat, conversation_id: GUEST_CHAT, customer_id: null, customer_email: null, unanswered: true, summary: null, mood: null, buying_interest: null, answered: null, objection: null, reviewed_at: null, products: [] };
+const guest = { ...chat, conversation_id: GUEST_CHAT, customer_id: null, customer_email: null, unanswered: true, summary: null, mood: null, buying_interest: null, answered: null, objection: null, typed_messages: null, typed_answered: null, wrong_claim: null, reviewed_at: null, products: [] };
 const overview = (start: string, end: string) => ({
   start, end, reviews_on: true, totals: counts,
   agents: [{ agent: "advisor", ...counts, chats: 30 }, { agent: "study", ...counts, chats: 10 }],
@@ -46,7 +46,7 @@ async function open(page: Page, path: string, { lang = "en", scopes = ["admin:cu
       return route.fulfill({ json: {
         chat: { ...chat, customer_name: "Sara Ali" },
         messages: [
-          { id: "1:customer", role: "customer", text: "كم سعر دورة الاكسل؟", at: "2026-12-24T09:00:00Z" },
+          { id: "1:customer", role: "customer", button: true, text: "كم سعر دورة الاكسل؟", at: "2026-12-24T09:00:00Z" },
           { id: "1:agent", role: "agent", text: "السعر **300 ريال**، ويمكنك:\n- الدفع كاملًا\n- التقسيط مع تمارا", at: "2026-12-24T09:00:04Z", tokens: 2600, models: ["vendor/model-a"], cost_usd: 0.0021, latency_ms: 3900, options: ["كيف أقسّط؟"] },
           { id: "2:customer", role: "customer", text: "<b>التقسيط</b> كم دفعة؟", at: "2026-12-24T09:05:00Z" },
           { id: "2:agent", role: "agent", text: "", at: "2026-12-24T09:05:09Z", failed: "failed" },
@@ -75,6 +75,8 @@ test("the numbers, the chart, and chats filtered by who, how and which product",
   await expect(main).toContainText(/Not answered.*25/s);
   await expect(main).toContainText(/Frustrated customers.*5%.*of 20 reviewed chats/s);
   await expect(main).toContainText(/High buying interest.*40%/s);
+  await expect(main).toContainText(/Written questions answered.*75%.*of 8 chats · ready questions 100%/s);
+  await expect(main).toContainText(/Wrong price or rule.*3.*of 20 reviewed chats/s);
   await expect(main).toContainText("$0.45");
   await expect(main.locator(".recharts-bar-rectangle path").first()).toBeVisible();
   const row = chats(page).locator("tbody tr").first();
@@ -86,8 +88,11 @@ test("the numbers, the chart, and chats filtered by who, how and which product",
   await choose(page, "Any mood", "Frustrated");
   await choose(page, "Any buying interest", "High");
   await choose(page, "Any answer", "Not answered");
+  await choose(page, "Any question", "Written by the customer");
   await choose(page, "Everyone", "Guests");
-  await expect.poll(() => api.last("/conversations")).toMatchObject({ agent: "study", mood: "frustrated", interest: "high", unanswered: "true", guest: "true" });
+  await expect.poll(() => api.last("/conversations")).toMatchObject({ agent: "study", mood: "frustrated", interest: "high", unanswered: "true", guest: "true", asked: "typed" });
+  await choose(page, "Any answer", "Wrong price or rule");
+  await expect.poll(() => api.last("/conversations")).toMatchObject({ wrong_claim: "true" });
   await page.getByRole("button", { name: excel.title, exact: true }).click();
   await expect.poll(() => api.last("/conversations").product_id).toBe(EXCEL);
   await page.getByRole("button", { name: "Show chats about every product" }).click();
@@ -118,6 +123,8 @@ test("one chat: the text, tokens, review, purchases and recording", async ({ pag
   await expect(main).toContainText("<b>التقسيط</b> كم دفعة؟"); // shown as typed, never as markup
   await expect(main).toContainText("2,600 tokens · $0.0021 · 3.9 s · vendor/model-a");
   await expect(main).toContainText("The reply failed");
+  await expect(main.getByText("A ready question they clicked")).toHaveCount(1);
+  await expect(main).toContainText(/Written questions.*No.*Wrong claim.*ذكر خصمًا لا يشمل الدورة/s);
   await expect(main).toContainText(/Mood.*Confused.*Buying interest.*High.*Got an answer.*Partly.*What holds them back.*Price/s);
   await expect(main).toContainText(/Bought within a week after.*SAR/s);
   await expect(main.getByRole("link", { name: "Open recording" })).toHaveAttribute("href", REPLAY);

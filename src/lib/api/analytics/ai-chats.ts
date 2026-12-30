@@ -9,7 +9,22 @@ import { apiGet } from "@/lib/api/client";
 export type AiChatAgent = "advisor" | "study" | "learning_path";
 export type AiChatPeriod = { start: string; end: string };
 export type AiChatProduct = { product_id: string; slug: string; product_type: string; title: string | null };
-type Counts = { chats: number; customers: number; guests: number; messages: number; tokens: number; unanswered_chats: number; reviewed: number };
+type Counts = { chats: number; customers: number; guests: number; messages: number; tokens: number; unanswered_chats: number; reviewed: number } & Partial<AskedCounts>;
+/**
+ * Questions customers wrote themselves, apart from the ready questions they clicked. Known for reviewed chats only, and
+ * missing while the API is older than this page.
+ */
+type AskedCounts = {
+  typed_messages: number;
+  typed_chats: number;
+  /** Of `typed_chats`: the written questions got a full answer. */
+  typed_answered: number;
+  /** Chats of clicks alone, and how many of them were answered. */
+  button_chats: number;
+  button_answered: number;
+  /** Chats where a price, a discount or a plan rule was stated wrong. */
+  wrong_claims: number;
+};
 export type AiChatsOverview = {
   start: string;
   end: string;
@@ -41,6 +56,11 @@ export type AiChat = {
   mood: string | null;
   buying_interest: string | null;
   answered: string | null;
+  /** Messages the customer wrote themselves; null until the chat is reviewed. */
+  typed_messages?: number | null;
+  typed_answered?: string | null;
+  /** What the assistant stated that the live prices and plans contradict. */
+  wrong_claim?: string | null;
   objection: string | null;
   reviewed_at: string | null;
   review_model: string | null;
@@ -53,6 +73,8 @@ export type AiChatMessage = {
   id: string;
   role: "customer" | "agent";
   text: string;
+  /** A ready question the customer clicked. */
+  button?: boolean;
   at: string;
   tokens?: number;
   models?: string[];
@@ -83,6 +105,8 @@ export type AiChatFilters = AiChatPeriod & {
   interest?: string;
   unanswered?: boolean;
   guest?: boolean;
+  asked?: "typed" | "buttons";
+  wrong_claim?: boolean;
 };
 
 const BASE = "admin/ai-insights";

@@ -52,6 +52,7 @@ export function AiChatsList({ period, customerId, productId, toolbar }: { period
         <>
           <Badge def={MOODS[row.mood ?? ""]} />
           {row.unanswered ? <div className="ma-cell-sub">{t("لم يجد إجابة", "Not answered")}</div> : null}
+          {row.wrong_claim ? <div className="ma-cell-sub">{t("سعر أو قاعدة خاطئة", "Wrong price or rule")}</div> : null}
           {!row.mood && !row.unanswered ? "—" : null}
         </>
       ),
@@ -86,6 +87,8 @@ export function AiChatsList({ period, customerId, productId, toolbar }: { period
           mood: filters.mood || undefined,
           interest: filters.interest || undefined,
           unanswered: filters.answered === "no" || undefined,
+          wrong_claim: filters.answered === "wrong" || undefined,
+          asked: filters.asked === "typed" || filters.asked === "buttons" ? filters.asked : undefined,
           guest: filters.who ? filters.who === "guest" : undefined,
           limit,
           offset,
@@ -97,7 +100,8 @@ export function AiChatsList({ period, customerId, productId, toolbar }: { period
         { key: "agent", label: t("كل المساعدين", "All assistants"), options: AGENTS.map((agent) => ({ value: agent.id, label: agent.label[lang] })) },
         { key: "mood", label: t("كل الحالات", "Any mood"), options: Object.entries(MOODS).map(([value, def]) => ({ value, label: def.label[lang] })) },
         { key: "interest", label: t("أي اهتمام بالشراء", "Any buying interest"), options: Object.entries(INTEREST).map(([value, label]) => ({ value, label: label[lang] })) },
-        { key: "answered", label: t("كل الإجابات", "Any answer"), options: [{ value: "no", label: t("لم يجد إجابة", "Not answered") }] },
+        { key: "answered", label: t("كل الإجابات", "Any answer"), options: [{ value: "no", label: t("لم يجد إجابة", "Not answered") }, { value: "wrong", label: t("سعر أو قاعدة خاطئة", "Wrong price or rule") }] },
+        { key: "asked", label: t("كل الأسئلة", "Any question"), options: [{ value: "typed", label: t("كتبها العميل", "Written by the customer") }, { value: "buttons", label: t("أسئلة جاهزة فقط", "Ready questions only") }] },
         ...(customerId ? [] : [{ key: "who", label: t("الجميع", "Everyone"), options: [{ value: "customer", label: t("عملاء مسجلون", "Signed-in customers") }, { value: "guest", label: t("زوار", "Guests") }] }]),
       ]}
       toolbar={toolbar}

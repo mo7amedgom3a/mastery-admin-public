@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
@@ -83,6 +84,7 @@ function Message({ message, agentName }: { message: AiChatMessage; agentName: st
           <span className="ma-num">{formatDateTime(message.at)}</span>
         </div>
         {message.text ? <div className="ma-chat__bubble" dir="auto">{mine ? <AgentMarkdown text={message.text} /> : message.text}</div> : null}
+        {message.button ? <p className="ma-help">{t("سؤال جاهز ضغط عليه", "A ready question they clicked")}</p> : null}
         {failed ? <p className="ma-help">{failed}</p> : null}
         {!message.text && !failed ? <p className="ma-help">{t("رد بلا نص.", "A reply without text.")}</p> : null}
         {lessons.length ? <p className="ma-help" dir="auto">{t("من الدروس: ", "From the lessons: ")}{lessons.join(" · ")}</p> : null}
@@ -164,6 +166,8 @@ function Review({ chat }: { chat: AiChat }) {
               [t("حال العميل", "Mood"), <Badge key="m" def={MOODS[chat.mood]} />],
               [t("اهتمام بالشراء", "Buying interest"), interestLabel(chat.buying_interest)[lang]],
               [t("وجد إجابته", "Got an answer"), answeredLabel(chat.answered)[lang]],
+              ...(chat.typed_messages ? [[t("أسئلته المكتوبة", "Written questions"), answeredLabel(chat.typed_answered ?? null)[lang]] as [string, string]] : []),
+              ...(chat.wrong_claim ? [[t("معلومة خاطئة", "Wrong claim"), <span key="w" dir="auto">{chat.wrong_claim}</span>] as [string, ReactNode]] : []),
               [t("ما يمنعه", "What holds them back"), objectionLabel(chat.objection)[lang]],
             ]}
           />
