@@ -27,7 +27,7 @@ export function WhatsappLogPage() {
   const [open, setOpen] = useState<WaMessage | null>(null);
   const automations = useQuery(whatsappQueries.automations());
   const titles = new Map((automations.data?.items ?? []).map((row) => [row.type_key, row.title]));
-  const title = (key: string) => titles.get(key) ?? (key === "test" ? t("رسالة تجريبية", "Test message") : key === "cohort_message" ? t("رسالة لدفعة مباشرة", "Message to a live cohort") : key);
+  const title = (key: string) => titles.get(key) ?? (key === "test" ? t("رسالة تجريبية", "Test message") : key === "cohort_message" ? t("رسالة لدفعة مباشرة", "Message to a live cohort") : key === "broadcast" ? t("رسالة لمجموعة عملاء", "Message to a group") : key);
   const filters: WaLogParams = {
     status: params.get("status") || undefined, type_key: params.get("type_key") || undefined, number: params.get("number") || undefined,
     customer_id: params.get("customer_id") || undefined, limit: PAGE, offset: Number(params.get("offset") ?? 0),
@@ -61,7 +61,7 @@ export function WhatsappLogPage() {
           <SelectField label={t("الحالة", "Status")} fullWidth value={params.get("status") || ANY} onChange={(value) => set("status", value === ANY ? null : value)}
             options={[{ value: ANY, label: t("كل الحالات", "All statuses") }, ...Object.entries(WA_STATUS).map(([value, def]) => ({ value, label: t(def.label.ar, def.label.en) }))]} />
           <SelectField label={t("الرسالة", "Message")} fullWidth value={params.get("type_key") || ANY} onChange={(value) => set("type_key", value === ANY ? null : value)}
-            options={[{ value: ANY, label: t("كل الرسائل", "All messages") }, ...(automations.data?.items ?? []).filter((row) => row.link || row.type_key === params.get("type_key")).map((row) => ({ value: row.type_key, label: row.title })), { value: "cohort_message", label: title("cohort_message") }, { value: "test", label: title("test") }]} />
+            options={[{ value: ANY, label: t("كل الرسائل", "All messages") }, ...(automations.data?.items ?? []).filter((row) => row.link || row.type_key === params.get("type_key")).map((row) => ({ value: row.type_key, label: row.title })), { value: "cohort_message", label: title("cohort_message") }, { value: "broadcast", label: title("broadcast") }, { value: "test", label: title("test") }]} />
         </div>
         {params.get("customer_id") ? <div style={{ padding: "0 var(--space-3) var(--space-3)" }}><Button sm kind="ghost" icon="x" label={t("إزالة فلتر العميل", "Clear the customer filter")} onClick={() => set("customer_id", null)} /></div> : null}
         <DataTable columns={columns} rows={log.data?.items ?? []} loading={log.isLoading} error={log.error} exportConfig={false} empty={t("لا رسائل.", "No messages.")}

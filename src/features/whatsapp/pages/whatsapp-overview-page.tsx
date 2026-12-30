@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Dl, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { toast } from "@/components/ui/toast";
+import { GroupMessages } from "@/features/whatsapp/components/group-messages";
 import { MyNumberCard } from "@/features/whatsapp/components/my-number-card";
 import { waError, waTime } from "@/features/whatsapp/lib";
 
@@ -77,6 +78,7 @@ export function WhatsappOverviewPage() {
             </Card>
             <MyNumberCard />
           </div>
+          <GroupMessages />
         </div>
       ) : null}
     </>

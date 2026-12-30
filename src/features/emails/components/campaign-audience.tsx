@@ -15,13 +15,16 @@ type Props = {
   onChange: (audience: CampaignAudience) => void;
   options: CampaignOptions;
   disabled?: boolean;
+  title?: string;
+  /** For an automatic message: the rest after a campaign doesn't apply, so it isn't asked. */
+  automatic?: boolean;
 };
 
 const ANY = "any";
 const PERIODS = [7, 14, 30, 60, 90, 180, 365];
 
 /** Who gets the campaign: filters on orders and customers, or a list of e-mails. */
-export function CampaignAudienceForm({ audience, onChange, options, disabled = false }: Props) {
+export function CampaignAudienceForm({ audience, onChange, options, disabled = false, title, automatic = false }: Props) {
   const t = useT();
   const set = (patch: Partial<CampaignAudience>) => onChange({ ...audience, ...patch });
   const mode = audience.mode ?? "filters";
@@ -32,11 +35,11 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
   const more = Boolean(
     audience.order_amount_min || audience.provider || audience.coupon || audience.countries?.length || audience.inactive_days ||
       audience.signup_days_min || audience.signup_days_max || audience.owns_product_ids?.length || audience.not_owns_product_ids?.length ||
-      audience.orders_max || (audience.open_ticket ?? ANY) !== ANY || audience.quiet_days !== undefined || audience.wait_hours !== undefined,
+      audience.orders_max || (audience.open_ticket ?? ANY) !== ANY || (!automatic && audience.quiet_days !== undefined) || audience.wait_hours !== undefined,
   );
 
   return (
-    <Card title={t("1. لمن تُرسل", "1. Who gets it")}>
+    <Card title={title ?? t("1. لمن تُرسل", "1. Who gets it")}>
       <fieldset className="ma-em-stack ma-em-plain" disabled={disabled}>
         <div className="ma-em-seg" role="group" aria-label={t("طريقة اختيار العملاء", "How customers are chosen")}>
           <button type="button" aria-pressed={mode === "filters"} onClick={() => set({ mode: "filters" })}>
@@ -217,8 +220,8 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
                       max={720}
                       label={t("انتظر بعد الطلب (ساعات)", "Wait after the order (hours)")}
                       hint={t("حتى لا تصل الرسالة لمن يدفع الآن.", "So it never reaches someone paying right now.")}
-                      value={audience.wait_hours ?? 2}
-                      onChange={(v) => set({ wait_hours: number(v) ?? 2 })}
+                      value={audience.wait_hours ?? (automatic ? 0 : 2)}
+                      onChange={(v) => set({ wait_hours: number(v) ?? (automatic ? 0 : 2) })}
                     />
                   </>
                 ) : null}
@@ -246,7 +249,7 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
                   onChange={(v) => set({ open_ticket: v as CampaignAudience["open_ticket"] })}
                   options={[[ANY, t("لا يهم", "Either")], ["no", t("بلا تذكرة مفتوحة", "Without one")], ["yes", t("لديه تذكرة مفتوحة", "With one")]]}
                 />
-                <Field
+                {automatic ? null : <Field
                   id="aud-quiet"
                   type="number"
                   min={0}
@@ -254,7 +257,7 @@ export function CampaignAudienceForm({ audience, onChange, options, disabled = f
                   label={t("استبعد من وصلته حملة خلال (أيام)", "Leave out if sent a campaign within (days)")}
                   value={audience.quiet_days ?? 3}
                   onChange={(v) => set({ quiet_days: number(v) ?? 3 })}
-                />
+                />}
               </div>
             </details>
           </>

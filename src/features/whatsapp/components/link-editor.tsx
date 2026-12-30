@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { previewWhatsappAutomation, saveWhatsappAutomation, sendWhatsappTest, whatsappKeys, whatsappQueries, type WaAutomationDetail, type WaChoice, type WaValues } from "@/lib/api";
+import { previewWhatsappAutomation, saveWhatsappAutomation, sendWhatsappTest, whatsappKeys, whatsappQueries, type CampaignAudience, type WaAutomationDetail, type WaChoice, type WaValues } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { Alert, Badge, Button, Card, ErrorAlert, Field, Loading } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "@/components/ui/toast";
+import { CustomerFilter } from "@/features/whatsapp/components/customer-filter";
 import { PhonePreview } from "@/features/whatsapp/components/phone-preview";
 import { ValueFields } from "@/features/whatsapp/components/value-fields";
 import { categoryDef, templateId, unfilled, waError } from "@/features/whatsapp/lib";
@@ -49,9 +50,12 @@ function Editor({ data }: { data: WaAutomationDetail }) {
   const canSend = useCan("whatsapp.send");
   const linked = data.link ? templateId({ name: data.link.template_name, language: data.link.language }) : NONE;
   const suggested = data.templates.find((row) => row.suggested);
-  const [chosen, setChosen] = useState(linked || (suggested ? templateId(suggested) : NONE));
+  const [chosen, setChosen] = useState(data.link || !suggested ? linked : templateId(suggested));
   const template = data.templates.find((row) => templateId(row) === chosen);
   const [values, setValues] = useState<WaValues>(() => data.link?.values ?? startValues(template));
+  const saved = data.link?.audience ?? null;
+  const [audience, setAudience] = useState<CampaignAudience | null>(saved);
+  const filterChanged = JSON.stringify(audience) !== JSON.stringify(saved);
   const [confirm, setConfirm] = useState(false);
   const [samples, setSamples] = useState<Record<string, string>>({});
   const missing = template ? unfilled(template, values) : [];
@@ -76,7 +80,7 @@ function Editor({ data }: { data: WaAutomationDetail }) {
       const target = enabled && template
         ? { template_name: template.name, language: template.language, values }
         : { template_name: data.link!.template_name, language: data.link!.language, values: data.link!.values };
-      return saveWhatsappAutomation(data.type_key, { ...target, enabled, revision: data.link?.revision ?? 0 });
+      return saveWhatsappAutomation(data.type_key, { ...target, ...(enabled && filterChanged ? { audience } : {}), enabled, revision: data.link?.revision ?? 0 });
     },
     onSuccess: (next) => {
       setConfirm(false);
@@ -104,7 +108,7 @@ function Editor({ data }: { data: WaAutomationDetail }) {
       </div>
     );
   }
-  const changed = chosen !== linked || JSON.stringify(values) !== JSON.stringify(data.link?.values ?? {});
+  const changed = filterChanged || chosen !== linked || JSON.stringify(values) !== JSON.stringify(data.link?.values ?? {});
   const on = Boolean(data.link?.enabled);
   return (
     <div className="ma-em-stack">
@@ -129,6 +133,7 @@ function Editor({ data }: { data: WaAutomationDetail }) {
           <div className="ma-em-chips"><Badge def={categoryDef(template.category)} /></div>
           {template.opt_in ? <Alert kind="info" title={t("تصل فقط لمن وافق على العروض", "Only reaches customers who agreed to offers")} /> : null}
           <ValueFields template={template} fields={data.fields} values={values} onChange={setValues} disabled={!canPublish} />
+          {data.audience === "customer" ? <CustomerFilter audience={audience} onChange={setAudience} disabled={!canPublish} /> : null}
           <PhonePreview header={template.header} body={template.body} footer={template.footer} buttons={template.buttons} values={samples} />
         </>
       ) : null}
@@ -147,7 +152,9 @@ function Editor({ data }: { data: WaAutomationDetail }) {
         message={data.title}
         description={data.audience === "admin"
           ? t("تصل للموظفين الذين حفظوا رقمهم، مع البريد، من المرة القادمة.", "Staff who saved their number get it with the e-mail, from the next one on.")
-          : t("تصل للعملاء الذين لديهم رقم، مع البريد، من المرة القادمة. تحتسب ميتا تكلفة كل رسالة.", "Customers with a number get it with the e-mail, from the next one on. Meta charges for each message.")}
+          : audience
+            ? t("تصل للعملاء الذين يطابقون الفلتر ولديهم رقم، من المرة القادمة. تحتسب ميتا تكلفة كل رسالة.", "Customers who match the filter and have a number get it, from the next one on. Meta charges for each message.")
+            : t("تصل للعملاء الذين لديهم رقم، مع البريد، من المرة القادمة. تحتسب ميتا تكلفة كل رسالة.", "Customers with a number get it with the e-mail, from the next one on. Meta charges for each message.")}
         confirmLabel={t("إرسال على واتساب", "Send on WhatsApp")}
         tone="primary"
         loading={save.isPending}

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPost, apiPut } from "@/lib/api/client";
+import type { CampaignAudience } from "@/lib/api/emails/campaigns";
 
 /**
  * WhatsApp through respond.io (`/admin/whatsapp`): the connection, templates and drafts, which automatic e-mails also
@@ -75,7 +76,16 @@ export type WaDraftDetail = WaDraft & { findings: WaFinding[]; type_title: strin
 export type WaStarter = { name: string; title: string; group: "customer" | "staff"; type_key: string | null; body: string };
 export type WaTemplates = { remote: WaRemoteTemplate[]; drafts: WaDraft[]; starters: WaStarter[] };
 
-export type WaLink = { type_key: string; template_name: string; language: string; values: WaValues; enabled: boolean; revision: number };
+export type WaLink = {
+  type_key: string;
+  template_name: string;
+  language: string;
+  values: WaValues;
+  /** Only customers who meet it get the message; null = everyone. */
+  audience: CampaignAudience | null;
+  enabled: boolean;
+  revision: number;
+};
 
 export type WaAutomation = {
   type_key: string;
@@ -104,7 +114,7 @@ export type WaAutomationDetail = {
 export type WaMessage = {
   message_id: string;
   type_key: string;
-  source: "event" | "test" | "cohort" | "manual";
+  source: "event" | "test" | "cohort" | "manual" | "broadcast";
   recipient_type: "customer" | "admin";
   customer_id: string | null;
   to_number: string | null;
@@ -118,6 +128,19 @@ export type WaMessage = {
   sent_at: string | null;
   delivered_at: string | null;
   read_at: string | null;
+};
+
+/** One message to a group of customers, sent by the marketing assistant after a person approved it. */
+export type WaBroadcast = {
+  broadcast_id: string;
+  name: string;
+  template_name: string;
+  language: string;
+  status: "sending" | "stopped";
+  customers: number;
+  messages: Partial<Record<WaStatus, number>>;
+  created_at: string;
+  stopped_at: string | null;
 };
 
 export type WaLogParams = { status?: string; type_key?: string; number?: string; customer_id?: string; limit?: number; offset?: number };
@@ -134,6 +157,7 @@ export const whatsappKeys = {
   draft: (id: string) => [...whatsappKeys.all, "draft", id] as const,
   automations: () => [...whatsappKeys.all, "automations"] as const,
   automation: (key: string) => [...whatsappKeys.all, "automation", key] as const,
+  broadcasts: () => [...whatsappKeys.all, "broadcasts"] as const,
   log: (params: WaLogParams) => [...whatsappKeys.all, "log", params] as const,
   myNumber: () => [...whatsappKeys.all, "my-number"] as const,
   customer: (id: string) => [...whatsappKeys.all, "customer", id] as const,
@@ -153,6 +177,7 @@ export const whatsappQueries = {
       queryFn: () => apiGet<WaAutomationDetail>(`${base}/automations/{key}`, { path: { key } }),
       enabled: Boolean(key),
     }),
+  broadcasts: () => queryOptions({ queryKey: whatsappKeys.broadcasts(), queryFn: () => apiGet<{ items: WaBroadcast[] }>(`${base}/broadcasts`) }),
   log: (params: WaLogParams) =>
     queryOptions({ queryKey: whatsappKeys.log(params), queryFn: () => apiGet<{ items: WaMessage[]; total: number }>(`${base}/log`, { query: params }) }),
   myNumber: () => queryOptions({ queryKey: whatsappKeys.myNumber(), queryFn: () => apiGet<{ whatsapp: string | null }>(`${base}/my-number`) }),
@@ -180,7 +205,8 @@ export function moveWhatsappDraft(id: string, body: { revision: number; state: W
   return apiPost<WaDraftDetail>(`${base}/drafts/{id}/state`, { path: { id }, body });
 }
 
-export function saveWhatsappAutomation(key: string, body: WaLinkInput & { revision: number; enabled: boolean }) {
+/** `audience`: null = everyone; left out = the filter stays as it is. */
+export function saveWhatsappAutomation(key: string, body: WaLinkInput & { revision: number; enabled: boolean; audience?: CampaignAudience | null }) {
   return apiPut<WaAutomationDetail>(`${base}/automations/{key}`, { path: { key }, body });
 }
 
@@ -190,6 +216,11 @@ export function previewWhatsappAutomation(key: string, body: WaLinkInput, signal
 
 export function sendWhatsappTest(body: { name: string; language: string; values: Record<string, string> }) {
   return apiPost<{ message_id: string; to_number: string }>(`${base}/test`, { body });
+}
+
+/** Holds back what is still waiting; messages already sent stay sent. */
+export function stopWhatsappBroadcast(id: string) {
+  return apiPost<{ not_sent: number }>(`${base}/broadcasts/{id}/stop`, { path: { id } });
 }
 
 export function saveMyWhatsappNumber(whatsapp: string | null) {

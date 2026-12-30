@@ -51,6 +51,9 @@ const REASONS: Record<string, [string, string]> = {
   rate_limited: ["ضغط على respond.io، نعيد المحاولة", "respond.io is busy, trying again"],
   unconfirmed: ["لم يؤكد respond.io الإرسال", "respond.io didn't confirm it"],
   already_sent: ["وصلته اليوم", "Already got it today"],
+  not_in_filter: ["لا يطابق فلتر هذه الرسالة", "Doesn't match this message's filter"],
+  no_longer_matches: ["لم يعد يطابق الفلتر", "No longer matches the filter"],
+  stopped: ["أُوقفت قبل إرسالها", "Stopped before it was sent"],
 };
 
 /** A log reason in words; what respond.io or Meta answered stays as it came. */
@@ -66,6 +69,7 @@ export const SOURCE_LABEL: Record<string, { ar: string; en: string }> = {
   test: { ar: "تجربة", en: "Test" },
   cohort: { ar: "رسالة لدفعة", en: "To a cohort" },
   manual: { ar: "إعادة إرسال", en: "Re-send" },
+  broadcast: { ar: "رسالة لمجموعة", en: "To a group" },
 };
 
 /** The backend answers `{message, code, …}` in `detail`. */
