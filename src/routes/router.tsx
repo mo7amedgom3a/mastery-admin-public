@@ -15,6 +15,7 @@ import InboxPage from "@/features/dashboard/pages/inbox-page";
 import SalesOverviewPage from "@/features/sales/pages/sales-overview-page";
 import SalesSummaryPage from "@/features/sales/pages/sales-summary-page";
 import AbandonedPage from "@/features/sales/abandoned/abandoned-page";
+import SalesAutomationPage from "@/features/sales/automation/automation-page";
 import OrdersPage from "@/features/sales/pages/orders-page";
 import OrderDetailPage from "@/features/sales/pages/order-detail-page";
 import PaymentsPage from "@/features/sales/pages/payments-page";
@@ -217,6 +218,7 @@ export const ROUTER = createBrowserRouter([
       { path: "sales/summary", element: <SalesSummaryPage /> },
       { path: "sales/orders", element: <OrdersPage /> },
       { path: "sales/abandoned", element: <AbandonedPage /> },
+      { path: "sales/automation", element: <SalesAutomationPage /> },
       { path: "sales/orders/:id", element: <OrderDetailPage /> },
       { path: "sales/gifts", element: <GiftsPage /> },
       { path: "sales/installments", element: <InstallmentsPage /> },

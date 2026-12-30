@@ -47,6 +47,7 @@ import { CustomerDiagnosisPanel } from "@/features/customers/components/customer
 import { LmsEmailConfirmationValue } from "@/features/customers/components/lms-email-confirmation";
 import { CustomerActivityCard } from "@/features/observability/components/customer-activity-card";
 import { CustomerEmailsCard } from "@/features/emails/components/customer-emails-card";
+import { CustomerFlowCard } from "@/features/sales/automation/customer-flow";
 import { CustomerWhatsappCard } from "@/features/whatsapp/components/customer-whatsapp";
 
 const STATUS_OPTIONS: { value: string; ar: string; en: string }[] = [
@@ -165,7 +166,7 @@ export default function CustomerDetailPage() {
   );
 }
 
-type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "sessions" | "chats" | "emails";
+type CustomerTab = "diagnosis" | "info" | "orders" | "access" | "points" | "behaviour" | "activity" | "sessions" | "chats" | "follow" | "emails";
 
 /**
  * The profile's sections, one at a time. The open one is in the address (`?tab=orders`), so a reload or a shared
@@ -177,6 +178,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
   const canSeeSubscribers = useCan("subscribers.read");
   const canSeeAffiliates = useCan("affiliates.read");
   const canSeeEmails = useCan("emails.read");
+  const canSeeFlow = useCan("abandoned.read");
   const canSeeSecurity = useCan("security.read");
   const canSeeActivity = useCan("obsCustomer.read");
   const canSeeChats = useCan("customers.read");
@@ -226,6 +228,7 @@ function CustomerTabs({ profile, view, loading }: { profile: AdminCustomerDetail
     { id: "activity", label: t("نشاط العميل (360)", "Customer activity (360)"), show: Boolean(customerId) && canSeeActivity, content: () => (customerId ? <CustomerActivityCard customerId={customerId} /> : null) },
     { id: "sessions", label: t("الجلسات والجهاز", "Sessions and device"), show: Boolean(ownId) && canSeeActivity, content: () => (ownId ? <CustomerPosthogCard customerId={ownId} /> : null) },
     { id: "chats", label: t("محادثات الذكاء", "AI chats"), show: Boolean(ownId) && canSeeChats, content: () => (ownId ? <CustomerChats customerId={ownId} /> : null) },
+    { id: "follow", label: t("المتابعة والوسوم", "Follow-up and tags"), show: Boolean(ownId) && canSeeFlow, content: () => (ownId ? <CustomerFlowCard customerId={ownId} /> : null) },
     { id: "emails", label: t("البريد وواتساب", "E-mail and WhatsApp"), show: Boolean(customerId) && canSeeEmails, content: () => (customerId ? <div className="ma-em-stack"><CustomerEmailsCard customerId={customerId} /><CustomerWhatsappCard customerId={customerId} /></div> : null) },
   ];
   const shown = tabs.filter((tab) => tab.show);

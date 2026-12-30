@@ -77,3 +77,16 @@ button.ma-em-var:hover { border-color: var(--accent); }
 .ma-em-pager { justify-content: flex-end; padding: var(--space-3); }
 .ma-em-reminder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--space-4); align-items: start; }
 @media (max-width: 900px) { .ma-em-reminder { grid-template-columns: minmax(0, 1fr); } }
+
+/* «الأتمتة»: tag and stage lists, and an automation's steps. */
+.ma-flow-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ma-flow-list > li { padding-block: var(--space-2); border-block-end: 1px solid var(--line); }
+.ma-flow-list > li:last-child { border-block-end: 0; }
+.ma-flow-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.ma-flow-row > :first-child { flex: 1 1 220px; min-inline-size: 0; }
+.ma-flow-steps { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ma-flow-step { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.ma-flow-step small, .ma-flow-summary small { color: var(--text-muted); font-size: 13px; }
+.ma-flow-summary { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-inline-start: 20px; list-style: decimal; font-size: 14px; }
+.ma-flow-tags { margin: 0; padding: 0; list-style: none; }
+.ma-flow-tags li { display: inline-flex; align-items: center; }

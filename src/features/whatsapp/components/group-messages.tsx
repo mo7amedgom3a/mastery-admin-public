@@ -18,7 +18,7 @@ function state(row: WaBroadcast): BadgeDef {
   return waiting(row) + (row.messages.sending ?? 0) > 0 ? { label: { ar: "قيد الإرسال", en: "Sending" }, tone: "info" } : { label: { ar: "انتهت", en: "Done" }, tone: "success" };
 }
 
-/** Messages the marketing assistant sent to a group of customers, and the way to stop one that is still going out. */
+/** Messages sent to a group of customers, and the way to stop one that is still going out. */
 export function GroupMessages() {
   const t = useT();
   const queryClient = useQueryClient();
@@ -56,7 +56,7 @@ export function GroupMessages() {
         loading={sent.isLoading}
         error={sent.error}
         exportConfig={false}
-        empty={t("لا رسائل بعد. اطلبها من مساعد التسويق، ولا تُرسل قبل موافقتك.", "None yet. Ask the marketing assistant for one; it only goes out after you approve it.")}
+        empty={t("لا رسائل بعد. أرسلها من صفحة السلات المتروكة، أو اطلبها من مساعد التسويق.", "None yet. Send one from Abandoned carts, or ask the marketing assistant.")}
       />
       <ConfirmModal
         open={stopping !== null}
