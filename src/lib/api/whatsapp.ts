@@ -130,7 +130,7 @@ export type WaMessage = {
   read_at: string | null;
 };
 
-/** One message to a group of customers, sent by the marketing assistant after a person approved it. */
+/** One message to a group of customers: sent from «السلات المتروكة», or by the marketing assistant after a person approved it. */
 export type WaBroadcast = {
   broadcast_id: string;
   name: string;
@@ -148,6 +148,18 @@ export type WaPreferences = { number: string | null; service: boolean; offers: b
 export type WaLinkInput = { template_name: string; language: string; values: WaValues };
 export type WaCohortResult = { sent: boolean; buyers: number; count: number; skipped: Record<string, number>; sample: string | null };
 
+/** `matched`: how many still meet the filters; `count`: how many of them get it, `skipped`: why not the others. */
+export type WaBroadcastResult = {
+  sent: boolean;
+  broadcast_id: string | null;
+  matched: number;
+  count: number;
+  skipped: Record<string, number>;
+  sample: string | null;
+  first_send_at: string;
+  minutes: number;
+};
+
 const base = "admin/whatsapp";
 
 export const whatsappKeys = {
@@ -162,6 +174,7 @@ export const whatsappKeys = {
   myNumber: () => [...whatsappKeys.all, "my-number"] as const,
   customer: (id: string) => [...whatsappKeys.all, "customer", id] as const,
   cohortFields: () => [...whatsappKeys.all, "cohort-fields"] as const,
+  broadcastFields: () => [...whatsappKeys.all, "broadcast-fields"] as const,
 };
 
 export const whatsappQueries = {
@@ -185,6 +198,8 @@ export const whatsappQueries = {
     queryOptions({ queryKey: whatsappKeys.customer(id), queryFn: () => apiGet<WaPreferences>(`${base}/customers/{id}`, { path: { id } }), enabled: Boolean(id) }),
   cohortFields: () =>
     queryOptions({ queryKey: whatsappKeys.cohortFields(), queryFn: () => apiGet<{ fields: WaField[] }>(`${base}/cohort-fields`), staleTime: Infinity }),
+  broadcastFields: () =>
+    queryOptions({ queryKey: whatsappKeys.broadcastFields(), queryFn: () => apiGet<{ fields: WaField[] }>(`${base}/broadcast-fields`), staleTime: Infinity }),
 };
 
 export const testWhatsappConnection = () => apiPost<{ id: number; name: string | null; source: string | null }>(`${base}/connection/test`);
@@ -216,6 +231,16 @@ export function previewWhatsappAutomation(key: string, body: WaLinkInput, signal
 
 export function sendWhatsappTest(body: { name: string; language: string; values: Record<string, string> }) {
   return apiPost<{ message_id: string; to_number: string }>(`${base}/test`, { body });
+}
+
+/** One template to these customers. `confirm: false` only counts and shows the words. */
+export function sendWhatsappBroadcast(body: WaLinkInput & { name: string; audience: CampaignAudience; confirm: boolean }) {
+  return apiPost<WaBroadcastResult>(`${base}/broadcasts`, { body });
+}
+
+/** For a customer who gave no number of their own (409 when they did); null removes the one we added. */
+export function saveCustomerWhatsapp(id: string, whatsapp: string | null) {
+  return apiPut<WaPreferences>(`${base}/customers/{id}/number`, { path: { id }, body: { whatsapp } });
 }
 
 /** Holds back what is still waiting; messages already sent stay sent. */

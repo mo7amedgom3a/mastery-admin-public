@@ -14,6 +14,7 @@ import {
   type AutomationKind,
   type AutomationList,
   type AutomationView,
+  whatsappQueries,
 } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -22,11 +23,13 @@ import { Alert, Badge, Button, Card, ErrorAlert, Field, Loading } from "@/compon
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
-import { useDebounced } from "@/features/emails/campaigns";
+import { cleanAudience, useDebounced } from "@/features/emails/campaigns";
 import { CampaignMessageForm } from "@/features/emails/components/campaign-message";
 import { CouponOffers } from "@/features/emails/components/coupon-offers";
 import { EmailPreviewPane } from "@/features/emails/components/email-preview";
 import { RULE_STATUS, studioError } from "@/features/emails/lib";
+import { CustomerFilter } from "@/features/whatsapp/components/customer-filter";
+import { WhatsappLinkEditor } from "@/features/whatsapp/components/link-editor";
 import { VIEW_LABEL, WAIT_FROM, waitLabel } from "./labels";
 
 const VIEWS: AutomationView[] = ["unpaid", "cart", "wishlist"];
@@ -102,6 +105,10 @@ function AutomationRow({ item, days, onEdit }: { item: Automation; days: number;
   const canWrite = useCan("emailCampaigns.write");
   const canSend = useCan("emailCampaigns.send");
   const canTest = useCan("emailCampaigns.test");
+  const canWhatsapp = useCan("whatsapp.read");
+  // The same message on WhatsApp: its template, its own filter, on or off.
+  const beside = useQuery({ ...whatsappQueries.automations(), enabled: canWhatsapp }).data?.items.find((row) => row.rule_id === item.rule_id);
+  const [whatsapp, setWhatsapp] = useState(false);
   const store = useStore();
   const [asking, setAsking] = useState<"active" | "archived" | null>(null);
   const on = item.status === "active";
@@ -127,6 +134,8 @@ function AutomationRow({ item, days, onEdit }: { item: Automation; days: number;
           <strong>{item.name}</strong>
           <Badge def={RULE_STATUS[item.status]} />
           {item.coupons.length ? <Badge def={{ label: { ar: "مع كوبون", en: "With a coupon" }, tone: "info" }} /> : null}
+          {item.audience ? <Badge def={{ label: { ar: "لعملاء محددين", en: "Some customers only" }, tone: "info" }} /> : null}
+          {beside?.link?.enabled ? <Badge def={beside.link.problem ? { label: { ar: "قالب واتساب غير متاح", en: "WhatsApp template unavailable" }, tone: "danger" } : { label: { ar: "وعلى واتساب", en: "Also on WhatsApp" }, tone: "success" }} /> : null}
         </span>
         <span className="ma-em-row">
           {canSend ? (
@@ -134,6 +143,7 @@ function AutomationRow({ item, days, onEdit }: { item: Automation; days: number;
               : <Button sm kind="primary" label={t("تشغيل", "Turn on")} disabled={change.isPending} onClick={() => setAsking("active")} />
           ) : null}
           <Button sm icon={canWrite ? "edit" : "eye"} label={canWrite ? t("تعديل", "Edit") : t("عرض", "View")} onClick={onEdit} />
+          {beside ? <Button sm icon="send" label={t("واتساب", "WhatsApp")} onClick={() => setWhatsapp(true)} /> : null}
           {canTest ? <Button sm kind="ghost" icon="mail" label={t("أرسل تجربة لي", "Send me a test")} disabled={test.isPending} onClick={() => test.mutate()} /> : null}
           {canSend && !on ? <Button sm kind="ghost" icon="trash" aria-label={t(`إزالة ${item.name}`, `Remove ${item.name}`)} onClick={() => setAsking("archived")} /> : null}
         </span>
@@ -153,6 +163,14 @@ function AutomationRow({ item, days, onEdit }: { item: Automation; days: number;
             `Last ${days} days: reached ${formatNumber(item.sent_customers)} customers; ${formatNumber(item.paid_after)} paid within 14 days (${Math.round((item.paid_after / item.sent_customers) * 100)}%).`,
           )}
         </p>
+      ) : null}
+      {beside && whatsapp ? (
+        <Modal open onOpenChange={setWhatsapp} size="lg" title={t(`على واتساب: ${item.name}`, `On WhatsApp: ${item.name}`)}>
+          <div className="ma-em-stack">
+            <p className="ma-em-stat">{t("تخرج مع البريد في الوقت نفسه، ولمن يصله البريد فقط. تعمل عندما تكون الرسالة التلقائية نفسها تعمل.", "It goes out with the e-mail, at the same time and only to who gets the e-mail. It works while the automatic message itself is on.")}</p>
+            <WhatsappLinkEditor typeKey={beside.type_key} />
+          </div>
+        </Modal>
       ) : null}
       <ConfirmModal
         open={asking !== null}
@@ -184,13 +202,14 @@ function AutomationDialog({ target, placeholders, onClose }: { target: { kind: A
   const [message, setMessage] = useState(start.message);
   const [coupons, setCoupons] = useState(item?.coupons ?? []);
   const [required, setRequired] = useState(item ? item.coupon_required : "kind" in target && target.kind.needs_coupon);
+  const [audience, setAudience] = useState(item?.audience ?? null);
   const kind = "kind" in target ? target.kind : null;
   const hours = Number(wait);
   const settled = useDebounced(hours, 500);
   const reach = useQuery({ ...abandonedQueries.reach(kind?.key ?? "", settled), enabled: Boolean(kind) && settled >= 1, placeholderData: keepPreviousData });
   const save = useMutation({
     mutationFn: () => {
-      const body = { name: name.trim(), wait_hours: hours, cap_days: Number(cap), message: message ?? undefined, coupons, coupon_required: required && coupons.length > 0 };
+      const body = { name: name.trim(), wait_hours: hours, cap_days: Number(cap), message: message ?? undefined, coupons, coupon_required: required && coupons.length > 0, audience };
       return item ? saveAutomation(item.rule_id, { ...body, revision: item.revision }) : createAutomation({ ...body, kind: kind!.key });
     },
     onSuccess: (next) => {
@@ -232,7 +251,8 @@ function AutomationDialog({ target, placeholders, onClose }: { target: { kind: A
                 />
                 <Field id="auto-cap" type="number" min={1} max={365} label={t("مرة واحدة للعميل كل (أيام)", "Once per customer every (days)")} value={cap} onChange={setCap} />
               </div>
-              {kind && reach.data ? (
+              <CustomerFilter audience={audience} onChange={(next) => setAudience(next && cleanAudience(next))} disabled={!canWrite} title={t("من تصله هذه الرسالة", "Who gets this message")} />
+              {kind && reach.data && !audience ? (
                 <p className="ma-em-stat">{t(`لو كانت تعمل خلال آخر ${reach.data.days} يومًا لانطبقت على ${formatNumber(reach.data.customers)} عميل.`, `Over the last ${reach.data.days} days it would have applied to ${formatNumber(reach.data.customers)} customers.`)}</p>
               ) : null}
             </fieldset>

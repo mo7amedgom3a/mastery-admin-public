@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiGet, apiPost, apiPut } from "@/lib/api/client";
-import type { CampaignMessage, CouponOffer } from "@/lib/api/emails/campaigns";
+import type { CampaignAudience, CampaignMessage, CouponOffer } from "@/lib/api/emails/campaigns";
 import type { EmailPreview, EmailRuleStatus, EmailSendResult } from "@/lib/api/emails/studio";
 
 /**
@@ -46,6 +46,8 @@ export type AbandonedCustomer = {
   email: string;
   full_name: string | null;
   phone: string | null;
+  /** Where WhatsApp reaches them. `by_staff`: our team typed the number; `service` false: they turned WhatsApp off. */
+  whatsapp?: { number: string | null; by_staff: boolean; service: boolean; offers: boolean };
   country_code: string | null;
   /** Their last step: the newest order, the last product added, or the payment. */
   at: string | null;
@@ -103,6 +105,8 @@ export type Automation = {
   template_id: string | null;
   coupons: CouponOffer[];
   coupon_required: boolean;
+  /** Only customers who meet it; null = everyone who left. */
+  audience?: CampaignAudience | null;
   pending: number;
   sent_customers: number;
   paid_after: number;
@@ -118,6 +122,8 @@ export type AutomationInput = {
   message?: CampaignMessage;
   coupons?: CouponOffer[];
   coupon_required?: boolean;
+  /** null = everyone; left out = unchanged. */
+  audience?: CampaignAudience | null;
 };
 
 export const abandonedPaths = {

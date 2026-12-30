@@ -15,6 +15,7 @@ import { SelectField } from "@/components/ui/select";
 import { UNPAID } from "@/features/emails/campaigns";
 import { VIEW_LABEL, refusalLabel, typeLabel } from "./labels";
 import { MessageDialog } from "./message-dialog";
+import { WhatsappCell } from "./whatsapp-number";
 
 const ALL = "all";
 const TYPES = ["subscription", "course", "diploma", "live_diploma", "package", "bundle", "consultation", "ai_points"];
@@ -46,7 +47,10 @@ function audienceOf({ view, days, status, tries, product_type }: AbandonedParams
 export function CustomersList({ view, days }: { view: AbandonedView; days: number }) {
   const t = useT();
   const lang = useLang();
-  const canMessage = useCan("emailCampaigns.write");
+  const canEmail = useCan("emailCampaigns.write");
+  const canSendWhatsapp = useCan("whatsapp.send");
+  const canReadWhatsapp = useCan("whatsapp.read");
+  const canMessage = canEmail || (canSendWhatsapp && canReadWhatsapp);
   const canOrders = useCan("orders.read");
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
@@ -54,7 +58,7 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
   const [tries, setTries] = useState("1");
   const [type, setType] = useState(ALL);
   const [sort, setSort] = useState<"recent" | "tries">("recent");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<AbandonedCustomer[]>([]);
   const [writing, setWriting] = useState<CampaignAudience | null>(null);
   const orders = view === "unpaid" || view === "recovered";
 
@@ -77,13 +81,15 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
     setShownDays(days);
     setPicked([]);
   }
-  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(0, MAX_PICKED)));
+  const isPicked = (row: AbandonedCustomer) => picked.some((item) => item.customer_id === row.customer_id);
+  const toggle = (row: AbandonedCustomer) => setPicked((current) => (isPicked(row) ? current.filter((item) => item.customer_id !== row.customer_id) : [...current, row].slice(0, MAX_PICKED)));
+  const setNumber = (id: string, whatsapp: AbandonedCustomer["whatsapp"]) => setPicked((current) => current.map((item) => (item.customer_id === id ? { ...item, whatsapp } : item)));
 
   const column = (key: string, header: string, cell: (row: AbandonedCustomer) => ReactNode, more: Partial<Column<AbandonedCustomer>> = {}): Column<AbandonedCustomer> => ({ key, header, cell, ...more });
   const columns: Column<AbandonedCustomer>[] = [
     ...(canMessage
       ? [column("pick", "", (row) => (
-          <input type="checkbox" aria-label={t(`اختيار ${row.full_name || row.email}`, `Select ${row.full_name || row.email}`)} checked={picked.includes(row.customer_id)} onChange={() => toggle(row.customer_id)} />
+          <input type="checkbox" aria-label={t(`اختيار ${row.full_name || row.email}`, `Select ${row.full_name || row.email}`)} checked={isPicked(row)} onChange={() => toggle(row)} />
         ), { width: "36px", exportable: false })]
       : []),
     column("customer", t("العميل", "Customer"), (row) => (
@@ -97,6 +103,7 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
         </span>
       </div>
     ), { exportValue: (row) => row.full_name ?? "", essential: true }),
+    column("whatsapp", t("واتساب", "WhatsApp"), (row) => <WhatsappCell customer={row} onSaved={(next) => setNumber(row.customer_id, next)} />, { exportValue: (row) => row.whatsapp?.number ?? "" }),
     orders
       ? column("order", view === "recovered" ? t("ما اشتراه", "What they bought") : t("الطلب", "Order"), ({ order }) =>
           order ? (
@@ -219,19 +226,22 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
               <>
                 <Button
                   kind="primary"
-                  icon="mail"
-                  label={t(`راسل المحددين (${formatNumber(picked.length)})`, `E-mail selected (${formatNumber(picked.length)})`)}
-                  onClick={() => setWriting(view === "recovered" ? { mode: "list", customer_ids: picked } : { ...audienceOf(params), among: picked })}
+                  icon="send"
+                  label={t(`راسل المحددين (${formatNumber(picked.length)})`, `Message selected (${formatNumber(picked.length)})`)}
+                  onClick={() => {
+                    const ids = picked.map((row) => row.customer_id);
+                    setWriting(view === "recovered" ? { mode: "list", customer_ids: ids } : { ...audienceOf(params), among: ids });
+                  }}
                 />
                 <Button kind="ghost" label={t("إلغاء التحديد", "Clear")} onClick={() => setPicked([])} />
               </>
             ) : canMessage && everyone ? (
-              <Button icon="mail" label={t("راسل كل القائمة", "E-mail the whole list")} onClick={() => setWriting(audienceOf(params))} />
+              <Button icon="send" label={t("راسل كل القائمة", "Message the whole list")} onClick={() => setWriting(audienceOf(params))} />
             ) : null}
           </>
         }
       />
-      {writing ? <MessageDialog view={view} audience={writing} onClose={() => setWriting(null)} /> : null}
+      {writing ? <MessageDialog view={view} audience={writing} picked={picked} onNumber={setNumber} onClose={() => setWriting(null)} /> : null}
     </>
   );
 }

@@ -23,6 +23,7 @@ export const RECIPIENT_STATUS: Record<RecipientStatus, BadgeDef> = {
 /** Why a customer was left out; anything else is the mail provider's own error text. */
 export const SKIP_REASON: Record<string, { ar: string; en: string }> = {
   no_longer_matches: { ar: "لم يعد يطابق الفلاتر (دفع أو تغيّرت حالته)", en: "No longer matches (paid, or changed)" },
+  not_in_filter: { ar: "لا يطابق فلتر العملاء", en: "Doesn't match the customer filter" },
   no_order: { ar: "لا يوجد طلب تتحدث عنه الرسالة", en: "Has no order for the message to name" },
   no_coupon: { ar: "لا ينطبق عليه أي كوبون", en: "None of the coupons fits" },
   order_no_longer_unpaid: { ar: "دفع الطلب أو تغيّرت حالته", en: "The order was paid, or changed" },

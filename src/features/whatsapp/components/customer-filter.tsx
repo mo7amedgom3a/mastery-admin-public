@@ -8,10 +8,10 @@ import { Button, ErrorAlert, Loading } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
 import { CampaignAudienceForm } from "@/features/emails/components/campaign-audience";
 
-type Props = { audience: CampaignAudience | null; onChange: (audience: CampaignAudience | null) => void; disabled?: boolean };
+type Props = { audience: CampaignAudience | null; onChange: (audience: CampaignAudience | null) => void; disabled?: boolean; title?: string };
 
 /** Which customers one automatic message is for: everyone, or those who meet the campaigns' filters. */
-export function CustomerFilter({ audience, onChange, disabled = false }: Props) {
+export function CustomerFilter({ audience, onChange, disabled = false, title }: Props) {
   const t = useT();
   const canFilter = useCan("emailCampaigns.read"); // the filters' options come from the campaigns
   const [draft, setDraft] = useState<CampaignAudience | null>(null);
@@ -33,7 +33,7 @@ export function CustomerFilter({ audience, onChange, disabled = false }: Props) 
           open
           onOpenChange={(next) => (next ? null : setDraft(null))}
           size="lg"
-          title={t("من تصله هذه الرسالة على واتساب", "Who gets this message on WhatsApp")}
+          title={title ?? t("من تصله هذه الرسالة على واتساب", "Who gets this message on WhatsApp")}
           footer={
             <>
               {disabled ? null : <Button kind="primary" label={t("استخدام الفلتر", "Use the filter")} onClick={() => { onChange(draft); setDraft(null); }} />}
