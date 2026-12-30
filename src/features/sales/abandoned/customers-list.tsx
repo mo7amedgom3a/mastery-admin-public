@@ -28,6 +28,14 @@ const EMPTY: Record<AbandonedView, { ar: string; en: string }> = {
   wishlist: { ar: "لا منتجات في المفضلة بهذه الفلاتر.", en: "No wishlists match." },
 };
 
+/** What the customer pressed under «ما الذي أوقفك؟» when they came back without paying. */
+const ANSWER_LABEL: Record<NonNullable<NonNullable<AbandonedCustomer["order"]>["answer"]>, { ar: string; en: string }> = {
+  price: { ar: "المبلغ كبير دفعة واحدة", en: "Too much at once" },
+  payment: { ar: "واجه مشكلة في الدفع", en: "Trouble paying" },
+  unsure: { ar: "غير متأكد أنه يناسبه", en: "Not sure it fits" },
+  later: { ar: "سيدفع لاحقًا", en: "Paying later" },
+};
+
 /** The list as a campaign's filters, so the message goes to whoever still matches when it is sent. */
 function audienceOf({ view, days, status, tries, product_type }: AbandonedParams): CampaignAudience {
   const types = product_type ? [product_type] : [];
@@ -122,6 +130,12 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
                   ? t(refusalLabel(order.failure_code, order.failure_message).ar, refusalLabel(order.failure_code, order.failure_message).en)
                   : order.provider ? t(`لم يكمل صفحة ${paymentProviderLabel(order.provider, "ar")}`, `Didn't finish the ${paymentProviderLabel(order.provider, "en")} page`) : null}
               </small>
+              {order.answer ? (
+                <span>
+                  <Badge def={{ label: ANSWER_LABEL[order.answer], tone: "info" }} />
+                  {order.remind_at ? <small> {t(`تذكير ${formatDate(order.remind_at)}`, `Reminder ${formatDate(order.remind_at)}`)}</small> : null}
+                </span>
+              ) : null}
             </div>
           ) : "—", { exportValue: ({ order }) => (order?.failure_code ? refusalLabel(order.failure_code, order.failure_message)[lang] : badgeLabel(orderStatusBadge(order?.status), lang)) })]
       : []),
