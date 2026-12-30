@@ -64,8 +64,8 @@ export default function AiChatsPage() {
       </section>
       <p className="ma-help ma-section-gap">
         {t(
-          "الأيام بتوقيت الرياض، وتُحسب المحادثة في يوم آخر رسالة فيها. الملخص وحال العميل تقدير آلي قد يخطئ. المحادثات التي حذفها الطالب لا تظهر، وكل فتح لمحادثة يُسجَّل باسمك.",
-          "Days are in Riyadh time, and a chat counts on the day of its last message. The summary and mood are AI estimates and can be wrong. Chats a student deleted are not shown, and every chat you open is logged under your name.",
+          "الأيام بتوقيت الرياض، وتُحسب المحادثة في يوم آخر رسالة فيها. الملخص والتقييم تقدير آلي قد يخطئ. الأسئلة المكتوبة هي ما كتبه العميل بنفسه، والجاهزة ما ضغط عليه من اقتراحاتنا. المحادثات التي حذفها الطالب لا تظهر، وكل فتح لمحادثة يُسجَّل باسمك.",
+          "Days are in Riyadh time, and a chat counts on the day of its last message. The summary and review are AI estimates and can be wrong. Written questions are what the customer typed; ready questions are our suggestions they clicked. Chats a student deleted are not shown, and every chat you open is logged under your name.",
         )}
       </p>
     </>
@@ -122,6 +122,17 @@ function Overview({ report, productId, onProduct }: { report: AiChatsOverview; p
         <Kpi label={t("المحادثات", "Chats")} value={formatNumber(totals.chats)} meta={t(`${formatNumber(totals.messages)} رسالة`, `${formatNumber(totals.messages)} messages`)} icon="message" field="var(--coral)" />
         <Kpi label={t("العملاء المسجلون", "Signed-in customers")} value={formatNumber(totals.customers)} meta={t(`و${formatNumber(totals.guests)} محادثة لزوار`, `and ${formatNumber(totals.guests)} guest chats`)} icon="users" field="var(--teal)" />
         <Kpi label={t("لم يجدوا إجابة", "Not answered")} value={share(totals.unanswered_chats, totals.chats)} meta={t(`${formatNumber(totals.unanswered_chats)} محادثة`, `${formatNumber(totals.unanswered_chats)} chats`)} icon="alert" field="var(--yellow)" />
+        <Kpi
+          label={t("أُجيبت أسئلتهم المكتوبة", "Written questions answered")}
+          value={share(totals.typed_answered ?? 0, totals.typed_chats ?? 0)}
+          meta={t(
+            `من ${formatNumber(totals.typed_chats ?? 0)} محادثة · الأسئلة الجاهزة ${share(totals.button_answered ?? 0, totals.button_chats ?? 0)}`,
+            `of ${formatNumber(totals.typed_chats ?? 0)} chats · ready questions ${share(totals.button_answered ?? 0, totals.button_chats ?? 0)}`,
+          )}
+          icon="check"
+          field="var(--green)"
+        />
+        <Kpi label={t("سعر أو قاعدة خاطئة", "Wrong price or rule")} value={formatNumber(totals.wrong_claims ?? 0)} meta={reviewedOf} icon="alert" field="var(--pink)" />
         <Kpi label={t("عملاء منزعجون", "Frustrated customers")} value={share(report.moods.frustrated ?? 0, totals.reviewed)} meta={reviewedOf} icon="activity" field="var(--pink)" />
         <Kpi label={t("اهتمام عالٍ بالشراء", "High buying interest")} value={share(report.interest.high ?? 0, totals.reviewed)} meta={reviewedOf} icon="zap" field="var(--green)" />
         <Kpi label={t("تكلفة الذكاء الاصطناعي", "AI cost")} value={usd(cost)} meta={t(`${formatCompact(costTokens)} توكن، لكل الميزات`, `${formatCompact(costTokens)} tokens, every feature`)} icon="card" field="var(--sky)" />
