@@ -10,6 +10,7 @@ import { Suggestions } from "@/components/ai/suggestions";
 import { IconButton } from "@/components/ui/kit";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
+import { apiDate } from "@/lib/dates";
 import type { AgentEvent, AgentThreadDetail, AgentTurn } from "@/lib/api/agents/agents";
 import {
   activeExecutiveTurns,
@@ -63,7 +64,7 @@ function groupThreads(threads: Thread[], now: number, t: ReturnType<typeof useT>
     { key: "older", label: t("أقدم", "Older"), items: [] },
   ];
   for (const thread of threads) {
-    const at = new Date(thread.updated_at).getTime();
+    const at = apiDate(thread.updated_at).getTime();
     const bucket = at >= today ? 0 : at >= today - day ? 1 : at >= today - 6 * day ? 2 : 3;
     buckets[bucket].items.push(thread);
   }
@@ -334,7 +335,7 @@ export function CeoChat({ chart }: { chart: OrgChart }) {
                         >
                           <span dir="auto" className="block truncate text-[13px] leading-5 font-bold">{thread.title ?? t("بدون عنوان", "Untitled")}</span>
                           <span className="block text-[11.5px] leading-4 text-fg-muted" dir="auto">
-                            {new Date(thread.updated_at).toLocaleString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { dateStyle: "medium", timeStyle: "short" })}
+                            {apiDate(thread.updated_at).toLocaleString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-US", { dateStyle: "medium", timeStyle: "short" })}
                           </span>
                         </button>
                         <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">

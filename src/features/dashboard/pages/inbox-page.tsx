@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { listPaymentFailures, listReferralPayouts, listSupportTickets } from "@/lib/api";
 import { apiGet } from "@/lib/api/client";
 import { executivePaths, type OrgReport, type Plan, type Strategy } from "@/lib/api/agents/executive";
@@ -39,7 +40,7 @@ export default function InboxPage() {
     queryFn: () => apiGet<OrgReport[]>(executivePaths.reports, { query: { limit: 30 } }),
     select: (rows: OrgReport[]) => {
       const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
-      return rows.filter((row) => row.author === "ceo" && row.kind !== "deliverable" && new Date(row.created_at).getTime() >= weekAgo)
+      return rows.filter((row) => row.author === "ceo" && row.kind !== "deliverable" && apiDate(row.created_at).getTime() >= weekAgo)
         .length;
     },
     enabled: canExec,

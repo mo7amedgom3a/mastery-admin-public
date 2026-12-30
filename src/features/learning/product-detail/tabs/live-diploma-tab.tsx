@@ -27,6 +27,7 @@ import { Badge, Button, Card, Dl, Empty, ErrorAlert, Field, Loading, Alert } fro
 import { CohortMessageButton } from "@/features/whatsapp/components/cohort-message";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { ToggleField } from "@/features/learning/product-form/fields";
 import { LiveListingsCard } from "@/features/learning/product-form/live-listings";
 import { can } from "@/lib/permissions";
 import { cohortStudioHref } from "@/lib/refs";
@@ -217,7 +218,7 @@ export function LiveDiplomaTab({ slug, productRef }: { slug: string; productRef:
   );
 }
 
-const NEW_COHORT = { number: "", starts: "", ends: "", weeks: "", seats: "", opens: "", closes: "", lms: "" };
+const NEW_COHORT = { number: "", starts: "", ends: "", weeks: "", seats: "", opens: "", closes: "", lms: "", undated: false };
 
 function CohortsCard({
   slug,
@@ -249,6 +250,7 @@ function CohortsCard({
         status: draft.opens ? "closed" : "draft",
         starts_at: toIso(draft.starts),
         ends_at: toIso(draft.ends),
+        dates_confirmed: !draft.undated,
         enrollment_opens_at: draft.opens ? toIso(draft.opens) : null,
         enrollment_closes_at: draft.closes ? toIso(draft.closes) : null,
         timezone_name: "Asia/Riyadh",
@@ -295,6 +297,7 @@ function CohortsCard({
                   {cohort.on_page ? <> <Badge def={{ label: { ar: "معروضة في الصفحة", en: "On the page" }, tone: "info" }} /></> : null}
                   {" · "}
                   {cohort.price_usd != null ? <><bdi className="ma-num">${Number(cohort.price_usd)}</bdi>{" · "}</> : null}
+                  {cohort.dates_confirmed ? null : `${t("متوقع", "expected")} `}
                   {formatDateTime(cohort.starts_at)} → {formatDateTime(cohort.ends_at)}
                   {" · "}
                   {t("مقاعد", "seats")} {cohort.seats_taken}/{cohort.seat_capacity ?? t("بلا حد", "no limit")}
@@ -334,10 +337,14 @@ function CohortsCard({
           <Field id="c-num" label={t("الرقم", "Number")} value={draft.number} onChange={(v) => setDraft((d) => ({ ...d, number: v }))} />
           <Field id="c-weeks" label={t("عدد الأسابيع", "Weeks")} value={draft.weeks} onChange={(v) => setDraft((d) => ({ ...d, weeks: v }))} />
           <Field id="c-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={draft.seats} onChange={(v) => setDraft((d) => ({ ...d, seats: v }))} />
-          <Field id="c-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
-          <Field id="c-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
+          <Field id="c-starts" type="datetime-local" label={draft.undated ? t("يبدأ (متوقع)", "Starts (expected)") : t("يبدأ", "Starts")} value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
+          <Field id="c-ends" type="datetime-local" label={draft.undated ? t("ينتهي (متوقع)", "Ends (expected)") : t("ينتهي", "Ends")} value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
           <Field id="c-opens" type="datetime-local" label={t("يفتح التسجيل", "Registration opens")} hint={t("اختياري: يفتح التسجيل تلقائيًا ويصل بريد لقائمة الانتظار.", "Optional: opens by itself and e-mails the waitlist.")} value={draft.opens} onChange={(v) => setDraft((d) => ({ ...d, opens: v }))} />
           <Field id="c-closes" type="datetime-local" label={t("يغلق التسجيل", "Registration closes")} hint={`${t("اختياري. الأوقات بتوقيت جهازك", "Optional. Times are in your device's time zone")} (${deviceZone()})`} value={draft.closes} onChange={(v) => setDraft((d) => ({ ...d, closes: v }))} />
+          <div>
+            <ToggleField id="c-undated" label={t("المواعيد لم تُعتمد بعد", "Dates not approved yet")} checked={draft.undated} onChange={(v) => setDraft((d) => ({ ...d, undated: v }))} />
+            <p className="ma-cell-sub">{t("لا يرى العملاء أي موعد. تعرض الصفحة أن المقاعد محدودة، مع حجز المقعد الآن (برقم واتساب) أو طلب تذكير قبل الدورة. اكتب مواعيد تقريبية للفريق فقط، ثم أوقف هذا الخيار عند اعتمادها.", "Customers see no dates. The page says seats are limited and offers to book now (with a WhatsApp number) or ask for a reminder. Enter expected dates for the team only, and turn this off once they are approved.")}</p>
+          </div>
           <LmsCourseField id="c-lms" slug={slug} startsAt={draft.starts ? toIso(draft.starts) : undefined} value={draft.lms} onChange={(v) => setDraft((d) => ({ ...d, lms: v }))} />
         </div>
         <Button
@@ -392,7 +399,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
 
   return (
     <Card title={t(`الدفعة #${cohort?.cohort_number ?? ""}`, `Cohort #${cohort?.cohort_number ?? ""}`)}>
-      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}:${cohort.lms_reference_id}`} slug={slug} cohort={cohort} /> : null}
+      {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}:${cohort.lms_reference_id}:${cohort.dates_confirmed}`} slug={slug} cohort={cohort} /> : null}
       <ErrorAlert error={createSession.error || removeSession.error} title={t("تعذّر تحديث الجلسات", "Couldn't update sessions")} />
 
       <Card title={t("الجلسات", "Sessions")}>
@@ -445,6 +452,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
     weeks: String(cohort.weeks_count),
     seats: cohort.seat_capacity == null ? "" : String(cohort.seat_capacity),
     lms: cohort.lms_reference_id ?? "",
+    undated: !cohort.dates_confirmed,
     status: cohort.status as CohortWrite["status"],
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -457,6 +465,7 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
         status: form.status,
         starts_at: toIso(form.starts),
         ends_at: toIso(form.ends),
+        dates_confirmed: !form.undated,
         enrollment_closes_at: form.closes ? toIso(form.closes) : null,
         timezone_name: cohort.timezone_name,
         weeks_count: Number(form.weeks || 1),
@@ -476,8 +485,8 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
       <div className="ma-grid-2">
         <Field id="e-num" type="number" label={t("رقم الدفعة", "Cohort number")} value={form.number} onChange={(v) => set({ number: v })} />
         <Field id="e-title" label={t("العنوان", "Title")} value={form.title} onChange={(v) => set({ title: v })} />
-        <Field id="e-starts" type="datetime-local" label={t("يبدأ", "Starts")} value={form.starts} onChange={(v) => set({ starts: v })} />
-        <Field id="e-ends" type="datetime-local" label={t("ينتهي", "Ends")} value={form.ends} onChange={(v) => set({ ends: v })} />
+        <Field id="e-starts" type="datetime-local" label={form.undated ? t("يبدأ (متوقع)", "Starts (expected)") : t("يبدأ", "Starts")} value={form.starts} onChange={(v) => set({ starts: v })} />
+        <Field id="e-ends" type="datetime-local" label={form.undated ? t("ينتهي (متوقع)", "Ends (expected)") : t("ينتهي", "Ends")} value={form.ends} onChange={(v) => set({ ends: v })} />
         <Field id="e-closes" type="datetime-local" label={t("يغلق التسجيل", "Enrollment closes")} hint={t("اختياري", "Optional")} value={form.closes} onChange={(v) => set({ closes: v })} />
         <Field id="e-weeks" type="number" label={t("عدد الأسابيع", "Weeks")} value={form.weeks} onChange={(v) => set({ weeks: v })} />
         <Field id="e-seats" type="number" label={t("المقاعد", "Seats")} hint={t("اتركه فارغًا لعدم تحديد عدد المقاعد.", "Leave empty for no seat limit.")} value={form.seats} onChange={(v) => set({ seats: v })} />
@@ -493,6 +502,10 @@ function CohortEditor({ slug, cohort }: { slug: string; cohort: Cohort }) {
             ["ended", t("انتهت", "Ended")],
           ]}
         />
+        <div>
+          <ToggleField id="e-undated" label={t("المواعيد لم تُعتمد بعد", "Dates not approved yet")} checked={form.undated} onChange={(v) => set({ undated: v })} />
+          <p className="ma-cell-sub">{t("لا يرى العملاء أي موعد. تعرض الصفحة أن المقاعد محدودة، مع حجز المقعد الآن (برقم واتساب) أو طلب تذكير قبل الدورة. اكتب مواعيد تقريبية للفريق فقط، ثم أوقف هذا الخيار عند اعتمادها.", "Customers see no dates. The page says seats are limited and offers to book now (with a WhatsApp number) or ask for a reminder. Enter expected dates for the team only, and turn this off once they are approved.")}</p>
+        </div>
         <LmsCourseField id="e-lms" slug={slug} cohortId={cohort.cohort_id} startsAt={form.starts ? toIso(form.starts) : undefined} value={form.lms} onChange={(v) => set({ lms: v })} />
       </div>
       <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ الدفعة", "Save cohort")} disabled={save.isPending || !form.starts || !form.ends || !form.number || !isLmsId(form.lms)} onClick={() => save.mutate()} />

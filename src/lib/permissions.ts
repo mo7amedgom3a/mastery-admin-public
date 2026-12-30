@@ -103,6 +103,8 @@ const ACTION_SCOPE: Record<string, string[]> = {
   "studyLimits.write": ["admin:learning_paths:manage"],
   "orders.read": ["admin:orders:read", "admin:orders:write"],
   "orders.write": ["admin:orders:write"],
+  // Customers who left before paying: whoever sees orders or writes campaigns.
+  "abandoned.read": ["admin:orders:read", "admin:emails:campaigns", "admin:emails:read", "admin:emails:write", "admin:emails:publish"],
   // Gift discount tiers: orders staff see them, promotions staff set them.
   "giftTiers.read": ["admin:orders:read", "admin:promotions:read", "admin:promotions:write"],
   "giftTiers.write": ["admin:promotions:write"],

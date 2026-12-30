@@ -74,7 +74,7 @@ export function CampaignMessageForm({
           <Field
             id="msg-url"
             label={t("رابط الزر", "Button link")}
-            hint={t("فارغ = صفحة المنتج الذي طلبه العميل.", "Empty = the page of the product they ordered.")}
+            hint={t("فارغ = صفحة المنتج الذي طلبه العميل، أو سلته أو مفضلته.", "Empty = the page of the product they ordered, or their cart or wishlist.")}
             value={message.button_url}
             onChange={(button_url) => set({ button_url: button_url.trim() })}
             placeholder="https://"
@@ -85,6 +85,10 @@ export function CampaignMessageForm({
         <label className="ma-check">
           <input type="checkbox" checked={message.support_button} onChange={(event) => set({ support_button: event.target.checked })} />
           <span>{t("أضف زر «تواصل مع خدمة العملاء» (يفتح تذكرة عن الطلب)", "Add a “Contact support” button (opens a ticket about the order)")}</span>
+        </label>
+        <label className="ma-check">
+          <input type="checkbox" checked={message.whatsapp_button ?? false} onChange={(event) => set({ whatsapp_button: event.target.checked })} />
+          <span>{t("أضف زر واتساب الأخضر (يفتح محادثة مع فريق المبيعات)", "Add the green WhatsApp button (opens a chat with the sales team)")}</span>
         </label>
         <Field id="msg-pre" label={t("السطر الذي يظهر بعد العنوان في البريد (اختياري)", "Line shown after the subject in the inbox (optional)")} value={message.preheader} onChange={(preheader) => set({ preheader })} maxLength={200} />
         <p className="ma-em-stat">{t("رابط إيقاف الرسائل يُضاف تلقائيًا.", "The unsubscribe link is added for you.")}</p>

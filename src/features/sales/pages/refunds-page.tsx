@@ -9,6 +9,7 @@ import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, refundCaseHref, shortRef } from "@/lib/refs";
 import { initialsOf, REFUND_CASE_STATUSES, refundCaseStatusBadge } from "@/lib/status";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { AppLink } from "@/components/ui/app-link";
 import { Avatar, Badge, Button, Card, Empty, Kpi, PageHead } from "@/components/ui/kit";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -82,7 +83,7 @@ export default function RefundsPage() {
       cell: (row) => (
         <>
           <span className="ma-cell-main"><bdi>{row.slug}</bdi></span>
-          <span className="ma-cell-sub">{row.product_type} · {row.provider}</span>
+          <span className="ma-cell-sub">{row.product_type} · <PaymentProvider provider={row.provider} /></span>
         </>
       ),
     },

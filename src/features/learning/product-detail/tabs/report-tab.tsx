@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   listResourceLearners,
   resourceReportKeys,
@@ -90,7 +91,7 @@ export function ReportTab({ productId, productTitle }: { productId: string; prod
       key: "certificate_date",
       header: t("تاريخ الشهادة", "Certificate date"),
       exportKind: "datetime",
-      exportValue: (row) => (row.certificate_issued_at ? new Date(row.certificate_issued_at) : null),
+      exportValue: (row) => (row.certificate_issued_at ? apiDate(row.certificate_issued_at) : null),
       cell: (row) => <span className="ma-cell-sub">{formatDateTime(row.certificate_issued_at)}</span>,
     },
     {
@@ -111,14 +112,14 @@ export function ReportTab({ productId, productTitle }: { productId: string; prod
       key: "enrolled",
       header: t("تاريخ الانضمام", "Enrolled"),
       exportKind: "datetime",
-      exportValue: (row) => (row.enrolled_at ? new Date(row.enrolled_at) : null),
+      exportValue: (row) => (row.enrolled_at ? apiDate(row.enrolled_at) : null),
       cell: (row) => formatDateTime(row.enrolled_at),
     },
     {
       key: "expires",
       header: t("ينتهي", "Expires"),
       exportKind: "datetime",
-      exportValue: (row) => (row.expires_at ? new Date(row.expires_at) : null),
+      exportValue: (row) => (row.expires_at ? apiDate(row.expires_at) : null),
       cell: (row) => <span className="ma-cell-sub">{row.expires_at ? formatDateTime(row.expires_at) : t("دائم", "Lifetime")}</span>,
     },
   ];

@@ -37,7 +37,7 @@ import { CATEGORY_TONE, JOB_STATUS, RULE_STATUS, TEMPLATE_STATUS, isConflict, ru
 
 const NONE = "none";
 /** Events that name an order, so a coupon can depend on what was ordered. */
-const ORDER_EVENTS = new Set(["order.paid", "order.unpaid"]);
+const ORDER_EVENTS = new Set(["order.paid", "order.unpaid", "cart.abandoned", "wishlist.waiting"]);
 const HOURS: [string, string][] = Array.from({ length: 24 }, (_, hour): [string, string] => [String(hour), `${String(hour).padStart(2, "0")}:00`]);
 const NO_VALUE_OPS = new Set(["exists", "not_exists"]);
 const LIST_OPS = new Set(["in", "not_in"]);

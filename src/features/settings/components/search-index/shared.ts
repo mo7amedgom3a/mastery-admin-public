@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import type { IndexRunKind, IndexRunStatus, IndexState } from "@/lib/api";
 import type { BadgeDef } from "@/components/ui/kit";
 
@@ -27,8 +28,8 @@ export const RUN_KIND_LABEL: Record<IndexRunKind, { ar: string; en: string }> = 
 
 export function duration(started: string | null, closed: string | null): string {
   if (!started) return "—";
-  const end = closed ? new Date(closed).getTime() : Date.now();
-  const seconds = Math.max(0, Math.round((end - new Date(started).getTime()) / 1000));
+  const end = closed ? apiDate(closed).getTime() : Date.now();
+  const seconds = Math.max(0, Math.round((end - apiDate(started).getTime()) / 1000));
   if (!Number.isFinite(seconds)) return "—";
   return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} m ${seconds % 60} s`;
 }

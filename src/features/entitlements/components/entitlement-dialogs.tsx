@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   changeEntitlementStatus,
   entitlementAdminKeys,
@@ -33,7 +34,7 @@ export function ExtendModal({ row, onClose }: { row: AdminEntitlement; onClose: 
   const lifetime = choice === "lifetime";
   const days = choice === "custom" ? Number.parseInt(custom, 10) : Number.parseInt(choice, 10);
   const valid = reason.trim().length >= 3 && (lifetime || (Number.isFinite(days) && days >= 1 && days <= 3650));
-  const base = Math.max(now, row.expires_at ? new Date(row.expires_at).getTime() : now);
+  const base = Math.max(now, row.expires_at ? apiDate(row.expires_at).getTime() : now);
   const preview = lifetime || !Number.isFinite(days) ? null : new Date(base + days * DAY_MS).toISOString();
 
   const extend = useMutation({

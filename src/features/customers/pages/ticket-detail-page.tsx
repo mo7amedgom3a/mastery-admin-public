@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 
+import { apiDate } from "@/lib/dates";
 import {
   addB2CSupportInternalNote,
   assignB2CSupportTicket,
@@ -111,7 +112,7 @@ type ThreadRow =
   | { type: "msg"; key: string; side: Side; name: string; body: string; at: string; newGroup: boolean; attachments?: B2CTicketAttachment[] };
 
 const timeFmt = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
-const formatTime = (iso: string) => timeFmt.format(new Date(iso));
+const formatTime = (iso: string) => timeFmt.format(apiDate(iso));
 
 export default function TicketDetailPage() {
   const t = useT();
@@ -306,7 +307,7 @@ export default function TicketDetailPage() {
     let prevDay = "";
     let prevKey = "";
     src.forEach((s, index) => {
-      const day = s.at.slice(0, 10);
+      const day = apiDate(s.at).toDateString();
       if (day !== prevDay) {
         rows.push({ type: "day", key: `day-${day}`, label: dayLabel(s.at, t) });
         prevDay = day;
@@ -796,7 +797,7 @@ export default function TicketDetailPage() {
 // ==========================================
 
 function dayLabel(iso: string, t: (ar: string, en?: string) => string): string {
-  const d = new Date(iso);
+  const d = apiDate(iso);
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);

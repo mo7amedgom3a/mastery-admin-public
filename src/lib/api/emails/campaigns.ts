@@ -41,6 +41,12 @@ export type CampaignAudience = {
   signup_days_max?: number | null;
   inactive_days?: number | null;
   open_ticket?: "any" | "yes" | "no";
+  /** Has products waiting there, and started no order since. */
+  basket?: "cart" | "wishlist" | null;
+  basket_days?: number | null;
+  basket_product_types?: string[];
+  /** Only these customers, while they still meet the filters. */
+  among?: string[];
   quiet_days?: number;
 };
 
@@ -80,6 +86,8 @@ export type CampaignMessage = {
   button_label: string;
   button_url: string;
   support_button: boolean;
+  /** A green button that opens a WhatsApp chat with the sales team. Absent in messages saved before it existed. */
+  whatsapp_button?: boolean;
   /** In order: each customer gets the first that fits and that checkout accepts for their order. */
   coupons?: CouponOffer[];
   /** Leaves out customers who would get no coupon. */

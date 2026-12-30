@@ -1,3 +1,5 @@
+import { apiDate, dayDate } from "./dates";
+
 /**
  * Money is integer minor units in B2C; legacy rows carry plain floats. One helper per shape.
  */
@@ -23,10 +25,10 @@ export function formatCompact(value: number): string {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
-/** `2026-10-01` (or an ISO datetime) → `10/01/2026`; day-only → `01`. */
+/** `2026-10-01` (or an ISO datetime) → `10/01`. */
 export function formatDayMonth(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const date = new Date(`${iso.slice(0, 10)}T00:00:00`);
+  const date = dayDate(iso);
   return new Intl.DateTimeFormat("en-US", { month: "2-digit", day: "2-digit" }).format(date);
 }
 
@@ -49,7 +51,7 @@ export function formatPercent(value: number): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: undefined }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: undefined }).format(dayDate(iso));
 }
 
 /** `2026-09` (or an ISO date) → `Sep 2026`. */
@@ -59,9 +61,10 @@ export function formatMonth(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(new Date(`${normalized.slice(0, 10)}T00:00:00`));
 }
 
+/** A moment, in the browser's time zone. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(apiDate(iso));
 }
 
 /** Formats seconds into digital clock time `mm:ss` or `hh:mm:ss` (e.g. 63 → "1:03", 324 → "5:24"). */

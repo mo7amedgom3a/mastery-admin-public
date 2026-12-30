@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import {
   getLab,
   labEngineQueries,
@@ -154,7 +155,7 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
                 />
                 <dl className="ma-help" style={{ display: "grid", gap: 4 }}>
                   <div>{t("المراجعة", "Revision")}: {revision}</div>
-                  <div>{t("آخر تحديث", "Updated")}: {new Date(scenario.updated_at).toLocaleString()}</div>
+                  <div>{t("آخر تحديث", "Updated")}: {apiDate(scenario.updated_at).toLocaleString()}</div>
                 </dl>
               </Card>
               <HistoryPanel

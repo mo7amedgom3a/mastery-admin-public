@@ -1,3 +1,4 @@
+import { apiDate } from "@/lib/dates";
 import { listCustomers, type AdminCustomer } from "@/lib/api";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
@@ -68,7 +69,7 @@ export function CustomerDirectory({ initialSource }: { initialSource?: "b2c" | "
       exportValue: (row) => row.legacy_user_id ?? "",
       cell: (row) => <span className="ma-num">{row.legacy_user_id ?? "—"}</span>,
     },
-    { key: "created", header: t("التسجيل", "Created"), sortable: true, sortValue: (row) => row.created_at ?? "", exportKind: "datetime", exportValue: (row) => (row.created_at ? new Date(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
+    { key: "created", header: t("التسجيل", "Created"), sortable: true, sortValue: (row) => row.created_at ?? "", exportKind: "datetime", exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
   ];
 
   const filters: ListFilter[] = [

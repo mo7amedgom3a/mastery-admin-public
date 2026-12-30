@@ -1,4 +1,5 @@
 import type { BadgeDef } from "@/components/ui/kit";
+import { apiDate } from "@/lib/dates";
 import type { LmsSyncKey, LmsSyncStatus, LmsSyncWorkflow } from "@/lib/api";
 import type { Label } from "@/config/navigation";
 
@@ -53,7 +54,7 @@ export function workflowHealth(item: LmsSyncWorkflow, answered: boolean): BadgeD
   if (!last) return { label: label("لم يعمل بعد", "Not run yet"), tone: "neutral" };
   const every = item.schedule.every_minutes;
   if (every && last.started_at && last.status !== "running"
-    && Date.now() - new Date(last.started_at).getTime() > 3 * every * 60_000) {
+    && Date.now() - apiDate(last.started_at).getTime() > 3 * every * 60_000) {
     return { label: label("متأخر", "Late"), tone: "danger" };
   }
   return last.status === "completed" ? { label: label("يعمل", "Working"), tone: "success" } : RUN_BADGE[last.status];

@@ -24,6 +24,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { apiDate } from "@/lib/dates";
 import {
   b2cTicketsKeys,
   b2cTicketsQueries,
@@ -277,7 +278,7 @@ export default function TicketsPage() {
           );
         }
         if (row.sla_response_due_at && !row.first_response_at) {
-          const isOverdue = new Date(row.sla_response_due_at).getTime() < Date.now();
+          const isOverdue = apiDate(row.sla_response_due_at).getTime() < Date.now();
           return (
             <span
               className={`inline-flex items-center gap-1 text-xs ${

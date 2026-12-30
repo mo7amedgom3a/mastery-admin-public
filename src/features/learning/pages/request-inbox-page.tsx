@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { apiDate } from "@/lib/dates";
 import { apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -176,13 +177,13 @@ export function RequestInboxPage({ kind }: { kind: Kind }) {
       { key: "last_activity", header: t("آخر نشاط", "Last activity"),
         cell: (row: RequestRecord) => row.last_activity_at ? formatDateTime(row.last_activity_at) : "—",
         exportKind: "datetime" as const,
-        exportValue: (row: RequestRecord) => row.last_activity_at ? new Date(row.last_activity_at) : null }] : []),
+        exportValue: (row: RequestRecord) => row.last_activity_at ? apiDate(row.last_activity_at) : null }] : []),
     { key: "need", header: company ? t("الاحتياج", "Training need") : t("التخصص", "Specialty"),
       cell: (row) => <span className="ma-cell-sub">{String(row.payload[company ? "summary" : "specialized"] ?? "—").slice(0, 90)}</span>,
       exportValue: (row) => String(row.payload[company ? "summary" : "specialized"] ?? "") },
     { key: "assignee", header: t("المسؤول", "Assignee"), cell: (row) => assignees.data?.find((item) => item.id === row.assigned_admin_id)?.name ?? "—" },
     { key: "submitted", header: t("التقديم", "Submitted"), sortable: true, sortValue: (row) => row.submitted_at,
-      cell: (row) => formatDateTime(row.submitted_at), exportKind: "datetime", exportValue: (row) => new Date(row.submitted_at) },
+      cell: (row) => formatDateTime(row.submitted_at), exportKind: "datetime", exportValue: (row) => apiDate(row.submitted_at) },
   ];
   const count = (value: string) => stats.data?.by_status.find((item) => item.label === value)?.value ?? 0;
   const display = (value: unknown): string => Array.isArray(value) ? value.map((entry) =>

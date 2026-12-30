@@ -37,6 +37,8 @@ export function excelSheet<T>(sheet: ExcelSheet<T>): ExcelSheet {
 type WorkbookOptions = Pick<ExcelExportOptions<unknown>, "filename" | "rtl" | "generatedAtLabel" | "meta" | "download">;
 
 function cellValue(value: ExportValue): string | number | boolean | Date | null {
+  // Excel cells have no time zone and the library writes them in UTC: shift, so the sheet shows the time the page shows.
+  if (value instanceof Date) return new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
   return value === undefined ? null : value;
 }
 

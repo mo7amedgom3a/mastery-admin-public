@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { liveDiplomaKeys, setCohortEnrollment, type Cohort, type CohortEnrollmentWrite } from "@/lib/api";
 import { Alert, Badge, Button, ErrorAlert, Field, type BadgeDef } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
@@ -17,6 +18,7 @@ const STATUS: Record<Cohort["status"], BadgeDef> = {
   ended: { label: { ar: "انتهت", en: "Ended" } },
 };
 const SCHEDULED: BadgeDef = { label: { ar: "مجدولة", en: "Scheduled" }, tone: "info" };
+const UNDATED: BadgeDef = { label: { ar: "المواعيد غير معتمدة", en: "Dates not approved" }, tone: "warning" };
 const NO_COURSE: BadgeDef = { label: { ar: "بانتظار دورة LMS", en: "Waiting for LMS course" }, tone: "warning" };
 
 export function CohortStatusBadge({ cohort }: { cohort: Cohort }) {
@@ -24,7 +26,7 @@ export function CohortStatusBadge({ cohort }: { cohort: Cohort }) {
   const waits = !cohort.lms_reference_id && (cohort.status === "open" || Boolean(cohort.enrollment_opens_at) || cohort.seats_taken > 0);
   return (
     <>
-      <Badge def={cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]} /> {waits ? <Badge def={NO_COURSE} /> : null}
+      <Badge def={cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]} /> {cohort.dates_confirmed ? null : <><Badge def={UNDATED} /> </>}{waits ? <Badge def={NO_COURSE} /> : null}
     </>
   );
 }
@@ -141,13 +143,13 @@ function EnrollmentModal({
   const [closes, setCloses] = useState(() => {
     // A deadline that has passed would be refused: start empty.
     const saved = cohort.enrollment_closes_at;
-    return saved && new Date(saved) > openedAt ? toLocalInput(saved) : "";
+    return saved && apiDate(saved) > openedAt ? toLocalInput(saved) : "";
   });
   const [notify, setNotify] = useState(cohort.notify_waitlist_on_open);
   const save = useSetEnrollment(slug, onClose);
 
   const scheduling = !isOpen && mode === "date";
-  const ended = new Date(cohort.ends_at) <= openedAt;
+  const ended = cohort.dates_confirmed && apiDate(cohort.ends_at) <= openedAt;
   const problem =
     cohort.seat_capacity === 0
       ? t("عدد المقاعد صفر. حدّد عدد المقاعد، أو اتركه فارغًا بلا حد.", "The cohort has 0 seats. Set a number, or leave it empty for no limit.")
@@ -225,6 +227,15 @@ function EnrollmentModal({
                 )}
               />
             ) : null}
+            {cohort.dates_confirmed ? null : (
+              <Alert
+                kind="info"
+                title={t(
+                  "مواعيد هذه الدفعة غير معتمدة، فلا تظهر للعملاء. يحجزون مقعدهم برقم واتساب أو يطلبون تذكيرًا، ولا يصل بريد لقائمة الانتظار إلا عند اعتماد المواعيد.",
+                  "This cohort's dates are not approved, so customers don't see them. They book with a WhatsApp number or ask for a reminder, and the waitlist is e-mailed only once the dates are approved.",
+                )}
+              />
+            )}
             {cohort.lms_reference_id ? null : (
               <Alert
                 kind="info"
@@ -271,7 +282,7 @@ function EnrollmentModal({
             <p className="ma-cell-sub">
               {t("الأوقات بتوقيت جهازك", "Times are in your device's time zone")} (<bdi>{deviceZone()}</bdi>).
             </p>
-            {isOpen ? null : (
+            {isOpen || !cohort.dates_confirmed ? null : (
               <ToggleField
                 id="en-notify"
                 label={t(`إرسال بريد لقائمة الانتظار عند الفتح (${waiting})`, `E-mail the waitlist when it opens (${waiting})`)}

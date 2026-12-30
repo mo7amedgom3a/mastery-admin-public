@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiDate } from "@/lib/dates";
 import { labsKeys, labsQueries, restoreScenarioSnapshot, type ScenarioSnapshotSummary } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Badge, Button, Card, Empty, ErrorAlert, Loading } from "@/components/ui/kit";
@@ -18,7 +19,7 @@ const REASON: Record<string, { ar: string; en: string; tone: Tone }> = {
 };
 
 function when(value: string, locale: string): string {
-  return new Date(value).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+  return apiDate(value).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function kb(bytes: number): string {

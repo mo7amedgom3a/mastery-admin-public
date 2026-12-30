@@ -4,6 +4,7 @@ import { paymentsKeys, paymentsQueries, reconcilePaymentIntent } from "@/lib/api
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { orderStatusBadge, paymentStatusBadge } from "@/lib/status";
+import { PaymentProvider } from "@/components/payments/payment-provider";
 import { AppLink } from "@/components/ui/app-link";
 import { Badge, Button, Dl, ErrorAlert, Loading } from "@/components/ui/kit";
 import { DataTable } from "@/components/ui/data-table";
@@ -40,7 +41,7 @@ export function PaymentIntentDetail({ paymentIntentId }: { paymentIntentId: stri
             rows={[
               [t("المبلغ", "Amount"), <span className="ma-num" key="a">{formatMinor(data.amount_minor, data.currency_code)}</span>],
               [t("المسترد", "Refunded"), <span className="ma-num" key="r">{formatMinor(data.refunded_minor ?? 0, data.currency_code)}</span>],
-              [t("البوابة", "Gateway"), data.provider],
+              [t("البوابة", "Gateway"), <PaymentProvider key="provider" provider={data.provider} />],
               [t("حالة الدفع", "Payment status"), <Badge key="s" def={paymentStatusBadge(data.status)} />],
               [t("حالة الطلب", "Order status"), <Badge key="o" def={orderStatusBadge(data.order_status)} />],
               [t("النظام", "System"), <SourceBadge key="src" source={data.source} />],

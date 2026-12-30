@@ -122114,6 +122114,18 @@
             "format": "date-time",
             "title": "Ends At"
           },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed",
+            "description": "False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.",
+            "default": true
+          },
+          "collects_whatsapp": {
+            "type": "boolean",
+            "title": "Collects Whatsapp",
+            "description": "The cohort sells before its LMS course or its dates are ready: ask the buyer for a WhatsApp number at checkout, so the team can write when they are.",
+            "default": false
+          },
           "enrollment_opens_at": {
             "anyOf": [
               {
@@ -122329,6 +122341,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Ends At"
+          },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed",
+            "description": "False: the team has not approved the dates yet. They are then what staff expect; customers read that the date will be announced, and can book a seat. Left out of an update, the saved value stays.",
+            "default": true
           },
           "enrollment_opens_at": {
             "anyOf": [

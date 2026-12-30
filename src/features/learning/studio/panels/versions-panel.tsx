@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Badge, ErrorAlert, Loading } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "@/components/ui/toast";
+import { apiDate } from "@/lib/dates";
 import { restoreStudioVersion, studioQueries, type StudioContent } from "@/lib/api";
 import { useLang, useT, localeOf } from "@/lib/i18n";
 
@@ -52,7 +53,7 @@ export function VersionsPanel({ productRef, onRestored }: { productRef: string; 
               <div>
                 <strong>{t(`النسخة ${version.version_no}`, `Version ${version.version_no}`)}</strong>
                 <span className="ma-studio-versions__date">
-                  {new Date(version.published_at).toLocaleString(localeOf(lang), { dateStyle: "medium", timeStyle: "short" })}
+                  {apiDate(version.published_at).toLocaleString(localeOf(lang), { dateStyle: "medium", timeStyle: "short" })}
                 </span>
               </div>
               {version.note ? <p>{version.note}</p> : null}
