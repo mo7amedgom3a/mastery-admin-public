@@ -359,7 +359,7 @@ export const navigation: NavModule[] = [
     id: "emails",
     title: { ar: "الرسائل", en: "E-mails" },
     icon: "mail",
-    scopes: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send", "admin:emails:campaigns"],
+    scopes: ["admin:emails:read", "admin:emails:write", "admin:emails:publish", "admin:emails:send", "admin:emails:campaigns", "admin:whatsapp:read", "admin:whatsapp:write", "admin:whatsapp:publish"],
     sections: [
       {
         title: { ar: "استوديو الرسائل", en: "Email studio" },
@@ -369,6 +369,15 @@ export const navigation: NavModule[] = [
           { title: { ar: "قواعد الإرسال", en: "Sending rules" }, href: "/emails/rules", permission: "emails.read" },
           { title: { ar: "التصاميم", en: "Layouts" }, href: "/emails/layouts", permission: "emails.read" },
           { title: { ar: "سجل الإرسال", en: "Sent log" }, href: "/emails/log", permission: "emails.read" },
+        ],
+      },
+      {
+        title: { ar: "واتساب", en: "WhatsApp" },
+        items: [
+          { title: { ar: "نظرة عامة", en: "Overview" }, href: "/whatsapp", permission: "whatsapp.read" },
+          { title: { ar: "الرسائل التلقائية", en: "Automatic messages" }, href: "/whatsapp/automations", permission: "whatsapp.read" },
+          { title: { ar: "القوالب", en: "Templates" }, href: "/whatsapp/templates", permission: "whatsapp.read" },
+          { title: { ar: "السجل", en: "Log" }, href: "/whatsapp/log", permission: "whatsapp.read" },
         ],
       },
     ],

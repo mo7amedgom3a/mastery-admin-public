@@ -21,6 +21,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { TimingCard } from "@/features/emails/components/timing-card";
+import { WhatsappLinkCard } from "@/features/whatsapp/components/link-editor";
 import { CATEGORY_TONE, TEMPLATE_STATUS, sampleLabel, studioError } from "@/features/emails/lib";
 
 const ORIGINAL = "original";
@@ -183,6 +184,7 @@ export function EmailTypePage() {
               />
             </div>
           </Card>
+          <WhatsappLinkCard typeKey={type.key} />
           <TimingCard key={type.settings_updated_at ?? "default"} type={type} canEdit={canPublish} />
           <Card title={t("المتغيرات", "Variables")}>
             <p className="ma-em-stat" style={{ marginBlockEnd: 8 }}>
