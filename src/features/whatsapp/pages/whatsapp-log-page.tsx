@@ -27,7 +27,7 @@ export function WhatsappLogPage() {
   const [open, setOpen] = useState<WaMessage | null>(null);
   const automations = useQuery(whatsappQueries.automations());
   const titles = new Map((automations.data?.items ?? []).map((row) => [row.type_key, row.title]));
-  const title = (key: string) => titles.get(key) ?? (key === "test" ? t("رسالة تجريبية", "Test message") : key === "cohort_message" ? t("رسالة لدفعة مباشرة", "Message to a live cohort") : key === "broadcast" ? t("رسالة لمجموعة عملاء", "Message to a group") : key === "sales_flow" ? t("أتمتة المبيعات", "Sales automation") : key);
+  const title = (key: string) => titles.get(key) ?? (key === "test" ? t("رسالة تجريبية", "Test message") : key === "cohort_message" ? t("رسالة لدفعة مباشرة", "Message to a live cohort") : key === "broadcast" ? t("رسالة لمجموعة عملاء", "Message to a group") : key.split(".")[0] === "sales_flow" ? t("أتمتة المبيعات", "Sales automation") : key);
   const filters: WaLogParams = {
     status: params.get("status") || undefined, type_key: params.get("type_key") || undefined, number: params.get("number") || undefined,
     customer_id: params.get("customer_id") || undefined, limit: PAGE, offset: Number(params.get("offset") ?? 0),

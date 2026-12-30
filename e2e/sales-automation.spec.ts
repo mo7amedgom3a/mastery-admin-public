@@ -23,6 +23,7 @@ async function open(page: Page, { scopes = SALES, path = "/sales/automation", fl
   const stages = [
     { stage_id: uuid(11), code: "new", name: "New", color: "info", kind: "open", position: 10, customers: 1 },
     { stage_id: uuid(12), code: "no_response", name: "No response", color: "warning", kind: "open", position: 20, customers: 0 },
+    ...[14, 15, 16, 17].map((n) => ({ stage_id: uuid(n), code: null, name: `Stage ${n}`, color: "neutral", kind: "open", position: n + 6, customers: 0 })),
     { stage_id: uuid(13), code: "won", name: "Bought", color: "success", kind: "won", position: 30, customers: 0 },
   ];
   const label = (tag: (typeof tags)[number], source: string) => ({ tag_id: tag.tag_id, code: tag.code, name: tag.name, color: tag.color, kind: tag.kind, source, added_at: AT });
@@ -86,6 +87,8 @@ test("a customer moves to another stage on the board", async ({ page }) => {
   const first = page.locator(`[data-stage="${uuid(11)}"]`);
   await expect(first.getByText("Sara", { exact: true })).toBeVisible();
   await expect(first.getByText("HR Diploma")).toBeVisible();
+  // The board scrolls, the page doesn't.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await first.getByLabel("Move to").selectOption({ label: "No response" });
   await expect(page.locator(`[data-stage="${uuid(12)}"]`).getByText("Sara", { exact: true })).toBeVisible();
   expect(writes).toEqual([{ method: "PUT", path: `admin/sales-flow/customers/${uuid(21)}/stage`, body: { stage_id: uuid(12) } }]);

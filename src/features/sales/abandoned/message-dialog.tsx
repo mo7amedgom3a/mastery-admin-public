@@ -57,6 +57,7 @@ export function MessageDialog({ view, audience, picked, onNumber, onClose }: Pro
   const template = choices.find((row) => templateId(row) === chosen);
   // The rows that opened the dialog without a number, so a form stays in place while it is being saved.
   const [missing] = useState(() => picked.filter((row) => !row.whatsapp?.number && row.whatsapp?.service !== false).map((row) => row.customer_id));
+  const lacking = picked.filter((row) => missing.includes(row.customer_id) && !row.whatsapp?.number).length;
 
   const broadcast = (confirm: boolean) => sendWhatsappBroadcast({ name: name.trim(), audience, template_name: template!.name, language: template!.language, values, confirm });
   const count = useMutation({ mutationFn: () => broadcast(false) });
@@ -159,7 +160,7 @@ export function MessageDialog({ view, audience, picked, onNumber, onClose }: Pro
             ) : null}
             {missing.length && !sent ? (
               <section className="ma-em-offer" aria-label={t("بلا رقم واتساب", "Without a WhatsApp number")}>
-                <strong>{t(`${formatNumber(missing.length)} بلا رقم واتساب`, `${formatNumber(missing.length)} without a WhatsApp number`)}</strong>
+                <strong>{lacking ? t(`${formatNumber(lacking)} بلا رقم واتساب`, `${formatNumber(lacking)} without a WhatsApp number`) : t("حُفظت كل الأرقام", "All numbers are saved")}</strong>
                 <p className="ma-help">{t("اكتب الرقم مع رمز الدولة، أو اتركه فلا تصله رسالة واتساب.", "Type it with its country code, or leave it and they get no WhatsApp.")}</p>
                 {picked.filter((row) => missing.includes(row.customer_id)).map((row) => (
                   <WhatsappNumberForm key={row.customer_id} customer={row} onSaved={(next) => { onNumber(row.customer_id, next); reset(); }} />
