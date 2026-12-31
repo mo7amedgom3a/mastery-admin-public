@@ -63,6 +63,18 @@ function NumberCard({ row, unit }: { row: Row; unit: string }) {
   );
 }
 
+type AiUse = {
+  runs: number;
+  live: number;
+  scripted: number;
+  calls: number;
+  cost_usd: number;
+  average_cost_usd: number | null;
+  max_cost_usd: number;
+  answers_graded: number;
+  answers_ungraded: number;
+};
+
 function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: string; data: LabsAnalytics }) {
   const t = useT();
   const funnel = rows(data.funnel);
@@ -75,6 +87,8 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
   const variables = rows(data.variables);
   const metrics = rows(data.metrics);
   const percentiles = data.score_percentiles ?? null;
+  // Labs with live AI (an older API leaves it out).
+  const ai = (data as { ai?: AiUse | null }).ai ?? null;
   const unitOf = (row: Row) => (row.format === "percent" ? "%" : typeof row.unit === "string" && row.unit ? ` ${row.unit}` : "");
 
   return (
@@ -206,6 +220,24 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
             }))}
             fmt={(value) => String(value)}
           />
+        </Card>
+      ) : null}
+
+      {ai ? (
+        <Card title={t("الذكاء الحي: الاستخدام والتكلفة", "Live AI: use and cost")}>
+          <div className="ma-kpis">
+            <Kpi label={t("تجارب بنموذج حي", "Runs with a live model")} value={String(ai.live)} icon="zap" />
+            <Kpi label={t("تجارب بالردود المكتوبة", "Runs with scripted replies")} value={String(ai.scripted)} icon="edit" />
+            <Kpi label={t("تكلفة النموذج", "Model cost")} value={`$${ai.cost_usd.toFixed(2)}`} icon="chart" />
+            <Kpi label={t("متوسط التكلفة للتجربة", "Average cost per run")} value={ai.average_cost_usd == null ? "—" : `$${ai.average_cost_usd.toFixed(3)}`} icon="chart" />
+            <Kpi label={t("إجابات لم تُقيَّم", "Answers not graded")} value={String(ai.answers_ungraded)} icon="alert" />
+          </div>
+          <p className="ma-help" style={{ marginBlockEnd: 0 }}>
+            {t(
+              `من آخر ${ai.runs} تجربة فيها ذكاء حي (بلا معاينات الفريق): ${ai.calls} طلب للنموذج، أعلى تجربة $${ai.max_cost_usd.toFixed(3)}، و${ai.answers_graded} إجابة مكتوبة قُيّمت. التكلفة هي ما دفعناه للنموذج؛ ما استُخدم من نقاط المتدرّبين في سجل النقاط.`,
+              `From the latest ${ai.runs} runs with live AI (staff previews left out): ${ai.calls} model calls, the costliest run $${ai.max_cost_usd.toFixed(3)}, ${ai.answers_graded} hand-ins graded. Cost is what we paid the model; what learners spent in points is in the points ledger.`,
+            )}
+          </p>
         </Card>
       ) : null}
 

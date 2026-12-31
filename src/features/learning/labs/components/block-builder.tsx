@@ -29,6 +29,7 @@ import { toast } from "@/components/ui/toast";
 import { IssueList, SchemaForm, type JsonSchema, type SchemaIssue } from "../schema-form";
 import { useDocumentEditor, type DocumentEditor, type SaveState } from "../use-document-editor";
 import { useLabPlay } from "../use-lab-play";
+import { AiLivePanel } from "./ai-live-panel";
 import {
   allBlockIds,
   blockPaths,
@@ -457,6 +458,13 @@ function BuilderBody({
     title,
     $defs: documentSchema.$defs,
   });
+  // An older API has no live AI in the document: the card then stays hidden.
+  const aiSchema = documentSchema.$defs?.AiSpec
+    ? ({ ...(documentSchema.$defs.AiSpec as JsonSchema), title: t("الذكاء الحي", "Live AI"), $defs: documentSchema.$defs } as JsonSchema)
+    : null;
+  const aiPart = (doc.ai ?? null) as { personas?: { persona?: unknown }[]; submissions?: unknown[] } | null;
+  const aiPersonaIds = (aiPart?.personas ?? []).map((item) => (typeof item?.persona === "string" ? item.persona : "")).filter(Boolean);
+  const aiHasSubmissions = Boolean(aiPart?.submissions?.length);
   const pageEffectsSchema = {
     ...((documentSchema.$defs?.Page as JsonSchema | undefined)?.properties?.on_enter ?? { type: "array" }),
     $defs: documentSchema.$defs,
@@ -935,6 +943,47 @@ function BuilderBody({
               issues={libraryIssues("runs")}
             />
           </fieldset>
+        </Card>
+      ) : null}
+
+      {aiSchema ? (
+        <Card title={t("الذكاء الحي: شخصيات تردّ بنفسها وإجابات يقيّمها الذكاء", "Live AI: characters that answer and AI-graded answers")}>
+          <p className="ma-help">
+            {t(
+              "الشخصية الحية يلعبها نموذج: المتدرّب يكتب ما يشاء (بلوك «محادثة حيّة») والنموذج يردّ في دورها. الهدف والحقائق لا تُرسل للمتدرّب. الشخصية تغيّر الحالة فقط عبر إشاراتها: أحداث في العقد أعلاه عليها by: \"ai\". الردود المكتوبة (fallback) تُستخدم للزائر ولمن لا يملك نقاطًا؛ بدونها يحتاج المعمل تسجيل الدخول ونقاطًا. الإجابات المكتوبة (بلوك «إجابة مكتوبة») تُقيَّم بمعيار ai_judge في التقييم الناتج. المعمل يستخدم نقاط الذكاء الاصطناعي للمتدرّب.",
+              "A live character is played by a model: the learner writes anything (the \"Live AI chat\" block) and the model answers in role. The goal and facts are never sent to the learner. The character changes the state only through its signals: events of the contract above marked by: \"ai\". Scripted replies (fallback) serve guests and learners without points; without them the lab needs sign-in and points. Hand-ins (the \"Hand-in\" block) are graded by an ai_judge term in the outcome rubric. The lab spends the learner's AI points.",
+            )}
+          </p>
+          <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "var(--space-4)" }}>
+            {doc.ai ? (
+              <div style={{ display: "grid", gap: "var(--space-2)" }}>
+                <SchemaForm
+                  schema={aiSchema}
+                  value={doc.ai}
+                  onChange={(ai) => change((current) => ({ ...current, ai }), "contract:ai")}
+                  issues={libraryIssues("ai")}
+                />
+                <div>
+                  <Button sm kind="ghost" icon="trash" label={t("إزالة الذكاء الحي", "Remove live AI")} onClick={() => change((current) => ({ ...current, ai: null }))} />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Button
+                  sm
+                  kind="soft"
+                  icon="plus"
+                  label={t("إضافة ذكاء حي", "Add live AI")}
+                  onClick={() => change((current) => ({ ...current, ai: { personas: [], submissions: [], feedback: null } }))}
+                />
+              </div>
+            )}
+          </fieldset>
+          {doc.ai && (aiPersonaIds.length || aiHasSubmissions) ? (
+            <div style={{ marginBlockStart: "var(--space-4)", paddingBlockStart: "var(--space-4)", borderBlockStart: "1px solid var(--line)" }}>
+              <AiLivePanel labId={labId} scenarioKey={scenarioKey} content={doc as unknown as Record<string, unknown>} personas={aiPersonaIds} />
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

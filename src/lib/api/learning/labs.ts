@@ -108,6 +108,8 @@ export type BlockDocumentContent = {
   variables?: unknown[];
   /** Outcome rubric: dimension scores computed from the final state, verdicts and highlights. */
   rubric?: unknown;
+  /** Live AI: characters a model plays, the answers handed in for AI grading, the written review. */
+  ai?: unknown;
   /** What custom UI may report (`lab.emit`): payload shape, limits and the effects the server applies. */
   events?: unknown[];
   /** Numbers computed by the server from the state with a formula (`metric.<id>`). */
