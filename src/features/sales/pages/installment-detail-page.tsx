@@ -6,6 +6,8 @@ import {
   cancelInstallmentContract, chargeInstallmentContract, checkInstallmentContract, installmentsKeys, installmentsQueries, runInstallmentWorkflow, settleInstallmentContract, type InstallmentContractDetail, type InstallmentStopResult,
 } from "@/lib/api";
 import { formatDate, formatDateTime, formatMinor } from "@/lib/format";
+import { chargedIn, formatUsd, type Priced } from "@/lib/usd";
+import { InDollars } from "../components/in-dollars";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref, orderHref, productTabHref } from "@/lib/refs";
@@ -131,12 +133,12 @@ function FollowUpCard({ contractId, canManage, open }: { contractId: string; can
   );
 }
 
-function detailText(detail: unknown, currency: string, t: ReturnType<typeof useT>): string {
+function detailText(detail: unknown, contract: Priced, t: ReturnType<typeof useT>): string {
   const d = (detail ?? {}) as Record<string, unknown>;
   const money = d.amount_minor ?? d.not_collected_minor;
   return [
     d.number != null ? t(`الدفعة ${String(d.number)}`, `Payment ${String(d.number)}`) : null,
-    typeof money === "number" ? formatMinor(money, currency) : null,
+    typeof money === "number" ? formatUsd(money, contract) : null,
     d.attempt != null ? t(`المحاولة ${String(d.attempt)}`, `Attempt ${String(d.attempt)}`) : null,
     d.days_late != null ? t(`متأخر ${String(d.days_late)} يومًا`, `${String(d.days_late)} days late`) : null,
     d.last4 != null ? `•••• ${String(d.last4)}` : null,
@@ -160,9 +162,8 @@ export default function InstallmentDetailPage() {
     },
   });
   const c = detail.data;
-  const money = (value: number) => <span className="ma-num">{formatMinor(value, c?.currency_code)}</span>;
-  // Amounts with a currency code are too long for the usual KPI size.
-  const figure = (value: number) => <span className="ma-num" style={{ fontSize: "1.375rem" }}>{formatMinor(value, c?.currency_code)}</span>;
+  const money = (value: number) => <span className="ma-num">{formatUsd(value, c ?? {})}</span>;
+  const figure = (value: number) => <span className="ma-num">{formatUsd(value, c ?? {})}</span>;
   const open = c ? !["completed", "canceled", "abandoned", "pending_payment"].includes(c.status) : false;
 
   return (
@@ -189,7 +190,7 @@ export default function InstallmentDetailPage() {
             {c.access_suspended ? <Alert kind="warning" title={t("الوصول موقوف", "Access is suspended")}>{t("يعود تلقائيًا فور سداد القسط المتأخر.", "It returns by itself once the late payment is paid.")}</Alert> : null}
             {c.past_due_since ? <Alert kind="warning" title={t(`متأخر منذ ${formatDate(c.past_due_since)}`, `Late since ${formatDate(c.past_due_since)}`)}>{t("يصل العميل إلى رابط الدفع وتغيير البطاقة من صفحة «أقساطي».", "The customer can pay or change the card from their installments page.")}</Alert> : null}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Kpi label={t("قيمة العقد", "Contract total")} value={figure(c.total_minor)} />
+              <Kpi label={t("قيمة العقد", "Contract total")} value={figure(c.total_minor)} meta={chargedIn(c.total_minor, c) ? <>{t("يدفعه العميل", "The customer pays")} <bdi>{chargedIn(c.total_minor, c)}</bdi></> : undefined} />
               <Kpi label={t("المدفوع", "Paid")} value={figure(c.paid_minor)} meta={t(`${c.paid_count} من ${c.payments_count} دفعات`, `${c.paid_count} of ${c.payments_count} payments`)} />
               <Kpi label={t("المسترد", "Refunded")} value={figure(c.refunded_minor)} />
               <Kpi label={t("المتبقي", "Remaining")} value={figure(c.remaining_minor)} />
@@ -205,7 +206,7 @@ export default function InstallmentDetailPage() {
                       <tr key={p.number}>
                         <td className="ma-num">{p.number}</td>
                         <td>{formatDate(p.due_at)}</td>
-                        <td>{money(p.amount_minor)}</td>
+                        <td className="ma-num"><InDollars minor={p.amount_minor} row={c} /></td>
                         <td>
                           <Badge def={PAYMENT_STATUS[p.status]} />
                           {p.status === "failed" ? (
@@ -228,7 +229,7 @@ export default function InstallmentDetailPage() {
                 <ol className="ma-timeline">
                   {c.events.map((event, index) => {
                     const label = eventLabel(event.event_type);
-                    const note = detailText(event.detail, c.currency_code, t);
+                    const note = detailText(event.detail, c, t);
                     return (
                       <li key={`${event.created_at}-${index}`}>
                         <strong>{t(label.ar, label.en)}</strong>

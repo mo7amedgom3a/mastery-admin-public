@@ -15,6 +15,8 @@ export type RefundCase = {
   slug: string;
   provider: string;
   currency_code: string;
+  /** US dollars per unit of `currency_code`; null when no rate is known. */
+  usd_rate?: number | null;
   requested_minor: number;
   approved_minor: number | null;
   status: string;
@@ -43,7 +45,7 @@ export type RefundCaseEvent = { event_type: string; actor_id: string | null; det
 export type RefundCaseDetail = RefundCase & { current_eligibility: RefundEligibility; events: RefundCaseEvent[] };
 export type RefundCasePage = { items: RefundCase[]; total: number; limit: number; offset: number };
 export type RefundCasesParams = { status?: string; q?: string; start?: string; end?: string; limit?: number; offset?: number };
-export type RefundStatsPoint = { day: string; status: string; product_type: string; provider: string; cases: number; refunded_minor: number; currency_code: string };
+export type RefundStatsPoint = { day: string; status: string; product_type: string; provider: string; cases: number; refunded_minor: number; currency_code: string; refunded_usd_minor?: number | null };
 export type RefundStatistics = { days: number; points: RefundStatsPoint[]; status_counts: Record<string, number> };
 export type RefundDecisionAction = "approve" | "reject";
 

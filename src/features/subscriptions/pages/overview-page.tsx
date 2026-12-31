@@ -4,7 +4,9 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { subscriptionQueries, type SubscriptionFunnelRow, type SubscriptionPlanStats } from "@/lib/api";
 import { formatAmount, formatNumber, formatPercent, formatDayMonth } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
+import { useReportCurrency } from "@/lib/report-currency";
 import { productStatusBadge } from "@/lib/status";
+import { CurrencySelect } from "@/components/reports/currency";
 import { AppLink } from "@/components/ui/app-link";
 import { Badge, Card, DateRange, Empty, Kpi, Loading, PageHead } from "@/components/ui/kit";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -14,18 +16,18 @@ import { PageState } from "@/components/ui/primitives";
 import { PlanFunnel } from "../components/funnel";
 import { INTERVAL_LABELS, labelOf, toNumber, useStatsWindow } from "../lib";
 
-const money = (list: { currency_code: string; amount: string | number }[] | undefined) =>
-  list && list.length ? list.map((m) => formatAmount(toNumber(m.amount), m.currency_code)).join(" · ") : formatAmount(0, "USD");
 // Above 100% only happens when checkouts predate view tracking; show no rate rather than a misleading one.
 const pct = (value: number | null | undefined) => (value == null || value > 100 ? "—" : formatPercent(value));
 
 export default function SubscriptionsOverviewPage() {
   const t = useT();
   const lang = useLang();
+  const { currency } = useReportCurrency();
   const { from, to, setFrom, setTo, window } = useStatsWindow(30);
-  const overview = useQuery(subscriptionQueries.overview({ ...window, lang }));
+  const overview = useQuery(subscriptionQueries.overview({ ...window, lang, report_currency: currency }));
   const funnel = useQuery(subscriptionQueries.funnel({ ...window, lang }));
   const o = overview.data;
+  const money = (value: string | number | undefined) => formatAmount(toNumber(value), o?.currency_code ?? currency);
   const funnelRows = funnel.data?.plans ?? [];
   const totals = funnelRows.reduce((acc, r) => ({ viewed: acc.viewed + r.viewed, checkout_started: acc.checkout_started + r.checkout_started, paid: acc.paid + r.paid }), { viewed: 0, checkout_started: 0, paid: 0 });
 
@@ -34,6 +36,11 @@ export default function SubscriptionsOverviewPage() {
     churned: { label: t("ألغوا / انتهوا", "Canceled / expired"), color: "var(--pink)" },
   };
 
+  const planMoney = (key: "discount" | "agreed" | "net" | "outstanding", header: string): Column<SubscriptionPlanStats> => ({
+    key, header, align: "end", exportKind: "money",
+    sortValue: (r) => toNumber(r.money[key]), exportValue: (r) => toNumber(r.money[key]),
+    cell: (r) => <span className="ma-num">{formatAmount(toNumber(r.money[key]), r.currency_code)}</span>,
+  });
   const planColumns: Column<SubscriptionPlanStats>[] = [
     {
       key: "plan", header: t("الباقة", "Plan"), exportValue: (r) => r.title ?? r.slug,
@@ -51,7 +58,10 @@ export default function SubscriptionsOverviewPage() {
     { key: "past_due", header: t("متأخرون", "Past due"), align: "end", exportKind: "number", exportValue: (r) => r.past_due, cell: (r) => <span className="ma-num">{formatNumber(r.past_due)}</span> },
     { key: "total", header: t("الإجمالي", "All-time"), align: "end", exportKind: "number", sortValue: (r) => r.total, exportValue: (r) => r.total, cell: (r) => <span className="ma-num">{formatNumber(r.total)}</span> },
     { key: "mrr", header: "MRR", align: "end", exportKind: "money", sortValue: (r) => toNumber(r.mrr), exportValue: (r) => toNumber(r.mrr), cell: (r) => <span className="ma-num">{formatAmount(toNumber(r.mrr), r.currency_code)}</span> },
-    { key: "revenue", header: t("إيراد الاشتراك الأول", "First-payment revenue"), align: "end", exportKind: "money", sortValue: (r) => toNumber(r.revenue_in_range), exportValue: (r) => toNumber(r.revenue_in_range), cell: (r) => <span className="ma-num">{formatAmount(toNumber(r.revenue_in_range), r.currency_code)}</span> },
+    planMoney("discount", t("خصم الكوبونات", "Coupon discounts")),
+    planMoney("agreed", t("المبيع بعد الخصم", "Sold after discounts")),
+    planMoney("net", t("المحصّل", "Collected")),
+    planMoney("outstanding", t("أقساط قادمة", "Installments to come")),
   ];
 
   const funnelColumns: Column<SubscriptionFunnelRow>[] = [
@@ -71,18 +81,20 @@ export default function SubscriptionsOverviewPage() {
     <>
       <PageHead
         title={t("الاشتراكات", "Subscriptions")}
-        sub={t("المشتركون والإيراد المتكرر ومقارنة من شاهد الباقة بمن اشترك فعلًا.", "Subscribers, recurring revenue, and who viewed each plan versus who actually subscribed.")}
-        actions={<DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />}
+        sub={t("المشتركون وما دفعوه فعلًا بعد الكوبونات، بنفس أرقام تقارير المبيعات.", "Subscribers and what they really paid after coupons, with the same figures as the sales reports.")}
+        actions={<><DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} /><CurrencySelect withSource={false} /></>}
       />
       <PageState error={overview.error}>
         {o ? (
           <div className="ma-kpis">
-            <Kpi label={t("مشتركون نشطون", "Active subscribers")} value={formatNumber(o.active)} meta={t(`${formatNumber(o.total_customers)} عميل اشتركوا يومًا`, `${formatNumber(o.total_customers)} customers ever subscribed`)} icon="users" />
-            <Kpi label="MRR" value={money(o.mrr)} meta={`ARR ${money(o.arr)}`} icon="card" />
+            <Kpi label={t("مشتركون نشطون", "Active subscribers")} value={formatNumber(o.active)} meta={t(`${formatNumber(o.active - o.money.free_active)} يدفعون · ${formatNumber(o.money.free_active)} مجانًا`, `${formatNumber(o.active - o.money.free_active)} paying · ${formatNumber(o.money.free_active)} free`)} icon="users" />
+            <Kpi label={t("المبيع بعد الخصم", "Sold after discounts")} value={money(o.money.agreed)} meta={t(`قبل الكوبون ${money(o.money.before_coupon)} − خصم ${money(o.money.discount)}`, `${money(o.money.before_coupon)} before coupons − ${money(o.money.discount)} off`)} icon="receipt" />
+            <Kpi label={t("المحصّل في الفترة", "Collected in period")} value={money(o.money.net)} meta={t(`استرداد ${money(o.money.refunded)}`, `${money(o.money.refunded)} refunded`)} icon="card" />
+            <Kpi label={t("أقساط قادمة", "Installments to come")} value={money(o.money.outstanding)} meta={t("من كل العقود السارية الآن", "from every open contract now")} icon="calendar" />
+            <Kpi label="MRR" value={money(o.mrr[0]?.amount)} meta={`ARR ${money(o.arr[0]?.amount)}`} icon="card" />
             <Kpi label={t("جدد في الفترة", "New in period")} value={formatNumber(o.new_in_range)} icon="plus" />
             <Kpi label={t("معدل الإلغاء", "Churn rate")} value={pct(o.churn_rate)} meta={t(`${formatNumber(o.churned_in_range)} ألغوا أو انتهوا`, `${formatNumber(o.churned_in_range)} canceled or expired`)} icon="refund" />
             <Kpi label={t("متأخرون في السداد", "Past due")} value={formatNumber(o.past_due)} icon="alert" />
-            <Kpi label={t("إيراد الاشتراك الأول", "First-payment revenue")} value={money(o.revenue_in_range)} icon="receipt" />
           </div>
         ) : <Loading />}
       </PageState>

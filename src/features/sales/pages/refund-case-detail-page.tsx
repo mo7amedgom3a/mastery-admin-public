@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 
 import { decideRefundCase, reconcileRefundCase, refundCaseKeys, refundCasesQueries, type RefundCaseDetail, type RefundCaseEvent, type RefundDecisionAction } from "@/lib/api";
 import { formatDateTime, formatMinor } from "@/lib/format";
+import { InDollars } from "../components/in-dollars";
 import { useT } from "@/lib/i18n";
 import { customerHref, orderHref, productHref, refParam, shortRef } from "@/lib/refs";
 import { refundCaseStatusBadge, refundEventLabel, refundReasonLabel } from "@/lib/status";
@@ -104,7 +105,7 @@ function DecisionCard({ data }: { data: RefundCaseDetail }) {
             [t("الحالة", "Status"), <Badge key="s" def={refundCaseStatusBadge(data.status)} />],
             [t("تاريخ القرار", "Decided"), data.decided_at ? formatDateTime(data.decided_at) : "—"],
             [t("سبب القرار", "Reason"), data.decision_reason ?? "—"],
-            [t("المبلغ المعتمد", "Approved amount"), data.approved_minor != null ? <span key="a" className="ma-num">{formatMinor(data.approved_minor, data.currency_code)}</span> : "—"],
+            [t("المبلغ المعتمد", "Approved amount"), data.approved_minor != null ? <span key="a" className="ma-num"><InDollars minor={data.approved_minor} row={data} /></span> : "—"],
           ]}
         />
       </Card>
@@ -215,7 +216,7 @@ export default function RefundCaseDetailPage() {
                     [t("العميل", "Customer"), <AppLink key="c" className="ma-link" to={customerHref(`b2c:${data.customer_id}`)}><bdi>{data.customer_email}</bdi></AppLink>],
                     [t("الطلب", "Order"), <AppLink key="o" className="ma-link" to={orderHref(`b2c:${data.order_id}`)}><bdi className="ma-num">{shortRef(data.order_id)}</bdi></AppLink>],
                     [t("المنتج", "Product"), <AppLink key="p" className="ma-link" to={productHref(`b2c:${data.product_id}`)}><bdi>{data.slug}</bdi> · {data.product_type}</AppLink>],
-                    [t("المبلغ المطلوب", "Requested"), <span key="r" className="ma-num">{formatMinor(data.requested_minor, data.currency_code)}</span>],
+                    [t("المبلغ المطلوب", "Requested"), <span key="r" className="ma-num"><InDollars minor={data.requested_minor} row={data} /></span>],
                     [t("تاريخ الطلب", "Requested on"), formatDateTime(data.created_at)],
                     [t("سبب العميل", "Customer reason"), data.customer_reason],
                   ]}
@@ -236,7 +237,7 @@ export default function RefundCaseDetailPage() {
                       t("الأسباب", "Reasons"),
                       eligibility.reasons.length ? eligibility.reasons.map((code) => { const label = refundReasonLabel(code); return t(label.ar, label.en); }).join(" · ") : "—",
                     ],
-                    [t("المتبقي القابل للاسترداد", "Refundable remaining"), eligibility.remaining_minor != null ? <span key="m" className="ma-num">{formatMinor(eligibility.remaining_minor, data.currency_code)}</span> : "—"],
+                    [t("المتبقي القابل للاسترداد", "Refundable remaining"), eligibility.remaining_minor != null ? <span key="m" className="ma-num"><InDollars minor={eligibility.remaining_minor} row={data} /></span> : "—"],
                     [t("الموارد", "Resources"), eligibility.resources?.length ? eligibility.resources.map((r) => `${r.resource_type} ${shortRef(r.resource_id)}`).join(" · ") : "—"],
                     [t("أثر النقاط", "Points impact"), eligibility.points_impact ? `${t("إعادة", "Restore")} ${eligibility.points_impact.restore_used} · ${t("عكس", "Reverse")} ${eligibility.points_impact.reverse_earned}` : "—"],
                   ]}

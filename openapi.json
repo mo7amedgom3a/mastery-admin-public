@@ -86168,7 +86168,7 @@
           "Admin Subscriptions"
         ],
         "summary": "Admin Subscription Stats Overview",
-        "description": "Subscriber KPIs (active, MRR/ARR, new, churn), per-plan breakdown and a daily trend.\nRequires `admin:catalog:read` or `admin:analytics:read`.",
+        "description": "Subscriber KPIs (active, MRR/ARR, new, churn), per-plan breakdown and a daily trend. Money is what\ncustomers pay after coupons, from the same orders and rates as the sales reports. Requires `admin:catalog:read` or `admin:analytics:read`.",
         "operationId": "admin_subscription_stats_overview_api_v1_admin_subscriptions_stats_overview_get",
         "security": [
           {
@@ -86233,6 +86233,23 @@
               "title": "B2C Admin Access Token"
             },
             "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          },
+          {
+            "name": "report_currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "USD",
+                "AED",
+                "SAR"
+              ],
+              "type": "string",
+              "description": "Every amount is converted to it.",
+              "default": "USD",
+              "title": "Report Currency"
+            },
+            "description": "Every amount is converted to it."
           }
         ],
         "responses": {
@@ -104025,6 +104042,90 @@
               }
             ],
             "title": "Coupon Name"
+          },
+          "fx_base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Base Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
+          },
+          "acquired_via": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "paid",
+                  "team",
+                  "coupon",
+                  "free"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired Via"
+          },
+          "given_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given By"
+          },
+          "given_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Reason"
+          },
+          "checkout_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Kind"
           }
         },
         "type": "object",
@@ -104302,6 +104403,90 @@
               }
             ],
             "title": "Coupon Name"
+          },
+          "fx_base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Base Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
+          },
+          "acquired_via": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "paid",
+                  "team",
+                  "coupon",
+                  "free"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired Via"
+          },
+          "given_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given By"
+          },
+          "given_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Reason"
+          },
+          "checkout_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Kind"
           },
           "lines": {
             "items": {
@@ -104996,6 +105181,18 @@
             ],
             "title": "Fx Rate"
           },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
+          },
           "refunded_minor": {
             "type": "integer",
             "title": "Refunded Minor",
@@ -105247,6 +105444,40 @@
               }
             ],
             "title": "Created At"
+          },
+          "fx_base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Base Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
           }
         },
         "type": "object",
@@ -105686,6 +105917,40 @@
               }
             ],
             "title": "Created At"
+          },
+          "fx_base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Base Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
           }
         },
         "type": "object",
@@ -129951,6 +130216,17 @@
             "type": "array",
             "title": "Renewable Years",
             "description": "Years the customer can add now with one payment; empty when it can't be renewed this way."
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionBillingOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff views only."
           }
         },
         "type": "object",
@@ -130189,6 +130465,17 @@
             "type": "array",
             "title": "Renewable Years",
             "description": "Years the customer can add now with one payment; empty when it can't be renewed this way."
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionBillingOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Staff views only."
           }
         },
         "type": "object",
@@ -152472,6 +152759,9 @@
           "revenue_in_range": {
             "type": "string",
             "title": "Revenue In Range"
+          },
+          "money": {
+            "$ref": "#/components/schemas/SubscriptionMoneyOut"
           }
         },
         "type": "object",
@@ -152490,7 +152780,8 @@
           "new_in_range",
           "churned_in_range",
           "mrr",
-          "revenue_in_range"
+          "revenue_in_range",
+          "money"
         ],
         "title": "PlanStatsOut"
       },
@@ -176055,7 +176346,7 @@
             },
             "type": "array",
             "title": "Revenue In Range",
-            "description": "First-payment checkout revenue of subscription orders in the window."
+            "description": "Collected in the window before refunds: purchases, renewals and installments."
           },
           "plans": {
             "items": {
@@ -176070,6 +176361,14 @@
             },
             "type": "array",
             "title": "Trend"
+          },
+          "money": {
+            "$ref": "#/components/schemas/SubscriptionMoneyOut"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code",
+            "description": "Every amount here is in this currency."
           }
         },
         "type": "object",
@@ -176086,7 +176385,9 @@
           "arr",
           "revenue_in_range",
           "plans",
-          "trend"
+          "trend",
+          "money",
+          "currency_code"
         ],
         "title": "SubscriptionStatsOverviewResponse"
       },
@@ -185555,6 +185856,18 @@
             "type": "boolean",
             "title": "Has Alert"
           },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
+          },
           "order_id": {
             "type": "string",
             "format": "uuid",
@@ -185917,6 +186230,18 @@
           "has_alert": {
             "type": "boolean",
             "title": "Has Alert"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate",
+            "description": "US dollars per unit of `currency_code`. Null: no rate known."
           }
         },
         "type": "object",
@@ -186281,12 +186606,37 @@
             "type": "array",
             "title": "Currencies"
           },
+          "usd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrencyTotals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every currency together, in dollars. Null: a rate is missing."
+          },
           "expected": {
             "items": {
               "$ref": "#/components/schemas/MonthDue"
             },
             "type": "array",
             "title": "Expected"
+          },
+          "expected_usd": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MonthDue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Usd"
           },
           "late_contracts": {
             "type": "integer",
@@ -186980,6 +187330,146 @@
         ],
         "title": "Mode",
         "description": "Whether one product has installments."
+      },
+      "SubscriptionMoneyOut": {
+        "properties": {
+          "before_coupon": {
+            "type": "string",
+            "title": "Before Coupon",
+            "description": "Price of the terms sold in the window, before coupons."
+          },
+          "discount": {
+            "type": "string",
+            "title": "Discount",
+            "description": "Coupon discounts on them."
+          },
+          "agreed": {
+            "type": "string",
+            "title": "Agreed",
+            "description": "What those customers agreed to pay, installments included."
+          },
+          "collected": {
+            "type": "string",
+            "title": "Collected",
+            "description": "Money received in the window: purchases, renewals and installments."
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net",
+            "description": "Collected minus refunded."
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding",
+            "description": "Installments still to come from every open contract, as of now."
+          },
+          "free_active": {
+            "type": "integer",
+            "title": "Free Active",
+            "description": "Active subscriptions nobody pays for."
+          }
+        },
+        "type": "object",
+        "required": [
+          "before_coupon",
+          "discount",
+          "agreed",
+          "collected",
+          "refunded",
+          "net",
+          "outstanding",
+          "free_active"
+        ],
+        "title": "SubscriptionMoneyOut",
+        "description": "Subscription money in one currency, counted like the sales reports."
+      },
+      "SubscriptionBillingOut": {
+        "properties": {
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "before_coupon": {
+            "type": "string",
+            "title": "Before Coupon"
+          },
+          "discount": {
+            "type": "string",
+            "title": "Discount"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "agreed": {
+            "type": "string",
+            "title": "Agreed",
+            "description": "After the coupon, for all seats; the whole contract when paid in installments."
+          },
+          "collected": {
+            "type": "string",
+            "title": "Collected"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding",
+            "description": "Installments still to come."
+          },
+          "installments_paid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installments Paid"
+          },
+          "installments_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installments Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency_code",
+          "months",
+          "before_coupon",
+          "discount",
+          "agreed",
+          "collected",
+          "refunded",
+          "outstanding"
+        ],
+        "title": "SubscriptionBillingOut",
+        "description": "What the customer agreed to pay for the current term, in their currency, and how much of it arrived."
       }
     },
     "securitySchemes": {

@@ -37,6 +37,8 @@ export type LabBuild = {
   engine_id?: string | null;
   change_requests: LabBuildChangeRequest[];
   question?: string | null;
+  /** `agent`: the agent's own words. The others are asked by the build itself and worded by the page. */
+  question_kind?: "agent" | "no_lab" | "check_errors" | "no_change_request" | null;
   answer?: string | null;
   summary?: string | null;
   error?: string | null;

@@ -7,18 +7,21 @@ import { StorefrontViewport } from "@/features/learning/studio/preview/storefron
 import { usePreviewChannel, type PreviewDevice } from "@/features/learning/studio/preview/use-preview-channel";
 import type { LabDetail } from "@/lib/api";
 
+import { useLabPlay } from "../use-lab-play";
+
 /**
  * The lab UI preview on the lab overview page (and anywhere a stored draft is shown).
  *
  * Blocks and schema labs are posted to the storefront's `/preview/lab` frame; bespoke engines fall
  * back to the "open preview" action because they still need their own runner. Nothing here writes
- * sessions, attempts or analytics.
+ * sessions, attempts or analytics. `start` opens it on a given scenario and section (the review
+ * page uses it to land on the section that holds custom code).
  */
-export function LabPreviewCard({ detail }: { detail: LabDetail }) {
+export function LabPreviewCard({ detail, start }: { detail: LabDetail; start?: { scenario?: string; page?: string } }) {
   const t = useT();
   const lab = detail.lab;
   const scenarios = [...detail.scenarios].sort((a, b) => a.sort_order - b.sort_order);
-  const [scenarioKey, setScenarioKey] = useState(scenarios[0]?.key ?? "main");
+  const [scenarioKey, setScenarioKey] = useState(start?.scenario ?? scenarios[0]?.key ?? "main");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const scenario = scenarios.find((item) => item.key === scenarioKey) ?? scenarios[0];
   const content = useMemo(() => (scenario?.content ?? {}) as Record<string, unknown>, [scenario]);
@@ -26,7 +29,7 @@ export function LabPreviewCard({ detail }: { detail: LabDetail }) {
     () => (Array.isArray(content.pages) ? (content.pages as { id: string; title?: { ar?: string } }[]) : []),
     [content],
   );
-  const [pageId, setPageId] = useState(pages[0]?.id ?? "");
+  const [pageId, setPageId] = useState(start?.page ?? pages[0]?.id ?? "");
 
   const supported = lab.engine_key === "blocks" || lab.engine_key === "schema";
 
@@ -103,7 +106,8 @@ export function LabPreviewCard({ detail }: { detail: LabDetail }) {
   }, [supported, lab, detail.definition, scenario, content, pages, pageId, scenarios]);
 
   const previewTarget = useMemo(() => ({ kind: "lab" as const, key: lab.slug }), [lab.slug]);
-  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null, previewTarget);
+  const play = useLabPlay(lab.lab_id, runtime?.message ?? null);
+  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null, previewTarget, play);
 
   return (
     <Card

@@ -6,6 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/kit";
 import { Icon } from "@/components/ui/icon";
 
+import { SurfaceFilesEditor } from "./components/surface-files-editor";
+
 /**
  * A small JSON-Schema form renderer for lab documents.
  *
@@ -446,6 +448,14 @@ function SchemaNode(props: NodeProps) {
           onClick={() => onChange([...list, defaultFor(items, root)])}
         />
       </div>
+    );
+  }
+
+  if (schema["x-widget"] === "files") {
+    return (
+      <Wrap {...common}>
+        <SurfaceFilesEditor value={asRecord(value)} onChange={onChange} />
+      </Wrap>
     );
   }
 

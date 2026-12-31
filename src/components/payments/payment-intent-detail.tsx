@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { paymentsKeys, paymentsQueries, reconcilePaymentIntent } from "@/lib/api";
-import { formatDateTime, formatMinor } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
+import { chargedIn, formatUsd } from "@/lib/usd";
 import { useT } from "@/lib/i18n";
 import { orderStatusBadge, paymentStatusBadge } from "@/lib/status";
 import { PaymentProvider } from "@/components/payments/payment-provider";
@@ -39,8 +41,9 @@ export function PaymentIntentDetail({ paymentIntentId }: { paymentIntentId: stri
         <>
           <Dl
             rows={[
-              [t("المبلغ", "Amount"), <span className="ma-num" key="a">{formatMinor(data.amount_minor, data.currency_code)}</span>],
-              [t("المسترد", "Refunded"), <span className="ma-num" key="r">{formatMinor(data.refunded_minor ?? 0, data.currency_code)}</span>],
+              [t("المبلغ", "Amount"), <span className="ma-num" key="a">{formatUsd(data.amount_minor, data)}</span>],
+              ...(chargedIn(data.amount_minor, data) ? [[t("المبلغ كما دُفع", "As charged"), <span className="ma-num" key="ch">{chargedIn(data.amount_minor, data)}</span>] as [string, ReactNode]] : []),
+              [t("المسترد", "Refunded"), <span className="ma-num" key="r">{formatUsd(data.refunded_minor ?? 0, data)}</span>],
               [t("البوابة", "Gateway"), <PaymentProvider key="provider" provider={data.provider} />],
               [t("حالة الدفع", "Payment status"), <Badge key="s" def={paymentStatusBadge(data.status)} />],
               [t("حالة الطلب", "Order status"), <Badge key="o" def={orderStatusBadge(data.order_status)} />],
@@ -108,7 +111,7 @@ export function PaymentIntentDetail({ paymentIntentId }: { paymentIntentId: stri
                 exportConfig={false}
                 columns={[
                   { key: "when", header: t("التاريخ", "When"), cell: (row) => formatDateTime(row.created_at) },
-                  { key: "amount", header: t("المبلغ", "Amount"), align: "end", cell: (row) => formatMinor(row.amount_minor, row.currency_code) },
+                  { key: "amount", header: t("المبلغ", "Amount"), align: "end", cell: (row) => formatUsd(row.amount_minor, { ...row, usd_rate: data.usd_rate }) },
                   { key: "status", header: t("الحالة", "Status"), cell: (row) => row.status },
                 ]}
               />

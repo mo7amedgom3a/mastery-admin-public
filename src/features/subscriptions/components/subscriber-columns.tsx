@@ -8,9 +8,11 @@ import type { Column } from "@/components/ui/data-table";
 
 import { INTERVAL_LABELS, labelOf, toNumber } from "../lib";
 
-/** The price this subscriber pays (snapshot effective price, else the snapshot list price). */
+/** What this subscriber agreed to pay for the current term, after the coupon. Before a first payment: the plan's price. */
 export const paidPrice = (row: SubscriberRow): number =>
-  toNumber((row.plan_snapshot?.effective_price as string | undefined) ?? (row.plan_snapshot?.price as string | undefined) ?? row.price);
+  toNumber(row.billing?.agreed ?? (row.plan_snapshot?.effective_price as string | undefined) ?? (row.plan_snapshot?.price as string | undefined) ?? row.price);
+/** The currency of `paidPrice`: the one the customer paid in, not the plan's. */
+export const paidCurrency = (row: SubscriberRow): string => row.billing?.currency_code ?? row.currency_code ?? "USD";
 
 /** When the time already paid for ends: the prepaid date, else the current period's end. */
 export const paidUntil = (row: SubscriberRow): string => row.prepaid_until ?? row.current_period_end;
@@ -50,7 +52,27 @@ export function useSubscriberColumns({ hidePlan = false }: { hidePlan?: boolean 
     ) },
     {
       key: "price", header: t("يدفع", "Pays"), align: "end", exportKind: "money", exportValue: paidPrice,
-      cell: (r) => <span className="ma-num">{formatAmount(paidPrice(r), r.currency_code ?? "USD")}</span>,
+      cell: (r) => (
+        <>
+          <span className="ma-cell-main ma-num">{formatAmount(paidPrice(r), paidCurrency(r))}</span>
+          {r.billing && toNumber(r.billing.discount) > 0 ? (
+            <span className="ma-cell-sub"><bdi>{r.billing.coupon_code}</bdi> · {t("بدلًا من", "instead of")} {formatAmount(toNumber(r.billing.before_coupon), paidCurrency(r))}</span>
+          ) : null}
+        </>
+      ),
+    },
+    { key: "currency", header: t("العملة", "Currency"), exportValue: paidCurrency, cell: (r) => paidCurrency(r) },
+    { key: "coupon", header: t("الكوبون", "Coupon"), exportValue: (r) => r.billing?.coupon_code ?? "", cell: (r) => <bdi>{r.billing?.coupon_code ?? "—"}</bdi> },
+    {
+      key: "collected", header: t("المحصّل", "Collected"), align: "end", exportKind: "money", exportValue: (r) => toNumber(r.billing?.collected),
+      cell: (r) => (
+        <>
+          <span className="ma-cell-main ma-num">{formatAmount(toNumber(r.billing?.collected), paidCurrency(r))}</span>
+          {r.billing?.installments_total ? (
+            <span className="ma-cell-sub">{t(`قسط ${r.billing.installments_paid} من ${r.billing.installments_total}`, `payment ${r.billing.installments_paid} of ${r.billing.installments_total}`)}</span>
+          ) : null}
+        </>
+      ),
     },
     { key: "seats", header: t("المقاعد", "Seats"), align: "end", exportKind: "number", exportValue: (r) => r.seat_limit, cell: (r) => <span className="ma-num">{r.seat_limit}</span> },
     { key: "started", header: t("بدأ", "Started"), exportKind: "date", exportValue: (r) => r.created_at ?? null, cell: (r) => formatDate(r.created_at) },

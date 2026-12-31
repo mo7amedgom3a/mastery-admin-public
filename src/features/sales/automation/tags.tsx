@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createFlowTag, deleteFlowTag, flowKeys, flowQueries, listFlowCustomers, updateFlowTag, type FlowCustomer, type FlowTag } from "@/lib/api";
-import { formatAmount, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { formatUsdAmount } from "@/lib/usd";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref } from "@/lib/refs";
@@ -111,7 +112,7 @@ function TagCustomers({ tag, onBack }: { tag: FlowTag; onBack: () => void }) {
     },
     { key: "tags", header: t("الوسوم", "Tags"), exportValue: (row) => row.tags.map((item) => item.name).join("، "), cell: (row) => <span className="ma-em-chips">{row.tags.map((item) => <Badge key={item.tag_id} def={named(item)} />)}</span> },
     { key: "stage", header: t("المرحلة", "Stage"), exportValue: (row) => stage(row.stage_id)?.name ?? "", cell: (row) => { const at = stage(row.stage_id); return at ? <Badge def={named(at)} /> : "—"; } },
-    { key: "order", header: t("طلب لم يُدفع", "Unpaid order"), exportValue: (row) => row.order?.title ?? "", cell: ({ order }) => (order ? <div className="ma-em-type"><span>{order.title || "—"}</span><small><bdi>{formatAmount(order.amount, order.currency_code || "USD")}</bdi></small></div> : "—") },
+    { key: "order", header: t("طلب لم يُدفع", "Unpaid order"), exportValue: (row) => row.order?.title ?? "", cell: ({ order }) => (order ? <div className="ma-em-type"><span>{order.title || "—"}</span><small><bdi>{formatUsdAmount(order.amount, order)}</bdi></small></div> : "—") },
     { key: "since", header: t("منذ", "Since"), exportValue: (row) => row.tags.find((item) => item.tag_id === tag.tag_id)?.added_at ?? "", cell: (row) => <span className="ma-em-stat">{waTime(row.tags.find((item) => item.tag_id === tag.tag_id)?.added_at)}</span> },
     { key: "open", header: "", exportable: false, cell: (row) => <Button sm icon="edit" label={t("متابعة", "Follow up")} aria-label={t(`متابعة ${row.full_name || row.email}`, `Follow up ${row.full_name || row.email}`)} onClick={() => setOpen(row)} /> },
   ];

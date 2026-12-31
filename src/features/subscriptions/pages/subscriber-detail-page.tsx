@@ -12,7 +12,7 @@ import { Alert, Badge, Button, Card, Dl, Loading, PageHead } from "@/components/
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { PageState } from "@/components/ui/primitives";
 
-import { paidPrice } from "../components/subscriber-columns";
+import { paidCurrency, paidPrice } from "../components/subscriber-columns";
 import { SubscriberActionModal, SubscriberExtendModal, type SubscriberAction } from "../components/subscriber-lifecycle-dialogs";
 import { INTERVAL_LABELS, PLAN_TYPE_LABELS, labelOf, toNumber } from "../lib";
 
@@ -109,7 +109,10 @@ export default function SubscriberDetailPage() {
                   [t("الإصدار", "Version"), `v${s.plan_version}`],
                   [t("النوع", "Type"), t(labelOf(PLAN_TYPE_LABELS, s.plan_type).ar, labelOf(PLAN_TYPE_LABELS, s.plan_type).en)],
                   [t("الفوترة", "Billing"), t(labelOf(INTERVAL_LABELS, s.billing_interval).ar, labelOf(INTERVAL_LABELS, s.billing_interval).en)],
-                  [t("السعر الذي يدفعه", "Price they pay"), <strong key="pp">{formatAmount(paidPrice(s), s.currency_code ?? "USD")}</strong>],
+                  [t("السعر الذي يدفعه", "Price they pay"), <strong key="pp">{formatAmount(paidPrice(s), paidCurrency(s))}</strong>],
+                  ...(s.billing && toNumber(s.billing.discount) > 0 ? ([[t("خصم الكوبون", "Coupon discount"), <span key="cd"><bdi>{s.billing.coupon_code}</bdi> −{formatAmount(toNumber(s.billing.discount), paidCurrency(s))}</span>]] as [string, React.ReactNode][]) : []),
+                  ...(s.billing ? ([[t("المحصّل", "Collected"), formatAmount(toNumber(s.billing.collected), paidCurrency(s))]] as [string, string][]) : []),
+                  ...(s.billing?.installments_total ? ([[t("الأقساط", "Installments"), t(`${s.billing.installments_paid} من ${s.billing.installments_total} · متبقٍ ${formatAmount(toNumber(s.billing.outstanding), paidCurrency(s))}`, `${s.billing.installments_paid} of ${s.billing.installments_total} · ${formatAmount(toNumber(s.billing.outstanding), paidCurrency(s))} to come`)]] as [string, string][]) : []),
                   [t("السعر الأساسي وقتها", "List price then"), formatAmount(toNumber(snapshot.price as string | undefined), s.currency_code ?? "USD")],
                   ...(discount ? ([[t("الخصم", "Discount"), `${discount.label ?? ""} ${discount.discount_type === "percent" ? `${toNumber(discount.value)}%` : formatAmount(toNumber(discount.value), s.currency_code ?? "USD")}`.trim()]] as [string, string][]) : []),
                   ...(snapshot.selection_allowance != null ? ([[t("عدد الدورات المسموح", "Courses allowed"), String(snapshot.selection_allowance)]] as [string, string][]) : []),

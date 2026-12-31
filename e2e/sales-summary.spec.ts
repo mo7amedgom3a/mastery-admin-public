@@ -24,7 +24,7 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
   const row = (n: number, status: string, provider: string | null, lines: Line[], extra: Record<string, unknown> = {}) => {
     const total = lines.reduce((sum, line) => sum + line.total - (line.discount ?? 0), 0);
     return {
-      order: { ref: `b2c:${uuid(n)}`, order_id: uuid(n), source: "b2c", status, payment_provider: provider, product_titles: lines.map((line) => line.title), amount_minor: total, currency_code: "SAR", created_at: AT, placed_at: AT, invoice_count: 0, discount_minor: 0, voucher_minor: 0, coupon_code: null, coupon_name: null, ...extra },
+      order: { ref: `b2c:${uuid(n)}`, order_id: uuid(n), source: "b2c", status, payment_provider: provider, product_titles: lines.map((line) => line.title), amount_minor: total, currency_code: "SAR", usd_rate: 0.25, acquired_via: provider === "free" ? "team" : "paid", given_by: provider === "free" ? "Mazen Adel" : null, given_reason: provider === "free" ? "Paid by bank transfer" : null, created_at: AT, placed_at: AT, invoice_count: 0, discount_minor: 0, voucher_minor: 0, coupon_code: null, coupon_name: null, ...extra },
       lines: lines.map((line) => ({ product_ref: `b2c:${uuid(line.id)}`, product_id: uuid(line.id), product_type: line.type, title: line.title, quantity: 1, unit_amount_minor: line.total, total_amount_minor: line.total, discount_minor: line.discount ?? 0, currency_code: "SAR" })),
       payment: null, invoices: [],
     };
@@ -35,6 +35,7 @@ async function open(page: Page, { scopes = SALES, lang = "en", path = "/sales/su
     row(3, "paid", "free", [{ id: 104, type: "diploma", title: "Gift diploma", total: 0 }]),
     row(4, "pending_payment", "stripe", [{ id: 105, type: "course", title: "Never paid", total: 7000 }]),
     row(5, "paid", "free", [{ id: 106, type: "subscription", title: "Gift plan", total: 0 }]),
+    row(7, "paid", "free", [{ id: 111, type: "course", title: "Free course", total: 0 }], { acquired_via: "free", given_by: null, given_reason: null }),
   ];
   const access = (n: number, order: number | null, product: number, title: string, source = "order") => ({ entitlement_id: uuid(n), customer_id: ID, product_id: uuid(product), product_title: title, source_type: source, source_id: uuid(order ?? 999), status: "active", starts_at: AT, expires_at: null, fulfillments: [], extensions: [], events: [] });
   const entitlements = [
@@ -116,21 +117,23 @@ const search = (page: Page) => page.getByRole("searchbox", { name: /Find a custo
 const bought = (page: Page) => page.locator("section", { has: page.getByRole("heading", { name: "Purchases and added products" }) }).locator("tbody tr");
 const rowOf = (page: Page, name: string) => bought(page).filter({ hasText: name });
 
-test("searching the email shows contact details, products, payment method, date, amount and coupon", async ({ page }) => {
+test("searching the email shows contact details, products, how each was got, date, dollars and coupon", async ({ page }) => {
   await open(page);
   await search(page).fill("sara@example.test");
   await expect(page.getByRole("heading", { name: "Sara Ali" })).toBeVisible();
   await expect(page.getByText("+966500000001")).toBeVisible();
-  await expect(bought(page)).toHaveCount(5);
-  await expect(rowOf(page, "Sales course")).toContainText(/Stripe.*2026.*150\.00.*LAUNCH35.*50\.00.*Active/s);
-  await expect(rowOf(page, "HR package")).toContainText(/Tamara.*900\.00.*Order total.*1,000\.00.*No coupon/s);
-  await expect(rowOf(page, "Gift diploma")).toContainText(/Added by staff.*mazen@example\.test.*Paid by bank transfer/s);
+  await expect(bought(page)).toHaveCount(6);
+  await expect(rowOf(page, "Sales course")).toContainText(/Paid by the customer.*Stripe.*2026.*\$37\.50.*LAUNCH35.*\$12\.50.*Active/s);
+  await expect(rowOf(page, "HR package")).toContainText(/Paid by the customer.*Tamara.*\$225\.00.*Order total.*\$250\.00.*No coupon/s);
+  await expect(rowOf(page, "Gift diploma")).toContainText(/Added by staff.*Mazen Adel.*Paid by bank transfer.*\$0\.00/s);
+  await expect(rowOf(page, "Free course")).toContainText("Free, taken by the customer");
+  await expect(bought(page).filter({ hasText: /SAR|AED/ })).toHaveCount(0);
   await expect(page.getByText("Never paid")).toHaveCount(0);
   await expect(page.locator("section", { has: page.getByRole("heading", { name: "Access from other sources" }) }).locator("tbody tr")).toHaveText([/Imported course.*Imported from LMS/s]);
 
   // The link holds the customer, so it can be sent to a colleague or reloaded.
   await page.reload();
-  await expect(bought(page)).toHaveCount(5);
+  await expect(bought(page)).toHaveCount(6);
   // A new search leaves this customer.
   await search(page).fill("nobody@example.test");
   await expect(page.getByText("No customer with this email or phone.")).toBeVisible();
@@ -157,7 +160,7 @@ test("a product is added from the page and appears in the list", async ({ page }
   await page.getByRole("checkbox", { name: /New course/ }).check();
   await page.getByRole("textbox", { name: "Reason" }).fill("Bank transfer");
   await page.getByRole("button", { name: "Grant access", exact: true }).click();
-  await expect(bought(page)).toHaveCount(6);
+  await expect(bought(page)).toHaveCount(7);
   await expect(rowOf(page, "New course")).toContainText("Added by staff");
   expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/grants/batch`, body: { product_ids: [uuid(110)], reason: "Bank transfer" } }]);
 });
@@ -232,7 +235,7 @@ const scheduled = (page: Page) => page.locator("section", { has: page.getByRole(
 
 test("a product is added after a week, and the schedule can be cancelled", async ({ page }) => {
   const { writes } = await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
-  await expect(bought(page)).toHaveCount(5);
+  await expect(bought(page)).toHaveCount(6);
   await expect(page.getByRole("heading", { name: "Scheduled changes" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add a product" }).click();
   await page.getByRole("checkbox", { name: /New course/ }).check();
@@ -241,7 +244,7 @@ test("a product is added after a week, and the schedule can be cancelled", async
   await page.getByRole("textbox", { name: "Reason" }).fill("Pays next week");
   await page.getByRole("button", { name: "Schedule", exact: true }).click();
   await expect(scheduled(page)).toHaveText([/New course.*Add.*Waiting/s]);
-  await expect(bought(page)).toHaveCount(5);
+  await expect(bought(page)).toHaveCount(6);
   expect(writes).toMatchObject([{ path: `admin/customers/b2c:${ID}/scheduled-access/grants`, body: { product_ids: [uuid(110)], reason: "Pays next week", run_at: startOfDay(7).toISOString() } }]);
 
   await page.getByRole("button", { name: "Cancel schedule New course" }).click();
@@ -292,7 +295,7 @@ test("a subscription given by staff is removed now or later", async ({ page }) =
 
 test("the page follows the permissions, and an old-system account is read only", async ({ page }) => {
   await open(page, { path: `/sales/summary?customer=b2c:${ID}`, scopes: ["admin:customers:read", "admin:orders:read"] });
-  await expect(bought(page)).toHaveCount(5);
+  await expect(bought(page)).toHaveCount(6);
   await expect(page.getByRole("columnheader", { name: "Access" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Add a product|^Remove/ })).toHaveCount(0);
 
@@ -309,21 +312,21 @@ test("the page follows the permissions, and an old-system account is read only",
 
 test("the Excel file holds what accounting needs", async ({ page }) => {
   await open(page, { path: `/sales/summary?customer=b2c:${ID}` });
-  await expect(bought(page)).toHaveCount(5);
+  await expect(bought(page)).toHaveCount(6);
   await page.getByRole("button", { name: /Export/ }).first().click();
   const download = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: /Excel/ }).first().click();
   const book = new ExcelJS.Workbook();
   await book.xlsx.readFile(await (await download).path());
   const text = JSON.stringify(book.worksheets[0].getSheetValues());
-  for (const value of ["Sales course", "Stripe", "Tamara", "LAUNCH35", "sara@example.test", "+966500000001", "Added by staff"]) expect(text).toContain(value);
+  for (const value of ["Sales course", "Stripe", "Tamara", "LAUNCH35", "sara@example.test", "+966500000001", "Added by staff", "Mazen Adel", "SAR 150.00"]) expect(text.replaceAll("\u00a0", " ")).toContain(value);
 });
 
 test("Arabic on desktop and phone", async ({ page }) => {
   await open(page, { lang: "ar" });
   await expect(page.getByRole("link", { name: "الملخص", exact: true }).first()).toBeVisible();
   await search(page).fill("sara@example.test");
-  await expect(page.getByRole("columnheader", { name: "طريقة الدفع" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "كيف حصل عليه" })).toBeVisible();
   await expect(page.getByText("LAUNCH35")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("ar-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 375, height: 800 });
@@ -337,8 +340,9 @@ test("today's sales show before a search, and a customer opens from them", async
   await page.clock.setFixedTime(new Date("2026-12-23T22:30:00Z"));
   const { reads } = await open(page);
   const sales = page.getByRole("region", { name: "Today's sales" });
-  await expect(sales.locator("tbody tr")).toHaveText([/1:05.*AM.*sara@example\.test.*Sales course.*Stripe.*LAUNCH35.*150\.00/s, /sam@example\.test.*Gift diploma.*Free/s]);
-  await expect(sales.locator(".ma-kpi").first()).toContainText("150.00");
+  await expect(sales.locator("tbody tr")).toHaveText([/1:05.*AM.*sara@example\.test.*Sales course.*Stripe.*LAUNCH35.*\$37\.50/s, /sam@example\.test.*Gift diploma.*Added by staff.*Mazen Adel/s]);
+  await expect(sales.locator(".ma-kpi").first()).toContainText("$37.50");
+  await expect(sales.locator(".ma-kpi").last()).toContainText("1 of them added by staff");
   await expect(sales).not.toContainText("Never paid");
   expect([reads[0].searchParams.get("start"), reads[0].searchParams.get("end")]).toEqual(["2026-12-23T21:00:00.000Z", "2026-12-24T20:59:59.999Z"]);
   await sales.getByRole("link", { name: "sara@example.test" }).click();

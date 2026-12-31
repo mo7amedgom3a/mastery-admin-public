@@ -87,7 +87,16 @@ export type BlockPageInput = RequestBody<AddPageOp>;
 export type BlockInput = RequestBody<AddBlockOp>;
 export type BlockMoveInput = RequestBody<MoveBlockOp>;
 export type BlockNode = { id: string; type: string; props: Record<string, unknown>; children?: BlockNode[]; visible_when?: unknown[]; admin_only?: boolean; version?: number };
-export type BlockPage = { id: string; title?: { ar: string; en?: string | null } | null; blocks: BlockNode[]; next_page?: string | null; show_in_trail?: boolean; on_enter?: unknown[] };
+export type BlockPage = {
+  id: string;
+  title?: { ar: string; en?: string | null } | null;
+  blocks: BlockNode[];
+  next_page?: string | null;
+  show_in_trail?: boolean;
+  on_enter?: unknown[];
+  /** Conditional continuation: the first rule that holds decides the next section (the server picks). */
+  next?: unknown[];
+};
 export type BlockDocumentContent = {
   schema_version?: number;
   title?: { ar: string; en?: string | null } | null;
@@ -99,6 +108,12 @@ export type BlockDocumentContent = {
   variables?: unknown[];
   /** Outcome rubric: dimension scores computed from the final state, verdicts and highlights. */
   rubric?: unknown;
+  /** What custom UI may report (`lab.emit`): payload shape, limits and the effects the server applies. */
+  events?: unknown[];
+  /** Numbers computed by the server from the state with a formula (`metric.<id>`). */
+  metrics?: unknown[];
+  /** Declared playthroughs: action lists with the result they must give (the quality check plays them). */
+  runs?: unknown[];
 };
 export type ScenarioHistory = SuccessResponse<HistoryOp>;
 export type ScenarioSnapshot = SuccessResponse<SnapshotOp>;

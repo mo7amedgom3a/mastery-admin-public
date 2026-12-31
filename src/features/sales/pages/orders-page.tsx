@@ -1,19 +1,21 @@
 import { listOrders, ordersKeys, type OrderFollowUpStatus, type AdminOrder } from "@/lib/api";
 import { apiDate, riyadhBounds } from "@/lib/dates";
-import { formatAmount, formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, orderHref, shortRef } from "@/lib/refs";
 import { PaymentProvider } from "@/components/payments/payment-provider";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { initialsOf, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
+import { initialsOf, orderKindBadge, orderStatusBadge, paymentProviderLabel, paymentStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { type Column } from "@/components/ui/data-table";
 import { Avatar, Badge, Button, PageHead } from "@/components/ui/kit";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
 import { useCan } from "@/lib/permissions";
+import { Acquired, acquiredLabel, givenBy } from "../components/acquired";
 import { OrderCoupon } from "../components/order-coupon";
+import { formatUsd, usdCurrency, usdMinor } from "@/lib/usd";
 import { OrderFollowUp } from "../components/order-follow-up";
 import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 import { FOLLOW_UP_STAGES } from "../follow-up-stages";
@@ -90,7 +92,18 @@ export default function OrdersPage() {
       ),
     },
     { key: "source", header: t("النظام", "System"), exportValue: (row) => row.source, cell: (row) => <SourceBadge source={row.source} /> },
-    { key: "status", header: t("الحالة", "Status"), sortable: true, exportValue: (row) => badgeLabel(orderStatusBadge(row.status), lang), cell: (row) => <Badge def={orderStatusBadge(row.status)} /> },
+    {
+      key: "status",
+      header: t("الحالة", "Status"),
+      sortable: true,
+      exportValue: (row) => badgeLabel(orderStatusBadge(row.status), lang),
+      cell: (row) => (
+        <>
+          <Badge def={orderStatusBadge(row.status)} />
+          {orderKindBadge(row.checkout_kind) ? <span className="ma-cell-sub"><Badge def={orderKindBadge(row.checkout_kind)} /></span> : null}
+        </>
+      ),
+    },
     {
       key: "payment",
       header: t("الدفع", "Payment"),
@@ -98,7 +111,7 @@ export default function OrdersPage() {
       cell: (row) => (
         <>
           <Badge def={paymentStatusBadge(row.payment_status)} />
-          {row.payment_provider ? <span className="ma-cell-sub"><PaymentProvider provider={row.payment_provider} /></span> : null}
+          {row.acquired_via && row.acquired_via !== "paid" ? <Acquired order={row} /> : row.payment_provider ? <span className="ma-cell-sub"><PaymentProvider provider={row.payment_provider} /></span> : null}
         </>
       ),
     },
@@ -114,11 +127,11 @@ export default function OrdersPage() {
       header: t("الإجمالي", "Total"),
       align: "end",
       sortable: true,
-      sortValue: (row) => row.amount_minor,
+      sortValue: (row) => usdMinor(row.amount_minor, row),
       exportKind: "money",
-      exportValue: (row) => row.amount_minor / 100,
-      exportCurrency: (row) => row.currency_code,
-      cell: (row) => <span className="ma-num">{formatAmount(row.amount_minor / 100, row.currency_code)}</span>,
+      exportValue: (row) => usdMinor(row.amount_minor, row),
+      exportCurrency: usdCurrency,
+      cell: (row) => <span className="ma-num">{formatUsd(row.amount_minor, row)}</span>,
     },
   ];
 
@@ -187,9 +200,12 @@ export default function OrdersPage() {
           fetchSize: 200,
           extraColumns: [
             { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? apiDate(row.created_at) : null) },
+            { key: "kind", header: t("نوع الطلب", "Order kind"), value: (row) => badgeLabel(orderKindBadge(row.checkout_kind), lang) },
             { key: "products", header: t("المنتجات", "Products"), value: (row) => (row.product_titles ?? []).join(" · ") },
             { key: "coupon_name", header: t("اسم الكوبون", "Coupon name"), value: (row) => row.coupon_name },
-            { key: "discount", header: t("خصم الكوبون", "Coupon discount"), kind: "money", value: (row) => (row.discount_minor == null ? null : row.discount_minor / 100), currency: (row) => row.currency_code },
+            { key: "discount", header: t("خصم الكوبون", "Coupon discount"), kind: "money", value: (row) => (row.discount_minor == null ? null : usdMinor(row.discount_minor, row)), currency: usdCurrency },
+            { key: "acquired", header: t("كيف حصل عليه", "How they got it"), value: (row) => acquiredLabel(row, lang) },
+            { key: "given_by", header: t("أضافه الموظف", "Added by"), value: (row) => givenBy(row) },
           ],
           describe: () => (period ? [`${t("الفترة", "Period")}: ${period.from} → ${period.to}`] : []),
         }}

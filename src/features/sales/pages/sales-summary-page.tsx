@@ -14,11 +14,12 @@ import {
 } from "@/lib/api";
 import { badgeLabel, dateValue } from "@/lib/export/columns";
 import { fetchAllPages } from "@/lib/export/fetch-all";
-import { formatDate, formatMinor } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
+import { chargedIn, formatUsd, usdCurrency, usdMinor } from "@/lib/usd";
 import { customerHref, isLegacy, orderHref, productHref, shortRef } from "@/lib/refs";
-import { entitlementStatusBadge, orderStatusBadge, paymentProviderLabel } from "@/lib/status";
+import { entitlementStatusBadge, orderStatusBadge } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Badge, Button, Card, Dl, Empty, ErrorAlert, Loading, PageHead } from "@/components/ui/kit";
@@ -26,6 +27,7 @@ import { SearchBox } from "@/components/ui/paged-list";
 import { GrantModal, useKindLabel } from "@/features/customers/components/customer-management";
 import { ScheduledAccessCard } from "@/features/customers/components/scheduled-access-card";
 import { useRefreshEntitlements, useSourceLabel } from "@/features/entitlements/components/entitlement-model";
+import { Acquired, acquiredLabel, givenBy, givenReason } from "../components/acquired";
 import { OrderCoupon } from "../components/order-coupon";
 import { RemoveProductDialog, type ProductRemoval } from "../components/remove-product-dialog";
 import { TodaySales } from "../components/today-sales";
@@ -70,7 +72,7 @@ export default function SalesSummaryPage() {
     <>
       <PageHead
         title={t("الملخص", "Customer summary")}
-        sub={t("ابحث ببريد العميل لترى ما اشتراه وكيف دفع، وأضف له منتجًا أو احذفه.", "Search a customer's email to see what they bought and how they paid, and add or remove a product.")}
+        sub={t("ابحث ببريد العميل لترى ما اشتراه وما أضافه له الفريق ومن أضافه، وأضف له منتجًا أو احذفه.", "Search a customer's email to see what they paid for, what the team added and who added it, and add or remove a product.")}
       />
       {canReadCustomers ? (
         <SearchBox label={t("بحث عن عميل", "Find a customer")} placeholder={t("بريد العميل أو رقم جواله…", "Customer email or phone…")} value={text} onChange={type}
@@ -152,7 +154,6 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
   /** The last day of access that is still open; nothing for access without an end. */
   const endOf = (row: SummaryRow) => (row.access ? row.access.status === "active" && row.access.expires_at : row.grant?.status === "active" && row.grant.expires_at) || null;
   const untilLine = (end: string | null) => (end ? <span className="ma-cell-sub block whitespace-nowrap">{t("حتى", "until")} <bdi>{formatDate(end)}</bdi></span> : null);
-  const methodOf = (row: SummaryRow) => (row.grant ? t("إضافة يدوية", "Added by staff") : paymentProviderLabel(row.order.payment_provider, lang));
   const dateOf = (row: SummaryRow) => row.order.placed_at ?? row.order.created_at;
 
   const columns: Column<SummaryRow>[] = [
@@ -171,15 +172,9 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
     },
     {
       key: "method",
-      header: t("طريقة الدفع", "Payment method"),
-      exportValue: methodOf,
-      cell: (row) => (
-        <span className="block">
-          <span className="ma-cell-main block">{methodOf(row)}</span>
-          {row.grant?.granted_by ? <span className="ma-cell-sub block"><bdi>{row.grant.granted_by}</bdi></span> : null}
-          {row.grant?.reason ? <span className="ma-cell-sub block"><bdi>{row.grant.reason}</bdi></span> : null}
-        </span>
-      ),
+      header: t("كيف حصل عليه", "How they got it"),
+      exportValue: (row) => acquiredLabel(row.order, lang, row.grant),
+      cell: (row) => <Acquired order={row.order} grant={row.grant} />,
     },
     {
       key: "date",
@@ -200,14 +195,14 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
       header: t("المبلغ المدفوع", "Paid"),
       align: "end",
       exportKind: "money",
-      exportValue: (row) => row.paidMinor / 100,
-      exportCurrency: (row) => row.order.currency_code,
+      exportValue: (row) => usdMinor(row.paidMinor, row.order),
+      exportCurrency: (row) => usdCurrency(row.order),
       cell: (row) => (
         <span className="block">
-          <span className="ma-num block">{formatMinor(row.paidMinor, row.order.currency_code)}</span>
-          {row.orderTotalMinor != null ? <span className="ma-cell-sub block">{t("إجمالي الطلب", "Order total")} <bdi className="ma-num">{formatMinor(row.orderTotalMinor, row.order.currency_code)}</bdi></span> : null}
+          <span className="ma-num block">{formatUsd(row.paidMinor, row.order)}</span>
+          {row.orderTotalMinor != null ? <span className="ma-cell-sub block">{t("إجمالي الطلب", "Order total")} <bdi className="ma-num">{formatUsd(row.orderTotalMinor, row.order)}</bdi></span> : null}
           {row.order.status === "refunded" || row.order.status === "partially_refunded" ? (
-            <span className="block"><Badge def={orderStatusBadge(row.order.status)} />{row.refundedMinor ? <> <bdi className="ma-num ma-cell-sub">{formatMinor(row.refundedMinor, row.order.currency_code)}</bdi></> : null}</span>
+            <span className="block"><Badge def={orderStatusBadge(row.order.status)} />{row.refundedMinor ? <> <bdi className="ma-num ma-cell-sub">{formatUsd(row.refundedMinor, row.order)}</bdi></> : null}</span>
           ) : null}
         </span>
       ),
@@ -263,7 +258,10 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
             pdf: true,
             extraColumns: [
               { key: "access_until", header: t("ينتهي الوصول في", "Access ends"), kind: "date", value: (row) => dateValue(endOf(row)) },
-              { key: "discount", header: t("خصم الكوبون على الطلب", "Coupon discount on the order"), kind: "money", value: (row) => (row.order.discount_minor == null ? null : row.order.discount_minor / 100), currency: (row) => row.order.currency_code },
+              { key: "discount", header: t("خصم الكوبون على الطلب", "Coupon discount on the order"), kind: "money", value: (row) => (row.order.discount_minor == null ? null : usdMinor(row.order.discount_minor, row.order)), currency: (row) => usdCurrency(row.order) },
+              { key: "given_by", header: t("أضافه الموظف", "Added by"), value: (row) => givenBy(row.order, row.grant) },
+              { key: "given_reason", header: t("سبب الإضافة", "Reason added"), value: (row) => givenReason(row.order, row.grant) },
+              { key: "charged", header: t("المبلغ كما دُفع", "As charged"), value: (row) => chargedIn(row.paidMinor, row.order) },
               { key: "order_status", header: t("حالة الطلب", "Order status"), value: (row) => badgeLabel(orderStatusBadge(row.order.status), lang) },
               { key: "order_id", header: t("رقم الطلب", "Order ID"), value: (row) => String(row.order.legacy_order_id ?? row.order.order_id ?? row.order.ref) },
               { key: "email", header: t("البريد الإلكتروني", "Email"), value: () => email },
@@ -274,7 +272,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
 
       {otherAccess.length ? (
         <Card className="ma-section-gap" title={t("وصول من مصادر أخرى", "Access from other sources")}>
-          <p className="ma-help">{t("منتجات يصل إليها العميل دون طلب شراء هنا: من اشتراك، أو منقولة من منصة التعلم.", "Products the customer can open without an order listed above: through a subscription, or carried over from the LMS.")}</p>
+          <p className="ma-help">{t("منتجات يصل إليها العميل دون طلب شراء هنا: من اشتراك، أو منقولة من منصة التعلم. المنقول لا يحفظ هل دُفع أم أضافه موظف.", "Products the customer can open without an order listed above: through a subscription, or carried over from the LMS. What was carried over does not record whether it was paid or added by staff.")}</p>
           <DataTable<AdminEntitlement> rows={otherAccess} exportConfig={false} columns={[
             { key: "product", header: t("المنتج", "Product"), cell: (row) => <AppLink className="ma-link ma-link--plain" to={productHref(`b2c:${row.product_id}`)}><bdi>{row.product_title || row.product_slug || row.product_id.slice(0, 8)}</bdi></AppLink> },
             { key: "source", header: t("المصدر", "Source"), cell: (row) => sourceLabel(row.source_type) },

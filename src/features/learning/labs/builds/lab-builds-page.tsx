@@ -11,7 +11,7 @@ import { Badge, Button, Card, ErrorAlert, Field, FormActions, Loading, PageHead 
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { toast } from "@/components/ui/toast";
 
-import { BUILD_STATUS, BUILD_STATUSES, phaseLabel } from "./model";
+import { BUILD_STATUS, BUILD_STATUSES, phaseLabel, questionText } from "./model";
 
 /**
  * Learning → Practice labs → Lab builds: labs the labs agent builds in the background. A build starts from
@@ -50,7 +50,7 @@ export function LabBuildsPage() {
         <AppLink className="ma-link ma-link--plain" to={`/learning/labs/builds/${row.build_id}`}>
           <span className="ma-cell-main">#{row.number} · <bdi>{row.title}</bdi></span>
           {row.question && row.status === "needs_input" ? (
-            <span className="ma-cell-sub" style={{ color: "var(--warning, #b7791f)" }}>{t("سؤال: ", "Asks: ")}<bdi>{row.question}</bdi></span>
+            <span className="ma-cell-sub" style={{ color: "var(--warning, #b7791f)" }}>{t("سؤال: ", "Asks: ")}<bdi>{questionText(row, t)}</bdi></span>
           ) : (
             <span className="ma-cell-sub">{t(`${row.rounds} جولة`, `${row.rounds} round(s)`)}</span>
           )}

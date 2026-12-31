@@ -24,6 +24,7 @@ import { toast } from "@/components/ui/toast";
 
 import { IssueList, SchemaForm, type JsonSchema, type SchemaIssue } from "../schema-form";
 import { useDocumentEditor, type DocumentEditor, type SaveState } from "../use-document-editor";
+import { useLabPlay } from "../use-lab-play";
 import {
   allBlockIds,
   blockPaths,
@@ -380,7 +381,8 @@ function BuilderBody({
     [previewRuntime, previewPageId, activePage?.id],
   );
   const previewTarget = useMemo(() => ({ kind: "lab" as const, key: labId }), [labId]);
-  const previewChannel = usePreviewChannel("/preview/lab", previewMessage, previewTarget);
+  const previewPlay = useLabPlay(labId, previewMessage);
+  const previewChannel = usePreviewChannel("/preview/lab", previewMessage, previewTarget, previewPlay);
 
   // Issue paths use indices (/pages/0/blocks/2/children/1/props/…); map them back to block ids.
   const paths = useMemo(() => blockPaths(pages), [pages]);
@@ -393,7 +395,7 @@ function BuilderBody({
   const issueCount = (blockId: string) => owned.filter(({ owner }) => owner?.blockId === blockId).length;
 
   const documentSchema = catalog.document_schema as JsonSchema;
-  const librarySchema = (name: "fields" | "personas" | "variables", title: string): JsonSchema => ({
+  const librarySchema = (name: "fields" | "personas" | "variables" | "events" | "metrics" | "runs", title: string): JsonSchema => ({
     ...(documentSchema.properties?.[name] ?? { type: "array" }),
     title,
     $defs: documentSchema.$defs,
@@ -403,6 +405,12 @@ function BuilderBody({
     $defs: documentSchema.$defs,
   } as JsonSchema;
   const pageIndex = activePage ? pages.findIndex((page) => page.id === activePage.id) : -1;
+  // An older API has no `next` rules on a page: the editor then stays hidden.
+  const pageNextProperty = (documentSchema.$defs?.Page as JsonSchema | undefined)?.properties?.next;
+  const pageNextSchema = pageNextProperty ? ({ ...pageNextProperty, $defs: documentSchema.$defs } as JsonSchema) : null;
+  const pageNextIssues = issues
+    .filter((issue) => issue.path.startsWith(`/pages/${pageIndex}/next/`) || issue.path === `/pages/${pageIndex}/next`)
+    .map((issue) => ({ ...issue, path: issue.path.slice(`/pages/${pageIndex}/next`.length) }));
   const pageEffectIssues = issues
     .filter((issue) => issue.path.startsWith(`/pages/${pageIndex}/on_enter`))
     .map((issue) => ({ ...issue, path: issue.path.slice(`/pages/${pageIndex}/on_enter`.length) }));
@@ -670,6 +678,29 @@ function BuilderBody({
               </fieldset>
             </details>
 
+            {pageNextSchema ? (
+              <details>
+                <summary className="ma-help" style={{ cursor: "pointer" }}>
+                  {t("القسم التالي بشرط", "Conditional next section")} ({(activePage.next ?? []).length})
+                </summary>
+                <p className="ma-help">
+                  {t(
+                    "أول قاعدة يتحقق شرطها تحدد القسم التالي (مثل metric.revenue >= 11000). الخادم هو من يختار؛ إن لم تتحقق أي قاعدة يذهب المتدرّب إلى القسم التالي المعتاد.",
+                    "The first rule whose condition holds decides the next section (for example metric.revenue >= 11000). The server picks it; when no rule holds the learner goes to the usual next section.",
+                  )}
+                </p>
+                <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: "var(--space-2) 0 0" }}>
+                  <SchemaForm
+                    key={`next:${activePage.id}`}
+                    schema={{ ...pageNextSchema, title: t("القواعد", "Rules") }}
+                    value={activePage.next ?? []}
+                    onChange={(next) => editPage(activePage.id, (page) => ({ ...page, next: next as unknown[] }), `next:${activePage.id}`)}
+                    issues={pageNextIssues}
+                  />
+                </fieldset>
+              </details>
+            ) : null}
+
             {activePage.blocks.length === 0 ? (
               <Empty
                 text={t("القسم فارغ. أضف أول بلوك.", "Empty section. Add the first block.")}
@@ -771,6 +802,37 @@ function BuilderBody({
           </div>
         </fieldset>
       </Card>
+
+      {documentSchema.properties?.events ? (
+        <Card title={t("عقد الواجهات المخصصة: الأحداث والمقاييس والتشغيلات", "Custom UI contract: events, metrics and playthroughs")}>
+          <p className="ma-help">
+            {t(
+              "الواجهة المخصصة تُبلغ فقط بما فعله المتدرّب (lab.emit)، والخادم يطبّق أثر الحدث ويحسب المقاييس ويقيّم. الأحداث: الاسم وشكل البيانات والحدود والأثر. المقاييس: صيغة تُحسب من المتغيرات (مثل var.price * var.units). التشغيلات: خطوات متدرّب قوي وآخر ضعيف مع النتيجة المتوقعة؛ يشغّلها فحص الجودة قبل طلب النشر.",
+              "Custom UI only reports what the learner did (lab.emit); the server applies the event's effects, computes the metrics and scores. Events: name, payload shape, limits and effects. Metrics: a formula over the variables (for example var.price * var.units). Playthroughs: the steps of a strong learner and a weak one with the result you expect; the quality check plays them before a publish request.",
+            )}
+          </p>
+          <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "var(--space-4)" }}>
+            <SchemaForm
+              schema={librarySchema("events", t("الأحداث", "Events"))}
+              value={doc.events ?? []}
+              onChange={(events) => change((current) => ({ ...current, events: events as unknown[] }), "contract:events")}
+              issues={libraryIssues("events")}
+            />
+            <SchemaForm
+              schema={librarySchema("metrics", t("المقاييس", "Metrics"))}
+              value={doc.metrics ?? []}
+              onChange={(metrics) => change((current) => ({ ...current, metrics: metrics as unknown[] }), "contract:metrics")}
+              issues={libraryIssues("metrics")}
+            />
+            <SchemaForm
+              schema={librarySchema("runs", t("التشغيلات المعلنة", "Declared playthroughs"))}
+              value={doc.runs ?? []}
+              onChange={(runs) => change((current) => ({ ...current, runs: runs as unknown[] }), "contract:runs")}
+              issues={libraryIssues("runs")}
+            />
+          </fieldset>
+        </Card>
+      ) : null}
 
       <Card title={t("الحالة الحية والتقييم الناتج", "Live state & outcome rubric")}>
         <p className="ma-help">

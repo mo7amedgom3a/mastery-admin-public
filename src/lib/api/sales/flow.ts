@@ -45,7 +45,7 @@ export type FlowCustomer = {
   at: string | null;
   tags: CustomerTag[];
   /** Their newest order that is still unpaid. */
-  order: { order_id: string; title: string | null; amount: number; currency_code: string; status: string } | null;
+  order: { order_id: string; title: string | null; amount: number; currency_code: string; usd_rate?: number | null; status: string } | null;
 };
 
 export type FlowEvent = {

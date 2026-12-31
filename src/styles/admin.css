@@ -798,6 +798,19 @@ a.ma-list__title:hover { text-decoration: underline; text-decoration-color: var(
 .ma-studio-preview.is-desktop .ma-studio-preview__viewport { inline-size: 100%; }
 .ma-studio-preview.is-mobile .ma-studio-preview__viewport { inline-size: min(390px, 100%); }
 .ma-studio-preview__frame { inline-size: 100%; block-size: 100%; border: 0; background: var(--white); }
+
+/* Custom code in a lab publish request (code-review.tsx): full code and a line diff. Marks, not colour alone, say what changed. */
+.ma-code-unit { padding-block: var(--space-3); border-block-start: 1px solid var(--line); }
+.ma-code-unit:first-of-type { border-block-start: 0; }
+.ma-code-diff { max-block-size: 560px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55; text-align: left; }
+.ma-code-diff__row { display: grid; grid-template-columns: 3.5em 3.5em 1.6em minmax(0, 1fr); min-inline-size: max-content; }
+.ma-code-diff__no { padding-inline: 6px; text-align: right; color: var(--text-muted); user-select: none; font-variant-numeric: tabular-nums; }
+.ma-code-diff__mark { text-align: center; font-weight: 700; user-select: none; }
+.ma-code-diff__text { white-space: pre; padding-inline-end: 12px; }
+.ma-code-diff__row.is-added { background: color-mix(in srgb, var(--success) 22%, transparent); }
+.ma-code-diff__row.is-removed { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.ma-code-diff__gap { padding: 2px 12px; color: var(--text-muted); background: var(--surface-alt); border-block: 1px dashed var(--line); font-family: var(--font-sans, system-ui, sans-serif); font-size: 12px; position: sticky; inset-inline-start: 0; }
+.ma-diff-full { margin: 4px 0 0; padding: 8px 10px; max-block-size: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; }
 .ma-studio-preview__state { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-6); text-align: center; color: var(--text-muted); background: var(--surface-alt); }
 
 /* Subscription plan page: editing tabs beside the live storefront preview (stacked below 1280px). */

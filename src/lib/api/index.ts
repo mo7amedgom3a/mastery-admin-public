@@ -52,6 +52,7 @@ export * from "@/lib/api/learning/expert-credentials";
 export * from "@/lib/api/learning/labs";
 export * from "@/lib/api/learning/lab-engines";
 export * from "@/lib/api/learning/lab-ai";
+export * from "@/lib/api/learning/lab-surfaces";
 export * from "@/lib/api/learning/lab-builds";
 export * from "@/lib/api/learning/experts";
 export * from "@/lib/api/learning/instructors";

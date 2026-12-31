@@ -10,8 +10,10 @@ import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "@/components/ui/toast";
+import { AgentMarkdown } from "@/features/agents/components/agent-markdown";
 
 import { CHANGE_STATUS } from "../ai-model";
+import { BuildQuestion } from "./build-question";
 import { BUILD_STATUS, PHASES, eventTone, phaseIndex, phaseLabel, toolLabel } from "./model";
 
 /**
@@ -30,7 +32,7 @@ export function LabBuildPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: labBuildKeys.all });
   const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
   const reply = useMutation({
-    mutationFn: () => answerLabBuild(buildId, answer.trim()),
+    mutationFn: (text: string) => answerLabBuild(buildId, text.trim()),
     onSuccess: () => {
       setAnswer("");
       toast.success(t("أُرسلت الإجابة، ويكمل الوكيل البناء الآن.", "Answer sent; the agent carries on now."));
@@ -72,9 +74,7 @@ export function LabBuildPage() {
       </Card>
 
       {build.status === "needs_input" && build.question ? (
-        <Alert kind="warning" title={t("الوكيل يحتاج إجابتك ليكمل", "The agent needs your answer to continue")}>
-          <p style={{ whiteSpace: "pre-wrap", margin: 0 }}><bdi>{build.question}</bdi></p>
-        </Alert>
+        <BuildQuestion build={build} canAnswer={canWrite} busy={reply.isPending} onAnswer={(text) => reply.mutate(text)} />
       ) : null}
       {build.status === "waiting_review" ? (
         <Alert kind="info" title={t("بانتظار اعتماد المحرّك", "Waiting for the engine to be approved")}>
@@ -97,7 +97,7 @@ export function LabBuildPage() {
         <Card title={build.status === "needs_input" ? t("إجابتك", "Your answer") : t("ملاحظة للوكيل", "A note for the agent")}>
           <Field id="build-answer" type="textarea" rows={4} label={t("اكتب بكلماتك", "In your own words")} value={answer} onChange={setAnswer} />
           <FormActions>
-            <Button kind="primary" label={t("أرسل", "Send")} disabled={!answer.trim() || reply.isPending} onClick={() => reply.mutate()} />
+            <Button kind="primary" label={t("أرسل", "Send")} disabled={!answer.trim() || reply.isPending} onClick={() => reply.mutate(answer)} />
           </FormActions>
         </Card>
       ) : null}
@@ -128,14 +128,18 @@ export function LabBuildPage() {
         </Card>
         <Card title={t("الطلب", "The request")}>
           <p className="ma-help" style={{ whiteSpace: "pre-wrap", margin: 0 }}><bdi>{build.brief || build.title}</bdi></p>
-          {build.summary ? (
-            <>
-              <h4 style={{ margin: "var(--space-3) 0 var(--space-1)" }}>{t("تقرير الوكيل", "Agent's report")}</h4>
-              <p style={{ whiteSpace: "pre-wrap", margin: 0 }}><bdi>{build.summary}</bdi></p>
-            </>
-          ) : null}
         </Card>
       </div>
+
+      {build.summary ? (
+        // The agent writes Markdown (tables, lists, bold): shown formatted, at full width so tables fit.
+        <Card title={t("تقرير الوكيل", "Agent's report")}>
+          <p className="ma-help" style={{ margin: "0 0 var(--space-3)" }}>{t("ما قاله الوكيل في نهاية آخر جولة عمل.", "What the agent said at the end of its last work round.")}</p>
+          <div dir="auto" style={{ maxWidth: "80ch", lineHeight: 1.8 }}>
+            <AgentMarkdown text={build.summary} />
+          </div>
+        </Card>
+      ) : null}
 
       <Card title={t("سجل العمل", "Timeline")}>
         {events.length ? <Timeline events={events} /> : <Empty text={t("لم يبدأ بعد.", "Not started yet.")} />}
