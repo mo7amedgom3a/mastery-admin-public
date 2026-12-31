@@ -40,6 +40,7 @@ export function requesterBadge(request: Pick<ChangeRequest, "actor_type" | "clie
 }
 
 export function changeTargetHref(request: Pick<ChangeRequest, "target_type" | "target_id">): string {
+  if (request.target_type === "template") return `/learning/labs/templates/${request.target_id}`;
   return request.target_type === "lab"
     ? `/learning/labs/${request.target_id}`
     : `/learning/labs/engines/${request.target_id}`;

@@ -43,6 +43,9 @@ export type LabPlayed = {
   verdict: string;
   /** The run as a learner's page gets it after the last action. */
   state: Record<string, unknown> | null;
+  /** The whole scorecard and the result record of the run so far. */
+  scorecard?: Record<string, unknown> | null;
+  result?: Record<string, unknown> | null;
 };
 
 export const labSurfaceKeys = { kit: ["labs", "surface-kit"] as const };

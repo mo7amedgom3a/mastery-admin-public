@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  addUiTemplateToLab,
   getBlockDocument,
   labsKeys,
   labsQueries,
+  labUiTemplateQueries,
+  refreshUiTemplateBlock,
   validateBlockDocument,
   type BlockCatalog,
   type BlockDocument,
@@ -13,6 +16,7 @@ import {
   type BlockTypeDef,
   type LabDetail,
   type LabScenario,
+  type UiTemplateCatalogEntry,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, Empty, ErrorAlert, Field, Loading } from "@/components/ui/kit";
@@ -37,6 +41,7 @@ import {
   shiftBlock,
   uniqueBlockId,
 } from "../block-tree";
+import { categoryLabel, sameCode, templateStamp } from "../template-model";
 import { HistoryPanel } from "./history-panel";
 import { ScenarioFlowPanel } from "../graph/scenario-flow-panel";
 
@@ -157,8 +162,21 @@ function BuilderBody({
   const [flowOpen, setFlowOpen] = useState(false);
 
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
+  // The lab's own result screen: one section, shown with the result and never as a step.
+  const resultPageId = doc.result?.page && pages.some((page) => page.id === doc.result?.page) ? doc.result.page : null;
+  const onResultPage = Boolean(activePage && activePage.id === resultPageId);
   const selectedBlock = activePage ? (locate(activePage.blocks, selectedBlockId)?.block ?? null) : null;
   const selectedType = catalog.items.find((item) => item.type === selectedBlock?.type);
+  // A surface block that came from a UI template: its settings get the template's own form.
+  const selectedStamp = selectedBlock?.type === "surface" ? templateStamp(selectedBlock.props) : null;
+  const selectedFormSchema = useMemo(() => {
+    const schema = selectedType?.props_schema as JsonSchema | undefined;
+    if (!schema || selectedBlock?.type !== "surface") return schema;
+    const properties = { ...(schema.properties ?? {}) };
+    delete properties.template;
+    if (selectedStamp) delete properties.data;
+    return { ...schema, properties };
+  }, [selectedType, selectedBlock?.type, selectedStamp]);
 
   // Ctrl/Cmd+S saves immediately.
   useEffect(() => {
@@ -219,6 +237,40 @@ function BuilderBody({
     setPalette(false);
     setAddParentId(null);
   };
+
+  // ----- UI templates: approved custom UI from the library. The server copies the approved version
+  // into a surface block and adds the events and variables the scenario lacks. -----
+  const templateCatalog = useQuery(labUiTemplateQueries.catalog());
+  // A result template only fits the result section, and nothing else does there.
+  const templates = useMemo(
+    () => (templateCatalog.data?.items ?? []).filter((item) => (item.scope === "result") === onResultPage),
+    [templateCatalog.data, onResultPage],
+  );
+  const insertTemplate = useMutation({
+    mutationFn: (entry: UiTemplateCatalogEntry) => {
+      const before = allBlockIds(pages);
+      return editor
+        .serverEdit((revision) =>
+          addUiTemplateToLab(labId, { key: entry.template, page_id: activePage?.id ?? null, parent_id: addParentId, base_revision: revision, scenario_key: scenarioKey }),
+        )
+        .then((next) => ({ next, before }));
+    },
+    onSuccess: ({ next, before }, entry) => {
+      const content = next.content as unknown as { pages?: BlockPage[] };
+      const added = [...allBlockIds(content.pages ?? [])].find((id) => !before.has(id));
+      if (added) setSelectedBlockId(added);
+      setPalette(false);
+      setAddParentId(null);
+      toast.success(t(`أُضيف القالب «${entry.label.ar}» (الإصدار ${entry.version})`, `Template “${entry.label.en || entry.label.ar}” added (version ${entry.version})`));
+    },
+    onError: () => toast.error(t("تعذّرت إضافة القالب. احفظ تعديلاتك ثم حاول مرة أخرى.", "The template could not be added. Save your edits, then try again.")),
+  });
+  const refreshTemplate = useMutation({
+    mutationFn: (blockId: string) =>
+      editor.serverEdit((revision) => refreshUiTemplateBlock(labId, blockId, { base_revision: revision, scenario_key: scenarioKey })),
+    onSuccess: () => toast.success(t("انتقل البلوك إلى أحدث إصدار معتمد من القالب", "The block now uses the newest approved version of the template")),
+    onError: () => toast.error(t("تعذّر التحديث. احفظ تعديلاتك ثم حاول مرة أخرى.", "The update failed. Save your edits, then try again.")),
+  });
 
   const openPalette = (parentId: string | null) => {
     setAddParentId(parentId);
@@ -291,7 +343,12 @@ function BuilderBody({
 
   const deletePage = (pageId: string) => {
     if (pages.length <= 1) return;
-    change((current) => ({ ...current, pages: current.pages.filter((page) => page.id !== pageId) }));
+    change((current) => ({
+      ...current,
+      pages: current.pages.filter((page) => page.id !== pageId),
+      // The result screen goes with its section: back to the standard scorecard.
+      result: current.result?.page === pageId ? null : current.result,
+    }));
     setSelectedBlockId(null);
     if (activePageId === pageId) {
       const next = pages.find((page) => page.id !== pageId);
@@ -605,7 +662,7 @@ function BuilderBody({
               key={page.id}
               sm
               kind={page.id === activePage?.id ? "primary" : "ghost"}
-              label={page.title?.ar || page.id}
+              label={`${page.title?.ar || page.id}${page.id === resultPageId ? t(" · النتيجة", " · result") : ""}`}
               onClick={() => {
                 setActivePageId(page.id);
                 setPreviewPageId(page.id);
@@ -651,6 +708,30 @@ function BuilderBody({
                 />
                 {t("يظهر في المسار", "Show in trail")}
               </label>
+              <label className="ma-check" style={{ gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={onResultPage}
+                  disabled={!canWrite || pages[0]?.id === activePage.id}
+                  onChange={() =>
+                    change((current) => ({ ...current, result: current.result?.page === activePage.id ? null : { page: activePage.id, standard: true } }))
+                  }
+                />
+                {t("شاشة النتيجة", "Result screen")}
+              </label>
+              {onResultPage ? (
+                <label className="ma-check" style={{ gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={doc.result?.standard !== false}
+                    disabled={!canWrite}
+                    onChange={() =>
+                      change((current) => ({ ...current, result: { page: activePage.id, standard: current.result?.standard === false } }))
+                    }
+                  />
+                  {t("مع تحليل المحاور المعتاد", "With the usual dimension breakdown")}
+                </label>
+              ) : null}
               {canWrite ? (
                 <span className="ma-cell-flex" style={{ gap: 4 }}>
                   <Button sm kind="ghost" icon="up" label={t("قبل", "Earlier")} disabled={pages[0]?.id === activePage.id} onClick={() => movePage(activePage.id, -1)} />
@@ -659,6 +740,17 @@ function BuilderBody({
                 </span>
               ) : null}
             </div>
+
+            {onResultPage ? (
+              <Alert kind="info" title={t("هذا القسم هو شاشة النتيجة", "This section is the result screen")}>
+                <p className="ma-help" style={{ margin: 0 }}>
+                  {t(
+                    "يظهر عند نهاية التجربة فوق الدرجة والنقاط والخطوات التالية، ولا يكون خطوة في المسار. استخدم فيه بلوكات العرض فقط (نص، مؤشرات، رسوم، خط زمني) أو واجهة مخصصة نطاقها «result». القيم: {{result.overall}} و{{result.readiness}} و{{result.percentile}} و{{metric.<id>}}، ومصادر الرسوم result.dimensions و metric:<id> و var:<id>. افتح المعاينة على هذا القسم لترى نتيجة تجربة فعلية.",
+                    "It shows when the run ends, above the score, XP and next steps, and is never a step. Use display blocks only (text, stats, charts, timeline) or custom UI with scope “result”. Values: {{result.overall}}, {{result.readiness}}, {{result.percentile}}, {{metric.<id>}}; chart sources result.dimensions, metric:<id> and var:<id>. Open the preview on this section to see the result of a real run.",
+                  )}
+                </p>
+              </Alert>
+            ) : null}
 
             <details>
               <summary className="ma-help" style={{ cursor: "pointer" }}>
@@ -761,10 +853,22 @@ function BuilderBody({
               />
             ) : null}
           </div>
+          {selectedStamp && inspectorTab === "form" ? (
+            <TemplateBlockCard
+              block={selectedBlock}
+              entry={templates.find((item) => item.template === selectedStamp.key) ?? (templateCatalog.data?.items ?? []).find((item) => item.template === selectedStamp.key)}
+              loaded={!!templateCatalog.data}
+              canWrite={canWrite}
+              issues={blockIssues}
+              updating={refreshTemplate.isPending}
+              onUpdate={() => refreshTemplate.mutate(selectedBlock.id)}
+              onSettings={(data) => updateBlock(selectedBlock.id, (block) => ({ ...block, props: { ...block.props, data } }), `template-data:${selectedBlock.id}`)}
+            />
+          ) : null}
           <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0 }}>
             <SchemaForm
               key={`${selectedBlock.id}:${inspectorTab}`}
-              schema={inspectorTab === "form" ? (selectedType.props_schema as JsonSchema) : { type: "object", additionalProperties: true }}
+              schema={inspectorTab === "form" ? (selectedFormSchema ?? (selectedType.props_schema as JsonSchema)) : { type: "object", additionalProperties: true }}
               value={selectedBlock.props}
               onChange={(props) =>
                 updateBlock(selectedBlock.id, (block) => ({ ...block, props: props as Record<string, unknown> }), `props:${selectedBlock.id}`)
@@ -900,6 +1004,30 @@ function BuilderBody({
         size="lg"
         description={t("اختر نوع البلوك. تُملأ الخصائص الافتراضية ويمكنك تعديلها بعد الإضافة.", "Pick a block type. Defaults are filled; edit the props after adding.")}
       >
+        {templates.length && (!paletteAccepts?.length || paletteAccepts.includes("surface")) ? (
+          <div className="ma-field">
+            <span className="ma-label">{t("قوالب الواجهات المعتمدة", "Approved UI templates")}</span>
+            <span className="ma-help">
+              {t("واجهات خاصة اعتمدها مراجِع. استخدامها لا يحتاج مراجعة كود ثانية.", "Custom UI a reviewer approved. Using one needs no second code review.")}
+            </span>
+            <div className="ma-form-grid">
+              {templates.map((entry) => (
+                <button
+                  key={entry.template}
+                  type="button"
+                  className="ma-btn ma-btn--soft"
+                  style={{ justifyContent: "space-between", minHeight: 56 }}
+                  disabled={!canWrite || insertTemplate.isPending}
+                  title={entry.usage ?? entry.description?.ar ?? undefined}
+                  onClick={() => insertTemplate.mutate(entry)}
+                >
+                  <span>{t(entry.label.ar, entry.label.en || entry.label.ar)}</span>
+                  <span className="ma-help">{t(categoryLabel(entry.category).ar, categoryLabel(entry.category).en)} · v{entry.version}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {paletteGroups.map(([category, items]) => (
           <div key={category} className="ma-field">
             <span className="ma-label">{t(CATEGORY_LABEL[category]?.ar ?? category, CATEGORY_LABEL[category]?.en ?? category)}</span>
@@ -939,6 +1067,66 @@ function BuilderBody({
         <span />
       </Modal>
     </>
+  );
+}
+
+/** A surface block that came from a UI template: which version, whether its code is still the approved one, and its settings. */
+function TemplateBlockCard({
+  block,
+  entry,
+  loaded,
+  canWrite,
+  issues,
+  updating,
+  onUpdate,
+  onSettings,
+}: {
+  block: BlockNode;
+  entry: UiTemplateCatalogEntry | undefined;
+  loaded: boolean;
+  canWrite: boolean;
+  issues: SchemaIssue[];
+  updating: boolean;
+  onUpdate: () => void;
+  onSettings: (data: Record<string, unknown>) => void;
+}) {
+  const t = useT();
+  const stamp = templateStamp(block.props);
+  if (!stamp) return null;
+  const behind = !!entry && entry.version > stamp.version;
+  const edited = !!entry && entry.version === stamp.version && !sameCode(block.props, entry.props);
+  const schema = (stamp.settings_schema ?? entry?.settings_schema ?? { type: "object", properties: {} }) as JsonSchema;
+  const hasSettings = Object.keys(schema.properties ?? {}).length > 0;
+  return (
+    <div className="ma-field" style={{ border: "1px solid var(--line)", borderRadius: "var(--radius-control)", padding: "var(--space-3)", marginBlockEnd: "var(--space-3)", gap: "var(--space-2)" }}>
+      <div className="ma-cell-flex" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <span>
+          <strong>{t("من قالب", "From the template")}</strong>{" "}
+          <bdi dir="ltr">{stamp.key}</bdi> · v{stamp.version}{" "}
+          <Badge def={edited ? { label: { ar: "الكود معدَّل: يُراجَع من جديد", en: "Code edited: reviewed again" }, tone: "warning" } : { label: { ar: "كود معتمد", en: "Approved code" }, tone: "success" }} />
+        </span>
+        {behind && canWrite ? (
+          <Button sm kind="soft" icon="refresh" label={updating ? t("جارٍ التحديث…", "Updating…") : t(`التحديث إلى v${entry.version}`, `Update to v${entry.version}`)} disabled={updating} onClick={onUpdate} />
+        ) : null}
+      </div>
+      {loaded && !entry ? <span className="ma-help">{t("هذا القالب لم يعد في المكتبة (مؤرشف). البلوك يبقى يعمل بنسخته.", "This template is no longer in the library (archived). The block keeps working with its copy.")}</span> : null}
+      {behind ? <span className="ma-help">{t("يوجد إصدار أحدث معتمد. التحديث يحتفظ بإعداداتك.", "A newer approved version exists. Updating keeps your settings.")}</span> : null}
+      {entry?.usage ? <span className="ma-help" style={{ whiteSpace: "pre-wrap" }}>{entry.usage}</span> : null}
+      {hasSettings ? (
+        <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0, minInlineSize: 0 }}>
+          <span className="ma-label">{t("إعدادات القالب", "Template settings")}</span>
+          <SchemaForm
+            schema={schema}
+            value={(block.props.data ?? {}) as Record<string, unknown>}
+            onChange={(data) => onSettings((data ?? {}) as Record<string, unknown>)}
+            issues={issues}
+            path="/data"
+          />
+        </fieldset>
+      ) : (
+        <span className="ma-help">{t("هذا القالب بلا إعدادات.", "This template has no settings.")}</span>
+      )}
+    </div>
   );
 }
 

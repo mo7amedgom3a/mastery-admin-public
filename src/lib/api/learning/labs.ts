@@ -114,6 +114,8 @@ export type BlockDocumentContent = {
   metrics?: unknown[];
   /** Declared playthroughs: action lists with the result they must give (the quality check plays them). */
   runs?: unknown[];
+  /** The lab's own result screen: one of `pages`, shown when the run ends and never as a step. */
+  result?: { page: string; standard?: boolean } | null;
 };
 export type ScenarioHistory = SuccessResponse<HistoryOp>;
 export type ScenarioSnapshot = SuccessResponse<SnapshotOp>;

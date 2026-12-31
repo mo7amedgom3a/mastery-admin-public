@@ -42,8 +42,9 @@ export function useLabPlay(labId: string | null | undefined, message: Record<str
     queue.current = queue.current
       .then(() => playLabDocument(lab, { actions, scenario_key: scenario.key ?? null, content: scenario.content }))
       .then(
-        // The page needs the state and each step's outcome; the score stays here.
-        (played) => reply({ page: played.page, state: played.state, steps: played.steps }),
+        // The page needs the state and each step's outcome, and the result a learner would get at
+        // the end (the preview's result screen is the real one).
+        (played) => reply({ page: played.page, state: played.state, steps: played.steps, scorecard: played.scorecard ?? null, result: played.result ?? null }),
         () => reply(null),
       )
       .finally(() => {

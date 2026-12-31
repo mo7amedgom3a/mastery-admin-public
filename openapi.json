@@ -120840,7 +120840,8 @@
             "type": "string",
             "enum": [
               "lab",
-              "engine"
+              "engine",
+              "template"
             ],
             "title": "Target Type"
           },
@@ -183888,6 +183889,49 @@
             },
             "type": "array",
             "title": "Scenarios"
+          },
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "variables": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "metrics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "score_percentiles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Percentiles"
+          },
+          "runs_measured": {
+            "type": "integer",
+            "title": "Runs Measured",
+            "default": 0
           }
         },
         "type": "object",

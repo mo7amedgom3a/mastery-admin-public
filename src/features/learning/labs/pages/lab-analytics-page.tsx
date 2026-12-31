@@ -40,6 +40,29 @@ export function LabAnalyticsPage() {
   return <AnalyticsBody labId={labId} labTitle={detail.data.lab.title} data={analytics.data} />;
 }
 
+/** One number across runs: its range and middle, then how the runs spread over that range. */
+function NumberCard({ row, unit }: { row: Row; unit: string }) {
+  const t = useT();
+  const buckets = rows(row.buckets);
+  const show = (value: unknown) => (typeof value === "number" ? `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${unit}` : "—");
+  return (
+    <div style={{ display: "grid", gap: "var(--space-2)", padding: "var(--space-2) 0", borderBlockEnd: "1px solid var(--line)" }}>
+      <div className="ma-cell-flex" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <strong>{labelOf(row, ["label", "id"])}</strong>
+        <span className="ma-help">
+          {t("الأدنى", "min")} {show(row.min)} · {t("الوسيط", "median")} {show(row.median)} · {t("المتوسط", "avg")} {show(row.average)} · {t("الأعلى", "max")} {show(row.max)}
+        </span>
+      </div>
+      {buckets.length > 1 ? (
+        <Bars
+          rows={buckets.map((bucket) => ({ label: `${show(bucket.from)} – ${show(bucket.to)}`, value: valueOf(bucket, ["count"]) }))}
+          fmt={(value) => String(value)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: string; data: LabsAnalytics }) {
   const t = useT();
   const funnel = rows(data.funnel);
@@ -48,6 +71,11 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
   const signals = rows(data.signals);
   const distribution = rows(data.score_distribution);
   const scenarios = rows(data.scenarios);
+  const events = rows(data.events);
+  const variables = rows(data.variables);
+  const metrics = rows(data.metrics);
+  const percentiles = data.score_percentiles ?? null;
+  const unitOf = (row: Row) => (row.format === "percent" ? "%" : typeof row.unit === "string" && row.unit ? ` ${row.unit}` : "");
 
   return (
     <>
@@ -55,8 +83,8 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
         back={{ href: `/learning/labs/${labId}`, label: labTitle }}
         title={t("التحليلات", "Analytics")}
         sub={t(
-          `قمع الجلسات والفروع ومتوسطات الأبعاد لـ ${labTitle}. تُبنى من المحاولات والأحداث المكثّفة.`,
-          `Session funnel, branches and dimension averages for ${labTitle}, computed from attempts and compacted actions.`,
+          `أين يصل المتدربون وأين يتوقفون، وماذا يختارون، وأين تنتهي أرقامهم في ${labTitle}. تُحسب من التجارب المسجّلة.`,
+          `Where learners get to and where they stop, what they choose, and where their numbers end in ${labTitle}. Computed from recorded runs.`,
         )}
       />
       <PageTabs
@@ -84,8 +112,12 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
           {funnel.length ? (
             <Bars
               rows={funnel.map((row) => ({
-                label: labelOf(row, ["label", "stage", "phase", "name", "key"]),
-                value: valueOf(row, ["value", "count", "sessions", "visits"]),
+                label: `${labelOf(row, ["label", "stage", "phase", "name", "key"])}${
+                  valueOf(row, ["entries"]) && valueOf(row, ["drop_rate"]) > 0
+                    ? ` · ${t("توقف عندها", "left here")} ${Math.round(valueOf(row, ["drop_rate"]) * 100)}%`
+                    : ""
+                }`,
+                value: valueOf(row, ["entries", "value", "count", "sessions", "visits"]),
               }))}
               fmt={(value) => String(value)}
             />
@@ -104,6 +136,14 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
           ) : (
             <Empty text={t("لا محاولات بعد.", "No attempts yet.")} />
           )}
+          {percentiles ? (
+            <p className="ma-help" style={{ marginBlockEnd: 0 }}>
+              {t(
+                `ربع المحاولات تحت ${percentiles.p25}، ونصفها تحت ${percentiles.p50}، وثلاثة أرباعها تحت ${percentiles.p75}. أعلى 10% فوق ${percentiles.p90}.`,
+                `A quarter of attempts score under ${percentiles.p25}, half under ${percentiles.p50}, three quarters under ${percentiles.p75}. The top 10% score above ${percentiles.p90}.`,
+              )}
+            </p>
+          ) : null}
         </Card>
       </div>
 
@@ -123,17 +163,21 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
       </Card>
 
       <div className="ma-cols ma-cols--2">
-        <Card title={t("الفروع", "Branches")}>
+        <Card title={t("القرارات", "Decisions")}>
           {branches.length ? (
-            <Bars
-              rows={branches.map((row) => ({
-                label: labelOf(row, ["label", "node", "choice", "path", "key"]),
-                value: valueOf(row, ["count", "visits", "value"]),
-              }))}
-              fmt={(value) => String(Math.round(value * 10) / 10)}
-            />
+            <div style={{ display: "grid", gap: "var(--space-3)" }}>
+              {branches.map((row, index) => (
+                <div key={index} style={{ display: "grid", gap: "var(--space-2)" }}>
+                  <strong>{labelOf(row, ["label", "node_id"])}</strong>
+                  <Bars
+                    rows={rows(row.choices).map((choice) => ({ label: labelOf(choice, ["label", "choice_id"]), value: valueOf(choice, ["count"]) }))}
+                    fmt={(value) => String(value)}
+                  />
+                </div>
+              ))}
+            </div>
           ) : (
-            <Empty text={t("لا فروع مسجّلة بعد.", "No branch data yet.")} />
+            <Empty text={t("لا قرارات مسجّلة بعد.", "No decisions recorded yet.")} />
           )}
         </Card>
         <Card title={t("الإشارات", "Signals")}>
@@ -150,6 +194,34 @@ function AnalyticsBody({ labId, labTitle, data }: { labId: string; labTitle: str
           )}
         </Card>
       </div>
+
+      {events.length ? (
+        <Card title={t("أحداث الواجهات المخصصة", "Custom UI events")}>
+          <Bars
+            rows={events.map((row) => ({
+              label: `${labelOf(row, ["label", "name"])} · ${t("في", "in")} ${valueOf(row, ["runs"])} ${t("تجربة", "runs")}${
+                valueOf(row, ["refused"]) ? ` · ${t("رُفض", "refused")} ${valueOf(row, ["refused"])}` : ""
+              }`,
+              value: valueOf(row, ["count"]),
+            }))}
+            fmt={(value) => String(value)}
+          />
+        </Card>
+      ) : null}
+
+      {variables.length || metrics.length ? (
+        <div className="ma-cols ma-cols--2">
+          <Card title={t("أين انتهت المؤشرات", "Where the metrics ended")}>
+            {metrics.length ? metrics.map((row, index) => <NumberCard key={index} row={row} unit={unitOf(row)} />) : <Empty text={t("لا مؤشرات محسوبة.", "No computed metrics.")} />}
+          </Card>
+          <Card title={t("أين انتهت المتغيرات", "Where the variables ended")}>
+            {variables.length ? variables.map((row, index) => <NumberCard key={index} row={row} unit={unitOf(row)} />) : <Empty text={t("لا متغيرات.", "No variables.")} />}
+            <p className="ma-help" style={{ marginBlockEnd: 0 }}>
+              {t(`من آخر ${data.runs_measured ?? 0} محاولة مكتملة.`, `From the latest ${data.runs_measured ?? 0} completed attempts.`)}
+            </p>
+          </Card>
+        </div>
+      ) : null}
 
       <Card title={t("حسب السيناريو", "By scenario")}>
         {scenarios.length ? (

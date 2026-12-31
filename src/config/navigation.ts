@@ -174,6 +174,7 @@ export const navigation: NavModule[] = [
               { title: { ar: "مختبر جديد", en: "New lab" }, href: "/learning/labs/new", permission: "labs.write" },
               { title: { ar: "المحرّكات", en: "Engines" }, href: "/learning/labs/engines", permission: "labs.read" },
               { title: { ar: "الشخصيات", en: "Personas" }, href: "/learning/labs/personas", permission: "labs.read" },
+              { title: { ar: "قوالب الواجهات", en: "UI templates" }, href: "/learning/labs/templates", permission: "labs.read" },
               { title: { ar: "آليات التشغيل والبلوكات", en: "Runtimes & artifacts" }, href: "/learning/labs/runtimes", permission: "labs.read" },
               { title: { ar: "البناء في الخلفية", en: "Lab builds" }, href: "/learning/labs/builds", permission: "agents.use" },
               { title: { ar: "طلبات المراجعة", en: "Review requests" }, href: "/learning/labs/changes", permission: "labs.read" },
