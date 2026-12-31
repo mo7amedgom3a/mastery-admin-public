@@ -22,7 +22,10 @@ const THROTTLE_MS = 150;
 
 export type PreviewDevice = "desktop" | "mobile";
 
-type FromPreview = { source: "mastery-preview"; type: "ready" | "rendered" };
+type FromPreview = { source: "mastery-preview"; type: string } & Record<string, unknown>;
+
+/** Something the framed page asks its admin for (other than the handshake); `post` answers it. */
+export type PreviewRequestHandler = (data: Record<string, unknown>, post: (data: Record<string, unknown>) => void) => void;
 
 export type PreviewChannel = {
   frameRef: RefObject<HTMLIFrameElement | null>;
@@ -51,12 +54,13 @@ export function storefrontPreviewUrl(path: string, token: string, nonce = 0): st
 
 /**
  * Connects to `/preview/{path}` and re-posts `message` (memoize it) whenever it changes. `target` is the draft the
- * preview token is issued for (kind + key).
+ * preview token is issued for (kind + key). `onRequest` gets every other message of the framed page.
  */
 export function usePreviewChannel(
   path: string,
   message: Record<string, unknown> | null,
   target: PreviewTarget,
+  onRequest?: PreviewRequestHandler,
 ): PreviewChannel {
   const [nonce, setNonce] = useState(0);
   // An unsaved item has no key yet; the API needs one (the framed pages are driven by postMessage anyway).
@@ -76,6 +80,10 @@ export function usePreviewChannel(
   const readyRef = useRef(false);
   const last = useRef(0);
   const timer = useRef<number | undefined>(undefined);
+  const request = useRef(onRequest);
+  useEffect(() => {
+    request.current = onRequest;
+  }, [onRequest]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<FromPreview>) => {
@@ -84,6 +92,9 @@ export function usePreviewChannel(
         readyRef.current = true;
         setReadyUrl(urlRef.current);
         setHandshake((n) => n + 1);
+      } else if (event.data.type !== "rendered" && event.source === frame.current?.contentWindow) {
+        // Only the frame this hook drives: another preview on the page has its own channel.
+        request.current?.(event.data, (data) => frame.current?.contentWindow?.postMessage({ source: "mastery-studio", ...data }, origin));
       }
     };
     window.addEventListener("message", onMessage);

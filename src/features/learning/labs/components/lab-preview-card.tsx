@@ -7,6 +7,8 @@ import { StorefrontViewport } from "@/features/learning/studio/preview/storefron
 import { usePreviewChannel, type PreviewDevice } from "@/features/learning/studio/preview/use-preview-channel";
 import type { LabDetail } from "@/lib/api";
 
+import { useLabPlay } from "../use-lab-play";
+
 /**
  * The lab UI preview on the lab overview page (and anywhere a stored draft is shown).
  *
@@ -104,7 +106,8 @@ export function LabPreviewCard({ detail, start }: { detail: LabDetail; start?: {
   }, [supported, lab, detail.definition, scenario, content, pages, pageId, scenarios]);
 
   const previewTarget = useMemo(() => ({ kind: "lab" as const, key: lab.slug }), [lab.slug]);
-  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null, previewTarget);
+  const play = useLabPlay(lab.lab_id, runtime?.message ?? null);
+  const channel = usePreviewChannel("/preview/lab", runtime?.message ?? null, previewTarget, play);
 
   return (
     <Card

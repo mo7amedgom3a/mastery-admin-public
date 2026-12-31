@@ -147,15 +147,20 @@ export function isCut(value: unknown, max = PREVIEW_CHARS): boolean {
 // ------------------------------------------------------------------ custom code in a request
 
 /** Block types whose props carry code a person must read before it is published. */
-const CODE_BLOCK_TYPES = new Set(["custom_widget"]);
+const CODE_BLOCK_TYPES = new Set(["custom_widget", "surface"]);
+
+/** What a `surface` block decides besides its files: shown and compared as one more piece. */
+export const SURFACE_SETTINGS = "settings";
 
 export type CodeStatus = "added" | "changed" | "same" | "removed";
 
 export type CodeUnit = {
-  /** `<scenario>/<block id>`: stable across the base version and the draft. */
+  /** `<scenario>/<block id>[/<file>]`: stable across the base version and the draft. */
   key: string;
   scenario: string;
   blockId: string;
+  /** A file of a `surface` block (or its settings); null for a `custom_widget`, which is one document. */
+  file: string | null;
   pageId: string;
   pageTitle: string;
   status: CodeStatus;
@@ -165,9 +170,20 @@ export type CodeUnit = {
   events: string[];
   /** Variables the draft lets the code read. */
   expose: string[];
+  /** Approved libraries the draft loads with the code (`surface` only). */
+  libs: string[];
 };
 
-type FoundCode = { blockId: string; pageId: string; pageTitle: string; html: string; events: string[]; expose: string[] };
+type FoundCode = {
+  blockId: string;
+  pageId: string;
+  pageTitle: string;
+  /** File name → text. A `custom_widget` has one entry under "". */
+  parts: Map<string, string>;
+  events: string[];
+  expose: string[];
+  libs: string[];
+};
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
@@ -178,6 +194,36 @@ function names(value: unknown): string[] {
   return value
     .map((item) => (typeof item === "string" ? item : record(item)?.name))
     .filter((name): name is string => typeof name === "string" && name.length > 0);
+}
+
+/** JSON with sorted keys, so the same settings always read the same. */
+function stable(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stable);
+  const item = record(value);
+  if (!item) return value;
+  return Object.fromEntries(Object.keys(item).sort().map((key) => [key, stable(item[key])]));
+}
+
+/** index.html first, then the other files by name, then the settings. */
+function fileOrder(a: string, b: string): number {
+  const rank = (name: string) => (name === "index.html" ? 0 : name === SURFACE_SETTINGS ? 2 : 1);
+  return rank(a) - rank(b) || a.localeCompare(b);
+}
+
+function partsOf(type: string, props: Record<string, unknown>): Map<string, string> {
+  const parts = new Map<string, string>();
+  if (type !== "surface") {
+    parts.set("", typeof props.html === "string" ? props.html : "");
+    return parts;
+  }
+  for (const [name, text] of Object.entries(record(props.files) ?? {})) {
+    if (typeof text === "string") parts.set(name, text);
+  }
+  // What the code is given and allowed, and the text it shows from `data` (lab.props): a change
+  // here changes what a learner sees even when no file changed.
+  const settings = { scope: props.scope ?? "block", libs: names(props.libs), emits: names(props.emits), expose: names(props.expose), data: props.data ?? null };
+  parts.set(SURFACE_SETTINGS, JSON.stringify(stable(settings), null, 2));
+  return parts;
 }
 
 function findCode(content: unknown): Map<string, FoundCode> {
@@ -197,13 +243,15 @@ function findCode(content: unknown): Map<string, FoundCode> {
         if (!item) continue;
         const props = record(item.props) ?? {};
         if (typeof item.type === "string" && CODE_BLOCK_TYPES.has(item.type) && typeof item.id === "string") {
+          const surface = item.type === "surface";
           found.set(item.id, {
             blockId: item.id,
             pageId,
             pageTitle,
-            html: typeof props.html === "string" ? props.html : "",
-            events: names(props.events),
+            parts: partsOf(item.type, props),
+            events: names(surface ? props.emits : props.events),
             expose: names(props.expose),
+            libs: surface ? names(props.libs) : [],
           });
         }
         walk(item.children, depth + 1); // columns, tabs and panels hold their blocks in `children`
@@ -214,32 +262,43 @@ function findCode(content: unknown): Map<string, FoundCode> {
   return found;
 }
 
-/** Every piece of custom code in one scenario, compared with the version the request builds on. */
+/**
+ * Every piece of custom code in one scenario, compared with the version the request builds on:
+ * one piece per `custom_widget`, and one per file of a `surface` (plus its settings).
+ */
 export function codeUnits(scenario: string, before: unknown, after: unknown): CodeUnit[] {
   const base = findCode(before);
   const draft = findCode(after);
   const units: CodeUnit[] = [];
+  const unit = (code: FoundCode, name: string, status: CodeStatus, old: string | null, next: string | null): CodeUnit => ({
+    key: name ? `${scenario}/${code.blockId}/${name}` : `${scenario}/${code.blockId}`,
+    scenario,
+    blockId: code.blockId,
+    file: name || null,
+    pageId: code.pageId,
+    pageTitle: code.pageTitle,
+    status,
+    before: old,
+    after: next,
+    events: next === null ? [] : code.events,
+    expose: next === null ? [] : code.expose,
+    libs: next === null ? [] : code.libs,
+  });
   for (const [id, code] of draft) {
     const old = base.get(id);
-    units.push({
-      key: `${scenario}/${id}`,
-      scenario,
-      blockId: id,
-      pageId: code.pageId,
-      pageTitle: code.pageTitle,
-      status: !old ? "added" : old.html === code.html ? "same" : "changed",
-      before: old ? old.html : null,
-      after: code.html,
-      events: code.events,
-      expose: code.expose,
-    });
+    for (const name of [...code.parts.keys()].sort(fileOrder)) {
+      const text = code.parts.get(name) ?? "";
+      const previous = old?.parts.get(name);
+      units.push(unit(code, name, previous === undefined ? "added" : previous === text ? "same" : "changed", previous ?? null, text));
+    }
+    // A file the draft dropped from a surface that stays.
+    for (const name of [...(old?.parts.keys() ?? [])].sort(fileOrder)) {
+      if (!code.parts.has(name)) units.push(unit(code, name, "removed", old?.parts.get(name) ?? "", null));
+    }
   }
   for (const [id, code] of base) {
     if (draft.has(id)) continue;
-    units.push({
-      key: `${scenario}/${id}`, scenario, blockId: id, pageId: code.pageId, pageTitle: code.pageTitle,
-      status: "removed", before: code.html, after: null, events: [], expose: [],
-    });
+    for (const name of [...code.parts.keys()].sort(fileOrder)) units.push(unit(code, name, "removed", code.parts.get(name) ?? "", null));
   }
   return units;
 }

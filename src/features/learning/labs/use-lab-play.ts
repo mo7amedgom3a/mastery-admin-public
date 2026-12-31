@@ -1,0 +1,53 @@
+import { useCallback, useEffect, useRef } from "react";
+
+import { playLabDocument } from "@/lib/api";
+import type { PreviewRequestHandler } from "@/features/learning/studio/preview/use-preview-channel";
+
+const MAX_ACTIONS = 200;
+const MAX_WAITING = 20;
+
+type RenderMessage = { blocks?: { scenario?: { key?: string; content?: Record<string, unknown> } } } | null;
+
+/**
+ * The storefront preview of a draft has no session. It asks this page to play the learner's actions
+ * (`{ type: "play", id, actions }`), and this answers with the run after them: the draft goes
+ * through the same engine a learner's run uses (`document/play`), so formulas, metrics, payload
+ * checks and the page the server picks all show in the preview. Nothing is saved.
+ *
+ * `message` is the render message the preview was given: the played document is the one on screen.
+ */
+export function useLabPlay(labId: string | null | undefined, message: Record<string, unknown> | null): PreviewRequestHandler {
+  const latest = useRef({ labId, message });
+  useEffect(() => {
+    latest.current = { labId, message };
+  }, [labId, message]);
+  // One at a time and in order; custom code that floods requests gets `null` instead of a queue.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
+
+  return useCallback((data, post) => {
+    if (data.type !== "play" || typeof data.id !== "number") return;
+    const reply = (result: unknown) => post({ type: "played", id: data.id, result });
+    const current = latest.current;
+    const scenario = (current.message as RenderMessage)?.blocks?.scenario;
+    const actions = Array.isArray(data.actions)
+      ? data.actions.filter((action): action is Record<string, unknown> => !!action && typeof action === "object" && !Array.isArray(action))
+      : [];
+    if (!current.labId || !scenario?.content || actions.length > MAX_ACTIONS || waiting.current >= MAX_WAITING) {
+      reply(null);
+      return;
+    }
+    const lab = current.labId;
+    waiting.current += 1;
+    queue.current = queue.current
+      .then(() => playLabDocument(lab, { actions, scenario_key: scenario.key ?? null, content: scenario.content }))
+      .then(
+        // The page needs the state and each step's outcome; the score stays here.
+        (played) => reply({ page: played.page, state: played.state, steps: played.steps }),
+        () => reply(null),
+      )
+      .finally(() => {
+        waiting.current -= 1;
+      });
+  }, []);
+}
