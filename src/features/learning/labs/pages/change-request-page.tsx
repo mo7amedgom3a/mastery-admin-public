@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 
@@ -27,11 +27,27 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 
-import { CHANGE_STATUS, changeTargetHref, preview, requesterBadge, structuralDiff, type DiffEntry } from "../ai-model";
+import { CHANGE_STATUS, changeTargetHref, fullText, isCut, preview, requesterBadge, structuralDiff, type DiffEntry } from "../ai-model";
 import { storefrontUrl } from "../model";
+import { CodeReview, type CodeReviewState } from "../components/code-review";
 import { QualityReport } from "../components/quality-report";
 
 const KIND_TONE: Record<DiffEntry["kind"], string> = { added: "var(--success)", removed: "var(--danger)", changed: "inherit" };
+
+/** A diff value: short ones inline, long ones (code, long text, big lists) with the whole value one click away. */
+function DiffValue({ value, struck }: { value: unknown; struck?: boolean }) {
+  const t = useT();
+  const short = <span style={struck ? { textDecoration: "line-through" } : undefined}>{preview(value)}</span>;
+  if (!isCut(value)) return short;
+  return (
+    <details style={{ display: "inline-block", maxInlineSize: "100%", verticalAlign: "top" }}>
+      <summary style={{ cursor: "pointer" }}>
+        {short} <span className="ma-link">{t("عرض النص كاملًا", "show all of it")}</span>
+      </summary>
+      <pre className="ma-diff-full" dir="auto">{fullText(value)}</pre>
+    </details>
+  );
+}
 
 export function DiffList({ title, entries }: { title: string; entries: DiffEntry[] }) {
   const t = useT();
@@ -50,10 +66,11 @@ export function DiffList({ title, entries }: { title: string; entries: DiffEntry
               <span style={{ color: KIND_TONE[entry.kind], fontWeight: 600 }}>{entry.kind}</span> <code>{entry.path || "/"}</code>
               {entry.kind === "changed" && entry.before !== "order" ? (
                 <div className="ma-help">
-                  <span style={{ textDecoration: "line-through" }}>{preview(entry.before)}</span> → <span>{preview(entry.after)}</span>
+                  <DiffValue value={entry.before} struck /> → <DiffValue value={entry.after} />
                 </div>
               ) : null}
-              {entry.kind === "added" ? <div className="ma-help">{preview(entry.after)}</div> : null}
+              {entry.kind === "added" ? <div className="ma-help"><DiffValue value={entry.after} /></div> : null}
+              {entry.kind === "removed" && entry.before !== undefined ? <div className="ma-help"><DiffValue value={entry.before} struck /></div> : null}
             </li>
           ))}
         </ul>
@@ -131,6 +148,8 @@ export function ChangeRequestPage() {
   const [rejecting, setRejecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [note, setNote] = useState("");
+  const [code, setCode] = useState<CodeReviewState>({ loading: true, pending: 0, previewed: false });
+  const onCodeState = useCallback((state: CodeReviewState) => setCode(state), []);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: labAiKeys.all });
@@ -179,6 +198,8 @@ export function ChangeRequestPage() {
   const open = request.status === "open";
   const report = request.check_report as QualityCheck | null | undefined;
   const isLab = request.target_type === "lab";
+  // New or changed custom code: a person tries it in the preview on this page before approving.
+  const waitsForPreview = isLab && open && (code.loading || (code.pending > 0 && !code.previewed));
   const canCancel = open && (canPublish || (request.requested_by != null && request.requested_by === me));
 
   return (
@@ -196,7 +217,15 @@ export function ChangeRequestPage() {
             {open && canPublish ? (
               <>
                 <Button sm kind="ghost" label={t("رفض", "Reject")} onClick={() => setRejecting(true)} />
-                <Button sm kind="primary" icon="check" label={t("اعتماد ونشر", "Approve & publish")} onClick={() => setApproving(true)} />
+                <Button
+                  sm
+                  kind="primary"
+                  icon="check"
+                  label={t("اعتماد ونشر", "Approve & publish")}
+                  disabled={waitsForPreview}
+                  title={waitsForPreview && !code.loading ? t("افتح المعاينة في هذه الصفحة وجرّب الكود المخصّص أولًا", "Open the preview on this page and try the custom code first") : undefined}
+                  onClick={() => setApproving(true)}
+                />
               </>
             ) : null}
           </span>
@@ -248,6 +277,8 @@ export function ChangeRequestPage() {
       <Card title={t("فحص الجودة عند تقديم الطلب", "Quality check at request time")}>
         {report && "ok" in report ? <QualityReport report={report} /> : <Empty text={t("لا تقرير محفوظ.", "No stored report.")} />}
       </Card>
+
+      {isLab ? <CodeReview request={request} onState={onCodeState} /> : null}
 
       <ChangesCard request={request} />
 

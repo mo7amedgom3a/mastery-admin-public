@@ -47,7 +47,9 @@ export function StorefrontViewport({
           src={url}
           title={title}
           className="ma-studio-preview__frame"
-          sandbox="allow-scripts allow-same-origin"
+          // `allow-forms`: nested frames inherit these flags, and the labs sandbox host loads custom code
+          // with a form post (mastery-front `workers/labs-sandbox`). Without it a custom widget never loads here.
+          sandbox="allow-scripts allow-same-origin allow-forms"
           onLoad={onLoad}
         />
         {!ready ? (

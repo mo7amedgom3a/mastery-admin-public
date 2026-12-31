@@ -123,9 +123,180 @@ export function structuralDiff(before: unknown, after: unknown, limit = 300): Di
   return out;
 }
 
-/** Short printable value for a diff row. */
-export function preview(value: unknown, max = 160): string {
+export const PREVIEW_CHARS = 160;
+
+/** Short printable value for a diff row. A reviewer reads the whole value with `fullText`. */
+export function preview(value: unknown, max = PREVIEW_CHARS): string {
   if (value === undefined) return "";
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** The whole value, readable: strings as they are, anything else as indented JSON. */
+export function fullText(value: unknown): string {
+  if (value === undefined) return "";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
+/** True when `preview` cuts the value, so the row must offer the full text. */
+export function isCut(value: unknown, max = PREVIEW_CHARS): boolean {
+  if (value === undefined) return false;
+  return (typeof value === "string" ? value : JSON.stringify(value)).length > max;
+}
+
+// ------------------------------------------------------------------ custom code in a request
+
+/** Block types whose props carry code a person must read before it is published. */
+const CODE_BLOCK_TYPES = new Set(["custom_widget"]);
+
+export type CodeStatus = "added" | "changed" | "same" | "removed";
+
+export type CodeUnit = {
+  /** `<scenario>/<block id>`: stable across the base version and the draft. */
+  key: string;
+  scenario: string;
+  blockId: string;
+  pageId: string;
+  pageTitle: string;
+  status: CodeStatus;
+  before: string | null;
+  after: string | null;
+  /** Event names the draft declares: the only ones the server accepts from this code. */
+  events: string[];
+  /** Variables the draft lets the code read. */
+  expose: string[];
+};
+
+type FoundCode = { blockId: string; pageId: string; pageTitle: string; html: string; events: string[]; expose: string[] };
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function names(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => (typeof item === "string" ? item : record(item)?.name))
+    .filter((name): name is string => typeof name === "string" && name.length > 0);
+}
+
+function findCode(content: unknown): Map<string, FoundCode> {
+  const found = new Map<string, FoundCode>();
+  const pages = record(content)?.pages;
+  if (!Array.isArray(pages)) return found;
+  for (const page of pages) {
+    const pageRecord = record(page);
+    if (!pageRecord) continue;
+    const pageId = typeof pageRecord.id === "string" ? pageRecord.id : "";
+    const title = record(pageRecord.title);
+    const pageTitle = (typeof title?.ar === "string" && title.ar) || (typeof title?.en === "string" && title.en) || pageId;
+    const walk = (blocks: unknown, depth: number): void => {
+      if (!Array.isArray(blocks) || depth > 12) return;
+      for (const block of blocks) {
+        const item = record(block);
+        if (!item) continue;
+        const props = record(item.props) ?? {};
+        if (typeof item.type === "string" && CODE_BLOCK_TYPES.has(item.type) && typeof item.id === "string") {
+          found.set(item.id, {
+            blockId: item.id,
+            pageId,
+            pageTitle,
+            html: typeof props.html === "string" ? props.html : "",
+            events: names(props.events),
+            expose: names(props.expose),
+          });
+        }
+        walk(item.children, depth + 1); // columns, tabs and panels hold their blocks in `children`
+      }
+    };
+    walk(pageRecord.blocks, 0);
+  }
+  return found;
+}
+
+/** Every piece of custom code in one scenario, compared with the version the request builds on. */
+export function codeUnits(scenario: string, before: unknown, after: unknown): CodeUnit[] {
+  const base = findCode(before);
+  const draft = findCode(after);
+  const units: CodeUnit[] = [];
+  for (const [id, code] of draft) {
+    const old = base.get(id);
+    units.push({
+      key: `${scenario}/${id}`,
+      scenario,
+      blockId: id,
+      pageId: code.pageId,
+      pageTitle: code.pageTitle,
+      status: !old ? "added" : old.html === code.html ? "same" : "changed",
+      before: old ? old.html : null,
+      after: code.html,
+      events: code.events,
+      expose: code.expose,
+    });
+  }
+  for (const [id, code] of base) {
+    if (draft.has(id)) continue;
+    units.push({
+      key: `${scenario}/${id}`, scenario, blockId: id, pageId: code.pageId, pageTitle: code.pageTitle,
+      status: "removed", before: code.html, after: null, events: [], expose: [],
+    });
+  }
+  return units;
+}
+
+export type DiffLine = { kind: "same" | "added" | "removed"; text: string; before?: number; after?: number };
+
+/** Above this many cell comparisons the diff shows the old code removed and the new code added. */
+const DIFF_BUDGET = 4_000_000;
+
+/** Line-by-line diff (longest common subsequence), with line numbers on both sides. */
+export function lineDiff(before: string, after: string): DiffLine[] {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA -= 1;
+    endB -= 1;
+  }
+  const out: DiffLine[] = [];
+  for (let i = 0; i < start; i += 1) out.push({ kind: "same", text: a[i], before: i + 1, after: i + 1 });
+
+  const n = endA - start;
+  const m = endB - start;
+  if (n * m > DIFF_BUDGET) {
+    for (let i = start; i < endA; i += 1) out.push({ kind: "removed", text: a[i], before: i + 1 });
+    for (let j = start; j < endB; j += 1) out.push({ kind: "added", text: b[j], after: j + 1 });
+  } else {
+    const width = m + 1;
+    const table = new Uint32Array((n + 1) * width);
+    for (let i = n - 1; i >= 0; i -= 1) {
+      for (let j = m - 1; j >= 0; j -= 1) {
+        table[i * width + j] = a[start + i] === b[start + j]
+          ? table[(i + 1) * width + j + 1] + 1
+          : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[start + i] === b[start + j]) {
+        out.push({ kind: "same", text: a[start + i], before: start + i + 1, after: start + j + 1 });
+        i += 1;
+        j += 1;
+      } else if (j < m && (i === n || table[i * width + j + 1] > table[(i + 1) * width + j])) {
+        out.push({ kind: "added", text: b[start + j], after: start + j + 1 });
+        j += 1;
+      } else {
+        out.push({ kind: "removed", text: a[start + i], before: start + i + 1 });
+        i += 1;
+      }
+    }
+  }
+  for (let k = 0; endA + k < a.length; k += 1) {
+    out.push({ kind: "same", text: a[endA + k], before: endA + k + 1, after: endB + k + 1 });
+  }
+  return out;
 }
