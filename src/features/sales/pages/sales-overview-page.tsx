@@ -8,9 +8,9 @@ import { exportTabular } from "@/lib/export";
 import { formatAmount, formatCompact, formatMonth, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { chartRow } from "@/lib/chart-rows";
-import { formatByCurrency, monthlyFromDays, netOf } from "@/lib/sales";
+import { monthlyFromDays, netOf } from "@/lib/sales";
 import { useReportCurrency } from "@/lib/report-currency";
-import { CurrencySelect, FxNote } from "@/components/reports/currency";
+import { FxNote, SourceSelect } from "@/components/reports/currency";
 import { ExportActions } from "@/components/reports/export-actions";
 import { ComboTooltip } from "@/components/reports/combo-tooltip";
 import { Card, Empty, ErrorAlert, Kpi, Loading, PageHead } from "@/components/ui/kit";
@@ -28,7 +28,9 @@ export default function SalesOverviewPage() {
 
   const prev = useMemo(() => previousRange(start, end), [start, end]);
 
-  const { currency, source } = useReportCurrency();
+  // The sales pages speak one currency; the reports page keeps its choice.
+  const currency = "USD" as const;
+  const source = useReportCurrency((state) => state.source);
   // One day is Riyadh's day, to the minute. A longer range stays in whole UTC days, as in the reports and their daily points.
   const bounds = (range: { from: string; to: string }) => (singleDay ? riyadhBounds(range) as { start: string; end: string } : { start: range.from, end: range.to });
   const params = { ...bounds({ from: start, to: end }), report_currency: currency, source };
@@ -75,8 +77,7 @@ export default function SalesOverviewPage() {
       t("إجمالي الإيراد", "Gross Revenue"),
       t("الاستردادات", "Refunds"),
       t("صافي الإيراد", "Net Revenue"),
-      t("عملة التقرير", "Report Currency"),
-      t("العملات الأصلية", "Original Currencies"),
+      t("العملة", "Currency"),
     ];
 
     const rows = rawDays.map((d) => [
@@ -86,7 +87,6 @@ export default function SalesOverviewPage() {
       d.refunds ?? 0,
       netOf(d),
       currency,
-      formatByCurrency(d.revenue_by_currency),
     ]);
 
     if (totals) {
@@ -97,7 +97,6 @@ export default function SalesOverviewPage() {
         totals.refunds,
         totals.net,
         currency,
-        formatByCurrency(totals.net_by_currency),
       ]);
     }
 
@@ -121,7 +120,7 @@ export default function SalesOverviewPage() {
         actions={
           <>
             <SalesPeriodFilter label={t("مبيعات اليوم", "Today's sales")} value={period} onChange={setPeriod} shown={{ from: start, to: end }} required />
-            <CurrencySelect />
+            <SourceSelect />
             <ExportActions
               onExportCsv={() => handleExportCsv()}
               onExportExcel={() => handleExportCsv("xlsx")}
@@ -147,7 +146,7 @@ export default function SalesOverviewPage() {
           <Kpi label={t("الطلبات المدفوعة", "Paid orders")} value={formatNumber(orders)} delta={percentDelta(orders, prevOrders)} meta={t(`+ ${formatNumber(totals?.free_orders ?? 0)} تسجيل مجاني`, `+ ${formatNumber(totals?.free_orders ?? 0)} free enrolments`)} />
           <Kpi label={t("متوسط قيمة الطلب", "Average order value")} value={money(aov)} delta={percentDelta(aov, prevAov)} meta={t("مقارنة بالفترة السابقة", "vs previous period")} />
         </div>
-        <FxNote fx={sales.data?.fx} original={totals?.net_by_currency} />
+        <FxNote fx={sales.data?.fx} />
 
       {/* Daily points are UTC days: one Riyadh day would show as two bars. */}
       {singleDay ? null : (
@@ -269,7 +268,6 @@ export default function SalesOverviewPage() {
               bare
               label={t("صافي الإيرادات", "Net revenue")}
               value={summary.data ? formatAmount(summary.data.revenue_total, summary.data.revenue_currency ?? currency) : "—"}
-              meta={<bdi>{formatByCurrency(summary.data?.revenue_by_currency)}</bdi>}
             />
             <Kpi bare label={t("الطلبات المدفوعة", "Paid orders")} value={formatNumber(summary.data?.paid_orders ?? 0)} />
             <Kpi bare label={t("التسجيلات المجانية", "Free enrolments")} value={formatNumber(summary.data?.free_enrollments ?? 0)} />

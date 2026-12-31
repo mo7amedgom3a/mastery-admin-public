@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 
 import { abandonedKeys, listAbandoned, type AbandonedCustomer, type AbandonedParams, type AbandonedView, type CampaignAudience } from "@/lib/api";
-import { formatAmount, formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { formatUsdAmount, usdAmount, usdCurrency } from "@/lib/usd";
 import { useLang, useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref, orderHref } from "@/lib/refs";
@@ -116,15 +117,15 @@ export function CustomersList({ view, days }: { view: AbandonedView; days: numbe
           <div className="ma-em-type">
             {row.products.slice(0, 3).map((product) => (
               <span key={product.product_id}>
-                {product.title || "—"} <small>{t(typeLabel(product.product_type).ar, typeLabel(product.product_type).en)}{product.amount === null ? null : <> · <bdi>{formatAmount(product.amount, product.currency_code ?? "USD")}</bdi></>}</small>
+                {product.title || "—"} <small>{t(typeLabel(product.product_type).ar, typeLabel(product.product_type).en)}{product.amount === null ? null : <> · <bdi>{formatUsdAmount(product.amount, product)}</bdi></>}</small>
               </span>
             ))}
             {row.products.length > 3 ? <small>{t(`و${formatNumber(row.products.length - 3)} غيرها`, `and ${formatNumber(row.products.length - 3)} more`)}</small> : null}
           </div>
         ), { exportValue: (row) => row.products.map((product) => product.title).join("، ") }),
     ...(orders
-      ? [column("amount", t("المبلغ", "Amount"), ({ order }) => (order ? formatAmount(order.amount, order.currency_code || "USD") : "—"), {
-          align: "end", exportKind: "money", exportValue: (row) => row.order?.amount ?? null, exportCurrency: (row) => row.order?.currency_code,
+      ? [column("amount", t("المبلغ", "Amount"), ({ order }) => (order ? formatUsdAmount(order.amount, order) : "—"), {
+          align: "end", exportKind: "money", exportValue: ({ order }) => (order ? usdAmount(order.amount, order) : null), exportCurrency: ({ order }) => order && usdCurrency(order),
         })]
       : []),
     ...(view === "unpaid"

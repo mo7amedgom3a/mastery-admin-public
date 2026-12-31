@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createStage, deleteStage, flowKeys, flowQueries, listFlowCustomers, moveCustomer, orderStages, updateStage, type FlowCustomer, type FlowStage } from "@/lib/api";
-import { formatAmount, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { formatUsdAmount } from "@/lib/usd";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref } from "@/lib/refs";
@@ -62,7 +63,7 @@ export function Pipeline() {
               <small><bdi>{row.email}</bdi></small>
               {row.whatsapp || row.phone ? <small><bdi dir="ltr">{row.whatsapp ?? row.phone}</bdi></small> : null}
             </div>
-            {row.order ? <p className="ma-em-stat">{row.order.title || "—"} · <bdi>{formatAmount(row.order.amount, row.order.currency_code || "USD")}</bdi></p> : null}
+            {row.order ? <p className="ma-em-stat">{row.order.title || "—"} · <bdi>{formatUsdAmount(row.order.amount, row.order)}</bdi></p> : null}
             {row.tags.length ? <div className="ma-em-chips">{row.tags.map((item) => <Badge key={item.tag_id} def={named(item)} />)}</div> : null}
             <div className="ma-em-row">
               <Button sm kind="ghost" icon="history" label={t("الوسوم والسجل", "Tags and history")} aria-label={t(`الوسوم والسجل: ${row.full_name || row.email}`, `Tags and history: ${row.full_name || row.email}`)} onClick={() => setOpen(row)} />

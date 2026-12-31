@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { downloadInstallmentsCsv, installmentsKeys, installmentsQueries, listInstallmentContracts, type InstallmentContract, type InstallmentFilters, type InstallmentTotals } from "@/lib/api";
 import { riyadhBounds } from "@/lib/dates";
 import { formatDate, formatMinor, formatNumber } from "@/lib/format";
+import { formatUsd } from "@/lib/usd";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { customerHref } from "@/lib/refs";
@@ -21,9 +22,11 @@ import { CONTRACT_STATUS, FILTER_STATUSES } from "../installments/labels";
 
 const percent = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
 
-/** Money per currency. Amounts of different currencies are never added together. */
+/** The money in dollars, each contract at the rate it was signed at. Per currency only when a rate is missing. */
 function Totals({ data }: { data: InstallmentTotals }) {
   const t = useT();
+  const amounts = data.usd ? (data.usd.contracts ? [data.usd] : []) : data.currencies;
+  const expected = data.expected_usd ?? data.expected;
   return (
     <div className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -32,20 +35,20 @@ function Totals({ data }: { data: InstallmentTotals }) {
         <Kpi label={t("نسبة التأخر", "Late rate")} value={percent(data.late_rate)} meta={t("من العقود المفتوحة", "of open contracts")} />
         <Kpi label={t("نسبة التحصيل", "Collection rate")} value={percent(data.collection_rate)} meta={t("مما حلّ موعده", "of what is due")} />
       </div>
-      {data.currencies.length ? (
-        <Card flush title={t("المبالغ حسب العملة", "Amounts by currency")}>
+      {amounts.length ? (
+        <Card flush title={t("المبالغ", "Amounts")}>
           <div className="ma-table-wrap">
             <table className="ma-table">
               <thead>
                 <tr>
-                  <th>{t("العملة", "Currency")}</th><th>{t("العقود", "Contracts")}</th><th>{t("قيمة العقود", "Contracted")}</th><th>{t("المحصّل", "Collected")}</th>
+                  {data.usd ? null : <th>{t("العملة", "Currency")}</th>}<th>{t("العقود", "Contracts")}</th><th>{t("قيمة العقود", "Contracted")}</th><th>{t("المحصّل", "Collected")}</th>
                   <th>{t("المسترد", "Refunded")}</th><th>{t("الصافي", "Net")}</th><th>{t("المتبقي", "Remaining")}</th><th>{t("المتأخر", "Overdue")}</th>
                 </tr>
               </thead>
               <tbody>
-                {data.currencies.map((row) => (
+                {amounts.map((row) => (
                   <tr key={row.currency_code}>
-                    <td>{row.currency_code}</td>
+                    {data.usd ? null : <td>{row.currency_code}</td>}
                     <td className="ma-num">{formatNumber(row.contracts)}</td>
                     {[row.contracted_minor, row.collected_minor, row.refunded_minor, row.net_minor, row.remaining_minor, row.overdue_minor].map((value, index) => (
                       <td key={index} className="ma-num">{formatMinor(value, row.currency_code)}</td>
@@ -57,13 +60,13 @@ function Totals({ data }: { data: InstallmentTotals }) {
           </div>
         </Card>
       ) : null}
-      {data.expected.length ? (
+      {expected.length ? (
         <Card flush title={t("المتوقع تحصيله كل شهر", "Expected each month")}>
           <div className="ma-table-wrap">
             <table className="ma-table">
               <thead><tr><th>{t("الشهر", "Month")}</th><th>{t("المبلغ", "Amount")}</th></tr></thead>
               <tbody>
-                {data.expected.map((row) => (
+                {expected.map((row) => (
                   <tr key={`${row.month}-${row.currency_code}`}><td className="ma-num">{row.month}</td><td className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</td></tr>
                 ))}
               </tbody>
@@ -151,19 +154,19 @@ function Contracts() {
       key: "paid", header: t("المدفوع", "Paid"),
       cell: (row) => (
         <>
-          <span className="ma-num">{formatMinor(row.paid_minor, row.currency_code)}</span>
+          <span className="ma-num">{formatUsd(row.paid_minor, row)}</span>
           <span className="ma-cell-sub">{t(`${row.paid_count} من ${row.payments_count} دفعات`, `${row.paid_count} of ${row.payments_count} payments`)}</span>
         </>
       ),
     },
-    { key: "remaining", header: t("المتبقي", "Remaining"), cell: (row) => <span className="ma-num">{formatMinor(row.remaining_minor, row.currency_code)}</span> },
+    { key: "remaining", header: t("المتبقي", "Remaining"), cell: (row) => <span className="ma-num">{formatUsd(row.remaining_minor, row)}</span> },
     {
       key: "next", header: t("الدفعة القادمة", "Next payment"),
       cell: (row) =>
         row.next_due_at && row.next_amount_minor ? (
           <>
             {formatDate(row.next_due_at)}
-            <span className="ma-cell-sub ma-num">{formatMinor(row.next_amount_minor, row.currency_code)}</span>
+            <span className="ma-cell-sub ma-num">{formatUsd(row.next_amount_minor, row)}</span>
           </>
         ) : "—",
     },

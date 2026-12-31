@@ -22781,6 +22781,23 @@ export interface components {
             coupon_code?: string | null;
             /** Coupon Name */
             coupon_name?: string | null;
+            /** Fx Base Currency */
+            fx_base_currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
+            /** Acquired Via */
+            acquired_via?: ("paid" | "team" | "coupon" | "free") | null;
+            /** Given By */
+            given_by?: string | null;
+            /** Given Reason */
+            given_reason?: string | null;
+            /** Checkout Kind */
+            checkout_kind?: string | null;
         };
         /** AdminOrderDetail */
         AdminOrderDetail: {
@@ -22848,6 +22865,23 @@ export interface components {
             coupon_code?: string | null;
             /** Coupon Name */
             coupon_name?: string | null;
+            /** Fx Base Currency */
+            fx_base_currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
+            /** Acquired Via */
+            acquired_via?: ("paid" | "team" | "coupon" | "free") | null;
+            /** Given By */
+            given_by?: string | null;
+            /** Given Reason */
+            given_reason?: string | null;
+            /** Checkout Kind */
+            checkout_kind?: string | null;
             /** Lines */
             lines?: components["schemas"]["AdminOrderLine"][];
             /** Invoices */
@@ -23050,6 +23084,11 @@ export interface components {
             /** Fx Rate */
             fx_rate?: string | null;
             /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
+            /**
              * Refunded Minor
              * @default 0
              */
@@ -23121,6 +23160,15 @@ export interface components {
             currency_code: string;
             /** Created At */
             created_at: string | null;
+            /** Fx Base Currency */
+            fx_base_currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
         };
         /** AdminPaymentFailurePage */
         AdminPaymentFailurePage: {
@@ -23267,6 +23315,15 @@ export interface components {
             processed_by: string | null;
             /** Created At */
             created_at: string | null;
+            /** Fx Base Currency */
+            fx_base_currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
         };
         /** AdminRefundPage */
         AdminRefundPage: {
@@ -31963,6 +32020,8 @@ export interface components {
              * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
              */
             renewable_years?: number[];
+            /** @description Staff views only. */
+            billing?: components["schemas"]["SubscriptionBillingOut"] | null;
         };
         /** CustomerSubscriptionResponse */
         CustomerSubscriptionResponse: {
@@ -32044,6 +32103,8 @@ export interface components {
              * @description Years the customer can add now with one payment; empty when it can't be renewed this way.
              */
             renewable_years?: number[];
+            /** @description Staff views only. */
+            billing?: components["schemas"]["SubscriptionBillingOut"] | null;
         };
         /** CustomerTargetSkillResponse */
         CustomerTargetSkillResponse: {
@@ -39900,6 +39961,7 @@ export interface components {
             mrr: string;
             /** Revenue In Range */
             revenue_in_range: string;
+            money: components["schemas"]["SubscriptionMoneyOut"];
         };
         /** PlannedMissionEditIn */
         PlannedMissionEditIn: {
@@ -48477,6 +48539,83 @@ export interface components {
              */
             is_visible: boolean;
         };
+        /**
+         * SubscriptionBillingOut
+         * @description What the customer agreed to pay for the current term, in their currency, and how much of it arrived.
+         */
+        SubscriptionBillingOut: {
+            /** Currency Code */
+            currency_code: string;
+            /** Months */
+            months: number;
+            /** Before Coupon */
+            before_coupon: string;
+            /** Discount */
+            discount: string;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /**
+             * Agreed
+             * @description After the coupon, for all seats; the whole contract when paid in installments.
+             */
+            agreed: string;
+            /** Collected */
+            collected: string;
+            /** Refunded */
+            refunded: string;
+            /**
+             * Outstanding
+             * @description Installments still to come.
+             */
+            outstanding: string;
+            /** Installments Paid */
+            installments_paid?: number | null;
+            /** Installments Total */
+            installments_total?: number | null;
+        };
+        /**
+         * SubscriptionMoneyOut
+         * @description Subscription money in one currency, counted like the sales reports.
+         */
+        SubscriptionMoneyOut: {
+            /**
+             * Before Coupon
+             * @description Price of the terms sold in the window, before coupons.
+             */
+            before_coupon: string;
+            /**
+             * Discount
+             * @description Coupon discounts on them.
+             */
+            discount: string;
+            /**
+             * Agreed
+             * @description What those customers agreed to pay, installments included.
+             */
+            agreed: string;
+            /**
+             * Collected
+             * @description Money received in the window: purchases, renewals and installments.
+             */
+            collected: string;
+            /** Refunded */
+            refunded: string;
+            /**
+             * Net
+             * @description Collected minus refunded.
+             */
+            net: string;
+            /**
+             * Outstanding
+             * @description Installments still to come from every open contract, as of now.
+             */
+            outstanding: string;
+            /**
+             * Free Active
+             * @description Active subscriptions nobody pays for.
+             */
+            free_active: number;
+        };
         /** SubscriptionStatsOverviewResponse */
         SubscriptionStatsOverviewResponse: {
             /**
@@ -48509,13 +48648,19 @@ export interface components {
             arr: components["schemas"]["CurrencyAmountOut"][];
             /**
              * Revenue In Range
-             * @description First-payment checkout revenue of subscription orders in the window.
+             * @description Collected in the window before refunds: purchases, renewals and installments.
              */
             revenue_in_range: components["schemas"]["CurrencyAmountOut"][];
             /** Plans */
             plans: components["schemas"]["PlanStatsOut"][];
             /** Trend */
             trend: components["schemas"]["SubscriptionTrendPointOut"][];
+            /**
+             * Currency Code
+             * @description Every amount here is in this currency.
+             */
+            currency_code: string;
+            money: components["schemas"]["SubscriptionMoneyOut"];
         };
         /** SubscriptionTranslationSchema */
         SubscriptionTranslationSchema: {
@@ -51884,6 +52029,11 @@ export interface components {
             /** Has Alert */
             has_alert: boolean;
             /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
+            /**
              * Order Id
              * Format: uuid
              */
@@ -51991,6 +52141,11 @@ export interface components {
             past_due_since?: string | null;
             /** Has Alert */
             has_alert: boolean;
+            /**
+             * Usd Rate
+             * @description US dollars per unit of `currency_code`. Null: no rate known.
+             */
+            usd_rate?: number | null;
         };
         /** AdminContractsOut */
         AdminContractsOut: {
@@ -52115,8 +52270,12 @@ export interface components {
         InstallmentTotalsOut: {
             /** Currencies */
             currencies: components["schemas"]["CurrencyTotals"][];
+            /** @description Every currency together, in dollars. Null: a rate is missing. */
+            usd?: components["schemas"]["CurrencyTotals"] | null;
             /** Expected */
             expected: components["schemas"]["MonthDue"][];
+            /** Expected Usd */
+            expected_usd?: components["schemas"]["MonthDue"][] | null;
             /** Late Contracts */
             late_contracts: number;
             /** Open Contracts */
@@ -91948,6 +92107,8 @@ export interface operations {
                 /** @description Range end, exclusive (ISO date or date-time, UTC). */
                 end: string;
                 lang?: string;
+                /** @description Every amount is converted to it. */
+                report_currency?: "USD" | "AED" | "SAR";
             };
             header?: never;
             path?: never;

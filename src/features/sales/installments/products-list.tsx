@@ -52,10 +52,7 @@ export function InstallmentProductsList() {
     {
       key: "price", header: t("السعر", "Price"),
       cell: (row) => (
-        <>
-          <span className="ma-num">{formatMinor(Math.round(row.price_sar * 100), "SAR")}</span>
-          <span className="ma-cell-sub ma-num">{formatMinor(Math.round(row.price_usd * 100), "USD")}</span>
-        </>
+        <span className="ma-num">{formatMinor(Math.round(row.price_usd * 100), "USD")}</span>
       ),
     },
     {

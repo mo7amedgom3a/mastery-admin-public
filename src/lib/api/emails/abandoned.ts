@@ -14,13 +14,14 @@ export type AutomationView = Exclude<AbandonedView, "recovered">;
 
 export type MoneyTotal = { currency_code: string; amount: number };
 
+/** `value_usd`: all of `value` in dollars; null when a rate is missing. */
 export type AbandonedSummary = {
   days: number;
-  unpaid: { customers: number; refused: number; value: MoneyTotal[] };
+  unpaid: { customers: number; refused: number; value: MoneyTotal[]; value_usd?: number | null };
   /** `rate`: of everyone who failed to pay in the period, how many paid in the end. */
-  recovered: { customers: number; after_email: number; value: MoneyTotal[]; rate: number | null };
-  cart: { customers: number; value: MoneyTotal[] };
-  wishlist: { customers: number; value: MoneyTotal[] };
+  recovered: { customers: number; after_email: number; value: MoneyTotal[]; value_usd?: number | null; rate: number | null };
+  cart: { customers: number; value: MoneyTotal[]; value_usd?: number | null };
+  wishlist: { customers: number; value: MoneyTotal[]; value_usd?: number | null };
 };
 
 export type AbandonedOrder = {
@@ -30,6 +31,7 @@ export type AbandonedOrder = {
   status: string;
   amount: number;
   currency_code: string;
+  usd_rate?: number | null;
   coupon: string | null;
   created_at: string | null;
   provider: string | null;
@@ -59,7 +61,7 @@ export type AbandonedCustomer = {
   subscriber: boolean;
   last_email_at: string | null;
   order: AbandonedOrder | null;
-  products: { product_id: string; title: string | null; product_type: string; added_at: string | null; amount: number | null; currency_code: string | null }[];
+  products: { product_id: string; title: string | null; product_type: string; added_at: string | null; amount: number | null; currency_code: string | null; usd_rate?: number | null }[];
   /** Paid after tries: when the first one was, and whether an e-mail went out in between. */
   first_try_at?: string | null;
   emailed?: boolean;

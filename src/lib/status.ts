@@ -1,5 +1,15 @@
 import type { BadgeDef } from "@/components/ui/kit";
 
+/** What kind of order it is, shown next to its status. Only kinds staff need told apart from a sale get a tag. */
+export function orderKindBadge(kind: string | null | undefined): BadgeDef | null {
+  switch (kind) {
+    case "access_extension":
+      return { label: { ar: "تمديد منتج", en: "Product extension" }, tone: "info" };
+    default:
+      return null;
+  }
+}
+
 /** Status labels always carry a word (kit rule 10); tone adds the coloured square. */
 export function orderStatusBadge(status: string | null | undefined): BadgeDef | null {
   switch (status) {

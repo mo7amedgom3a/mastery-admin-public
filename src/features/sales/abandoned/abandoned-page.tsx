@@ -52,15 +52,15 @@ export default function AbandonedPage() {
           icon="cart"
           label={t(VIEW_LABEL.unpaid.ar, VIEW_LABEL.unpaid.en)}
           value={count(data?.unpaid.customers)}
-          meta={data ? [money(data.unpaid.value), data.unpaid.refused ? t(`رفض البنك ${formatNumber(data.unpaid.refused)}`, `${formatNumber(data.unpaid.refused)} refused by the bank`) : null].filter(Boolean).join(" · ") : null}
+          meta={data ? [money(data.unpaid), data.unpaid.refused ? t(`رفض البنك ${formatNumber(data.unpaid.refused)}`, `${formatNumber(data.unpaid.refused)} refused by the bank`) : null].filter(Boolean).join(" · ") : null}
         />
         <Kpi
           icon="check"
           label={t(VIEW_LABEL.recovered.ar, VIEW_LABEL.recovered.en)}
           value={count(data?.recovered.customers)}
-          meta={data ? [money(data.recovered.value), data.recovered.rate === null ? null : t(`${Math.round(data.recovered.rate * 100)}% ممن تعثّر دفعهم`, `${Math.round(data.recovered.rate * 100)}% of those who failed`)].filter(Boolean).join(" · ") : null}
+          meta={data ? [money(data.recovered), data.recovered.rate === null ? null : t(`${Math.round(data.recovered.rate * 100)}% ممن تعثّر دفعهم`, `${Math.round(data.recovered.rate * 100)}% of those who failed`)].filter(Boolean).join(" · ") : null}
         />
-        <Kpi icon="cart" label={t("منتجات في السلة", "Products in the cart")} value={count(data?.cart.customers)} meta={data ? money(data.cart.value) : null} />
+        <Kpi icon="cart" label={t("منتجات في السلة", "Products in the cart")} value={count(data?.cart.customers)} meta={data ? money(data.cart) : null} />
         <Kpi icon="star" label={t("منتجات في المفضلة", "Products in the wishlist")} value={count(data?.wishlist.customers)} />
       </div>
 

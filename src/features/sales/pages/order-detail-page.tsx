@@ -11,13 +11,14 @@ import {
   type AdminOrderTransaction,
 } from "@/lib/api";
 import { formatDateTime, formatMinor } from "@/lib/format";
+import { chargedIn, formatUsd, usdCurrency, usdMinor } from "@/lib/usd";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { useTableExport } from "@/lib/export/use-table-export";
 import type { ExportColumn } from "@/lib/export/types";
 import { PaymentProvider } from "@/components/payments/payment-provider";
 import { ExportActions } from "@/components/reports/export-actions";
-import { initialsOf, orderStatusBadge, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
+import { initialsOf, orderKindBadge, orderStatusBadge, paymentStatusBadge, refundReasonLabel } from "@/lib/status";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Avatar, Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -28,6 +29,7 @@ import { customerHref, isLegacy, paymentHref, productHref, refParam, refundCaseH
 import { createRefundCase, refundCasesQueries } from "@/lib/api/sales/refund-cases";
 import { useCan } from "@/lib/permissions";
 
+import { Acquired } from "../components/acquired";
 import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
 import { OrderGift } from "../components/order-gift";
@@ -57,12 +59,13 @@ export default function OrderDetailPage() {
   const cancellable = data && !isLegacy(data) && (data.status === "created" || data.status === "pending_payment" || data.status === "payment_failed");
 
   // Invoice-style document: order summary tiles + the order lines.
+  const priced = (row: AdminOrderLine) => ({ ...row, usd_rate: data?.usd_rate });
   const lineColumns: ExportColumn<AdminOrderLine>[] = [
     { key: "title", header: t("المنتج", "Product"), value: (row) => row.title ?? row.slug ?? shortRef(row.product_ref) },
     { key: "type", header: t("النوع", "Type"), value: (row) => row.product_type ?? "" },
     { key: "qty", header: t("الكمية", "Qty"), kind: "number", value: (row) => row.quantity },
-    { key: "unit", header: t("سعر الوحدة", "Unit"), kind: "money", value: (row) => row.unit_amount_minor / 100, currency: (row) => row.currency_code },
-    { key: "total", header: t("الإجمالي", "Total"), kind: "money", value: (row) => row.total_amount_minor / 100, currency: (row) => row.currency_code },
+    { key: "unit", header: t("سعر الوحدة", "Unit"), kind: "money", value: (row) => usdMinor(row.unit_amount_minor, priced(row)), currency: (row) => usdCurrency(priced(row)) },
+    { key: "total", header: t("الإجمالي", "Total"), kind: "money", value: (row) => usdMinor(row.total_amount_minor, priced(row)), currency: (row) => usdCurrency(priced(row)) },
   ];
   const orderRef = shortRef(id.includes(":") ? id : `b2c:${id}`);
   const exporter = useTableExport<AdminOrderLine>(
@@ -78,7 +81,7 @@ export default function OrderDetailPage() {
             summary: [
               { label: t("الحالة", "Status"), value: badgeLabel(orderStatusBadge(data.status), lang) },
               { label: t("التاريخ", "Date"), value: formatDateTime(data.created_at) },
-              { label: t("الإجمالي", "Total"), value: formatMinor(data.amount_minor, data.currency_code) },
+              { label: t("الإجمالي", "Total"), value: formatUsd(data.amount_minor, data) },
             ],
           },
         }
@@ -94,6 +97,7 @@ export default function OrderDetailPage() {
           data ? (
             <>
               <Badge def={orderStatusBadge(data.status)} />
+              <Badge def={orderKindBadge(data.checkout_kind)} />
               <SourceBadge source={data.source} />
             </>
           ) : null
@@ -131,14 +135,15 @@ export default function OrderDetailPage() {
                     [t("الحالة", "Status"), <Badge key="s" def={orderStatusBadge(data.status)} />],
                     [t("الكوبون", "Coupon"), <OrderCoupon key="coupon" order={data} />],
                     ...(data.subtotal_minor != null
-                      ? ([[t("قبل الخصم والضريبة", "Before discount and tax"), <span className="ma-num" key="sub">{formatMinor(data.subtotal_minor, data.currency_code)}</span>]] as [string, ReactNode][])
+                      ? ([[t("قبل الخصم والضريبة", "Before discount and tax"), <span className="ma-num" key="sub">{formatUsd(data.subtotal_minor, data)}</span>]] as [string, ReactNode][])
                       : []),
                     ...(data.tax_minor
-                      ? ([[t("الضريبة", "Tax"), <span className="ma-num" key="tax">{formatMinor(data.tax_minor, data.currency_code)}</span>]] as [string, ReactNode][])
+                      ? ([[t("الضريبة", "Tax"), <span className="ma-num" key="tax">{formatUsd(data.tax_minor, data)}</span>]] as [string, ReactNode][])
                       : []),
-                    [t("الإجمالي", "Total"), <span className="ma-num" key="t">{formatMinor(data.amount_minor, data.currency_code)}</span>],
+                    [t("الإجمالي", "Total"), <span className="ma-num" key="t">{formatUsd(data.amount_minor, data)}</span>],
+                    ...(chargedIn(data.amount_minor, data) ? ([[t("المبلغ كما دُفع", "As charged"), <span className="ma-num" key="ch">{chargedIn(data.amount_minor, data)}</span>]] as [string, ReactNode][]) : []),
                     [t("حالة الدفع", "Payment status"), <Badge key="p" def={paymentStatusBadge(data.payment_status)} />],
-                    [t("طريقة الدفع", "Payment method"), <PaymentProvider key="provider" provider={data.payment_provider} />],
+                    [t("كيف حصل عليه", "How they got it"), <Acquired key="got" order={data} />],
                     [t("حالة التنفيذ", "Fulfilment"), data.fulfillment_status || "—"],
                     [t("الفواتير", "Invoices"), data.invoice_count],
                   ]}
@@ -177,12 +182,12 @@ export default function OrderDetailPage() {
             </div>
 
             {data.order_id && !isLegacy(data) ? <OrderGift orderId={data.order_id} /> : null}
-            <Lines lines={data.lines ?? []} />
+            <Lines lines={data.lines ?? []} usdRate={data.usd_rate} />
             {canRefund && !isLegacy(data) && ["paid", "partially_refunded"].includes(data.status) ? <RefundCreator lines={data.lines ?? []} /> : null}
             {isLegacy(data) ? null : (
               <>
                 <Invoices invoices={data.invoices ?? []} />
-                <Transactions transactions={data.transactions ?? []} />
+                <Transactions transactions={data.transactions ?? []} usdRate={data.usd_rate} />
               </>
             )}
           </>
@@ -251,7 +256,7 @@ function RefundCreator({ lines }: { lines: AdminOrderLine[] }) {
             {check.data.full_amount_only ? <p className="ma-note">{t("تُسترد حزمة النقاط كاملة فقط.", "A pack of points is refunded in full only.")}</p> : <Field
               id="refund-amount"
               type="number"
-              label={t("المبلغ", "Amount")}
+              label={t(`المبلغ (${selected?.currency_code ?? "USD"})`, `Amount (${selected?.currency_code ?? "USD"})`)}
               hint={amountInvalid ? t(`أدخل مبلغًا بين 0.01 و ${remaining / 100}.`, `Enter an amount between 0.01 and ${remaining / 100}.`) : t("اتركه فارغًا لاسترداد كامل المتبقي.", "Leave blank to refund everything remaining.")}
               value={amount}
               onChange={setAmount}
@@ -288,7 +293,7 @@ function RefundCreator({ lines }: { lines: AdminOrderLine[] }) {
   );
 }
 
-function Lines({ lines }: { lines: AdminOrderLine[] }) {
+function Lines({ lines, usdRate }: { lines: AdminOrderLine[]; usdRate?: number | null }) {
   const t = useT();
   const [search, setSearch] = useState("");
 
@@ -320,8 +325,8 @@ function Lines({ lines }: { lines: AdminOrderLine[] }) {
     },
     { key: "type", header: t("النوع", "Type"), cell: (row) => row.product_type || "—" },
     { key: "qty", header: t("الكمية", "Qty"), align: "end", cell: (row) => <span className="ma-num">{row.quantity}</span> },
-    { key: "unit", header: t("سعر الوحدة", "Unit"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.unit_amount_minor, row.currency_code)}</span> },
-    { key: "total", header: t("الإجمالي", "Total"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.total_amount_minor, row.currency_code)}</span> },
+    { key: "unit", header: t("سعر الوحدة", "Unit"), align: "end", cell: (row) => <span className="ma-num">{formatUsd(row.unit_amount_minor, { ...row, usd_rate: usdRate })}</span> },
+    { key: "total", header: t("الإجمالي", "Total"), align: "end", cell: (row) => <span className="ma-num">{formatUsd(row.total_amount_minor, { ...row, usd_rate: usdRate })}</span> },
   ];
 
   const toolbar = lines?.length > 3 ? (
@@ -362,14 +367,14 @@ function Invoices({ invoices }: { invoices: AdminOrderInvoice[] }) {
   );
 }
 
-function Transactions({ transactions }: { transactions: AdminOrderTransaction[] }) {
+function Transactions({ transactions, usdRate }: { transactions: AdminOrderTransaction[]; usdRate?: number | null }) {
   const t = useT();
   const columns: Column<AdminOrderTransaction>[] = [
     { key: "when", header: t("الوقت", "When"), cell: (row) => formatDateTime(row.created_at) },
     { key: "event", header: t("الحدث", "Event"), cell: (row) => row.event_type },
     { key: "status", header: t("الحالة", "Status"), cell: (row) => <Badge def={paymentStatusBadge(row.status)} /> },
     { key: "provider", header: t("البوابة", "Provider"), cell: (row) => <PaymentProvider provider={row.provider} /> },
-    { key: "amount", header: t("المبلغ", "Amount"), align: "end", cell: (row) => <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span> },
+    { key: "amount", header: t("المبلغ", "Amount"), align: "end", cell: (row) => <span className="ma-num">{formatUsd(row.amount_minor, { ...row, usd_rate: usdRate })}</span> },
     { key: "failure", header: t("ملاحظة", "Note"), cell: (row) => <span className="ma-cell-sub">{row.failure_message || row.failure_code || "—"}</span> },
   ];
   return (

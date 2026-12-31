@@ -4,7 +4,8 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { listRefundCases, refundCaseKeys, refundCasesQueries, type RefundCase } from "@/lib/api";
 import { riyadhBounds } from "@/lib/dates";
-import { formatDateTime, formatMinor, formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatUsd, totalUsd, usdCurrency, usdMinor } from "@/lib/usd";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, refundCaseHref, shortRef } from "@/lib/refs";
@@ -41,11 +42,11 @@ export default function RefundsPage() {
     return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
   }, [points]);
 
-  const refundedByCurrency = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const point of points) totals.set(point.currency_code, (totals.get(point.currency_code) ?? 0) + (point.refunded_minor ?? 0));
-    return [...totals.entries()].filter(([, minor]) => minor > 0);
-  }, [points]);
+  const refunded = useMemo(
+    // `refunded_usd_minor` is in dollars already; without it the amount stays in its own currency.
+    () => totalUsd(points.map((point) => (point.refunded_usd_minor == null ? point : { currency_code: "USD", refunded_minor: point.refunded_usd_minor })), (point) => point.refunded_minor ?? 0),
+    [points],
+  );
 
   const inWindow = (status: string) => points.filter((point) => point.status === status).reduce((sum, point) => sum + point.cases, 0);
   const chartConfig: ChartConfig = {
@@ -98,13 +99,13 @@ export default function RefundsPage() {
       header: t("المبلغ", "Amount"),
       align: "end",
       exportKind: "money",
-      exportValue: (row) => (row.approved_minor ?? row.requested_minor) / 100,
-      exportCurrency: (row) => row.currency_code,
+      exportValue: (row) => usdMinor(row.approved_minor ?? row.requested_minor, row),
+      exportCurrency: usdCurrency,
       cell: (row) => (
         <>
-          <span className="ma-num">{formatMinor(row.approved_minor ?? row.requested_minor, row.currency_code)}</span>
+          <span className="ma-num">{formatUsd(row.approved_minor ?? row.requested_minor, row)}</span>
           {row.approved_minor != null && row.approved_minor !== row.requested_minor ? (
-            <span className="ma-cell-sub">{t("المطلوب", "Requested")} {formatMinor(row.requested_minor, row.currency_code)}</span>
+            <span className="ma-cell-sub">{t("المطلوب", "Requested")} {formatUsd(row.requested_minor, row)}</span>
           ) : null}
         </>
       ),
@@ -146,7 +147,7 @@ export default function RefundsPage() {
           <Kpi
             label={t(`مكتملة خلال ${DAYS} يومًا`, `Completed in ${DAYS} days`)}
             value={formatNumber(inWindow("succeeded"))}
-            meta={refundedByCurrency.length ? refundedByCurrency.map(([currency, minor]) => formatMinor(minor, currency)).join(" · ") : t("لا مبالغ مستردة", "Nothing refunded")}
+            meta={points.some((point) => point.refunded_minor > 0) ? <bdi>{refunded}</bdi> : t("لا مبالغ مستردة", "Nothing refunded")}
             icon="check"
             field="var(--teal)"
           />

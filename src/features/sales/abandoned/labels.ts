@@ -48,8 +48,9 @@ export function typeLabel(type: string | null): Text {
   return type === "subscription" ? { ar: "اشتراك", en: "Subscription" } : productTypeLabel(type);
 }
 
-export function money(totals: MoneyTotal[]): string {
-  return totals.map((total) => formatAmount(total.amount, total.currency_code)).join(" + ");
+/** In dollars; each currency apart only when a rate is missing. */
+export function money({ value, value_usd: usd }: { value: MoneyTotal[]; value_usd?: number | null }): string {
+  return usd == null ? value.map((total) => formatAmount(total.amount, total.currency_code)).join(" + ") : formatAmount(usd);
 }
 
 /** «ساعتين»، «3 أيام»… */

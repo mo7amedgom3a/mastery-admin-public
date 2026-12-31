@@ -10,7 +10,8 @@ import {
   type AdminRefund,
 } from "@/lib/api";
 import { apiDate, riyadhBounds } from "@/lib/dates";
-import { formatDateTime, formatMinor } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
+import { chargedIn, formatUsd, usdCurrency, usdMinor } from "@/lib/usd";
 import { useLang, useT } from "@/lib/i18n";
 import { badgeLabel } from "@/lib/export/columns";
 import { customerHref, orderHref, paymentHref, shortRef } from "@/lib/refs";
@@ -77,7 +78,6 @@ function describePeriod(t: (ar: string, en?: string) => string, period: DateRang
 
 const STATUSES = ["succeeded", "pending", "incomplete", "failed", "cancelled", "refunded", "partially_refunded"];
 const PROVIDERS = ["stripe", "tamara", "free"];
-const CURRENCIES = ["USD", "AED", "SAR"];
 
 function AllPaymentsList({ period, onPeriod }: PeriodProps) {
   const t = useT();
@@ -118,12 +118,12 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
       header: t("المبلغ", "Amount"),
       align: "end",
       exportKind: "money",
-      exportValue: (row) => row.amount_minor / 100,
-      exportCurrency: (row) => row.currency_code,
+      exportValue: (row) => usdMinor(row.amount_minor, row),
+      exportCurrency: usdCurrency,
       cell: (row) => (
         <>
-          <span className="ma-num">{formatMinor(row.amount_minor, row.currency_code)}</span>
-          {row.refunded_minor ? <span className="ma-cell-sub">− {formatMinor(row.refunded_minor, row.currency_code)}</span> : null}
+          <span className="ma-num">{formatUsd(row.amount_minor, row)}</span>
+          {row.refunded_minor ? <span className="ma-cell-sub">− {formatUsd(row.refunded_minor, row)}</span> : null}
         </>
       ),
     },
@@ -141,7 +141,6 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
     },
     { key: "status", label: t("كل الحالات", "All statuses"), options: STATUSES.map((value) => ({ value, label: paymentStatusLabel(t, value) })) },
     { key: "provider", label: t("كل البوابات", "All gateways"), options: PROVIDERS.map((value) => ({ value, label: value })) },
-    { key: "currency_code", label: t("كل العملات", "All currencies"), options: CURRENCIES.map((value) => ({ value, label: value })) },
   ];
 
   return (
@@ -155,7 +154,6 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
           query,
           status: selected.status || undefined,
           provider: selected.provider || undefined,
-          currency_code: selected.currency_code || undefined,
           ...riyadhBounds(period),
           limit,
           offset,
@@ -173,7 +171,8 @@ function AllPaymentsList({ period, onPeriod }: PeriodProps) {
         describe: () => describePeriod(t, period),
         extraColumns: [
           { key: "created", header: t("تاريخ الإنشاء", "Created"), kind: "datetime", value: (row) => (row.created_at ? apiDate(row.created_at) : null) },
-          { key: "refunded", header: t("المسترد", "Refunded"), kind: "money", value: (row) => (row.refunded_minor ?? 0) / 100, currency: (row) => row.currency_code },
+          { key: "refunded", header: t("المسترد", "Refunded"), kind: "money", value: (row) => usdMinor(row.refunded_minor ?? 0, row), currency: usdCurrency },
+          { key: "charged", header: t("المبلغ كما دُفع", "As charged"), value: (row) => chargedIn(row.amount_minor, row) },
         ],
       }}
     />
@@ -192,7 +191,7 @@ function FailuresList({ period, onPeriod }: PeriodProps) {
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => (row.order_id ? `#${row.order_id.slice(0, 8)}` : ""), cell: (row) => <bdi className="ma-num">#{row.order_id?.slice(0, 8) ?? "—"}</bdi> },
     { key: "provider", header: t("المزوّد", "Provider"), exportValue: (row) => row.provider, cell: (row) => <PaymentProvider provider={row.provider} /> },
     { key: "reason", header: t("السبب", "Reason"), exportValue: (row) => row.failure_message || row.failure_code || "", cell: (row) => <span className="ma-cell-sub">{row.failure_message || row.failure_code || "—"}</span> },
-    { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => formatMinor(row.amount_minor, row.currency_code) },
+    { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => usdMinor(row.amount_minor, row), exportCurrency: usdCurrency, cell: (row) => <span className="ma-num">{formatUsd(row.amount_minor, row)}</span> },
   ];
 
   const filters: ListFilter[] = [
@@ -238,7 +237,7 @@ function RefundsList({ period, onPeriod }: PeriodProps) {
   const columns: Column<AdminRefund>[] = [
     { key: "when", header: t("التاريخ", "When"), exportKind: "datetime", exportValue: (row) => (row.created_at ? apiDate(row.created_at) : null), cell: (row) => formatDateTime(row.created_at) },
     { key: "order", header: t("الطلب", "Order"), exportValue: (row) => (row.order_id ? `#${row.order_id.slice(0, 8)}` : ""), cell: (row) => <bdi className="ma-num">#{row.order_id?.slice(0, 8) ?? "—"}</bdi> },
-    { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => row.amount_minor / 100, exportCurrency: (row) => row.currency_code, cell: (row) => formatMinor(row.amount_minor, row.currency_code) },
+    { key: "amount", header: t("المبلغ", "Amount"), align: "end", exportKind: "money", exportValue: (row) => usdMinor(row.amount_minor, row), exportCurrency: usdCurrency, cell: (row) => <span className="ma-num">{formatUsd(row.amount_minor, row)}</span> },
     { key: "status", header: t("الحالة", "Status"), exportValue: (row) => row.status, cell: (row) => <Badge def={{ label: { ar: row.status, en: row.status } }} /> },
     { key: "reason", header: t("السبب", "Reason"), exportValue: (row) => row.reason || "", cell: (row) => <span className="ma-cell-sub">{row.reason || "—"}</span> },
   ];

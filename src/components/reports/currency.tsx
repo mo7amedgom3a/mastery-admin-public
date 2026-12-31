@@ -5,23 +5,32 @@ import { useT } from "@/lib/i18n";
 import { useReportCurrency } from "@/lib/report-currency";
 import { SelectField } from "@/components/ui/select";
 
-/** USD / AED / SAR switch for the converted sales figures, and which systems the sales cover. */
-export function CurrencySelect() {
+/** Which systems the sales figures cover: the store, the legacy platform or both. */
+export function SourceSelect() {
   const t = useT();
-  const { currency, setCurrency, source, setSource } = useReportCurrency();
+  const { source, setSource } = useReportCurrency();
+  return (
+    <SelectField
+      label={t("مصدر المبيعات", "Sales source")}
+      value={source}
+      onChange={(value) => setSource(value as ReportSource)}
+      options={[
+        { value: "all", label: t("الكل (B2C + القديم)", "All (B2C + legacy)") },
+        { value: "b2c", label: t("المتجر (B2C)", "B2C only") },
+        { value: "legacy", label: t("النظام القديم", "Legacy only") },
+      ]}
+      className="ma-select-trigger--auto"
+    />
+  );
+}
+
+/** USD / AED / SAR switch for the converted sales figures, with the source of the sales (`withSource`). */
+export function CurrencySelect({ withSource = true }: { withSource?: boolean }) {
+  const t = useT();
+  const { currency, setCurrency } = useReportCurrency();
   return (
     <>
-      <SelectField
-        label={t("مصدر المبيعات", "Sales source")}
-        value={source}
-        onChange={(value) => setSource(value as ReportSource)}
-        options={[
-          { value: "all", label: t("الكل (B2C + القديم)", "All (B2C + legacy)") },
-          { value: "b2c", label: t("المتجر (B2C)", "B2C only") },
-          { value: "legacy", label: t("النظام القديم", "Legacy only") },
-        ]}
-        className="ma-select-trigger--auto"
-      />
+      {withSource ? <SourceSelect /> : null}
       <SelectField
         label={t("عملة التقارير", "Report currency")}
         value={currency}
