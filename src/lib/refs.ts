@@ -17,6 +17,12 @@ export const studioHref = (ref: string): string => `${productHref(ref)}/studio`;
 /** One live cohort's own page editor. */
 export const cohortStudioHref = (ref: string, cohortId: string): string => `${productHref(ref)}/cohorts/${cohortId}/studio`;
 
+/** One live cohort as the sales team sees it: buyers, waiting list, money. */
+export const cohortSalesHref = (cohortId: string): string => `/sales/live-diplomas/${cohortId}`;
+
+/** Any product as the sales team sees it; `cohort` narrows a live diploma to one cohort. */
+export const productSalesHref = (productId: string, cohort?: string): string => `/sales/products/${productId}${cohort ? `?cohort=${cohort}` : ""}`;
+
 /** Short display id of a ref: `#120345` for legacy rows, `#1a2b3c4d` for B2C UUIDs. */
 export function shortRef(ref: string | null | undefined): string {
   if (!ref) return "—";

@@ -78,6 +78,8 @@ export const navigation: NavModule[] = [
           { title: { ar: "نظرة عامة", en: "Overview" }, href: "/sales/overview", permission: "orders.read" },
           { title: { ar: "الملخص", en: "Customer summary" }, href: "/sales/summary", permission: "orders.read" },
           { title: { ar: "الطلبات", en: "Orders" }, href: "/sales/orders", permission: "orders.read" },
+          { title: { ar: "مبيعات المنتجات", en: "Product sales" }, href: "/sales/products", permission: "orders.read" },
+          { title: { ar: "الدبلومات المباشرة", en: "Live diplomas" }, href: "/sales/live-diplomas", permission: "orders.read" },
           { title: { ar: "السلات المتروكة", en: "Abandoned carts" }, href: "/sales/abandoned", permission: "abandoned.read" },
           { title: { ar: "الأتمتة", en: "Automation" }, href: "/sales/automation", permission: "abandoned.read" },
           { title: { ar: "الهدايا", en: "Gifts" }, href: "/sales/gifts", permission: "orders.read" },

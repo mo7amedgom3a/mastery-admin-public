@@ -1,4 +1,4 @@
-import type { AbandonedView, AutomationView, MoneyTotal } from "@/lib/api";
+import type { AbandonedCustomer, AbandonedView, AutomationView, MoneyTotal } from "@/lib/api";
 import { formatAmount } from "@/lib/format";
 import { productTypeLabel } from "@/lib/product-types";
 
@@ -26,6 +26,14 @@ export const PRESETS: Record<AbandonedView, string[]> = {
   wishlist: ["wishlist_warm", "wishlist_coupon"],
 };
 
+/** What the customer pressed under «ما الذي أوقفك؟» when they came back without paying. */
+export const ANSWER_LABEL: Record<NonNullable<NonNullable<AbandonedCustomer["order"]>["answer"]>, { ar: string; en: string }> = {
+  price: { ar: "المبلغ كبير دفعة واحدة", en: "Too much at once" },
+  payment: { ar: "واجه مشكلة في الدفع", en: "Trouble paying" },
+  unsure: { ar: "غير متأكد أنه يناسبه", en: "Not sure it fits" },
+  later: { ar: "سيدفع لاحقًا", en: "Paying later" },
+};
+
 const REFUSALS: Record<string, Text> = {
   insufficient_funds: { ar: "الرصيد غير كافٍ", en: "Not enough balance" },
   card_declined: { ar: "رفض البنك البطاقة", en: "The bank refused the card" },
@@ -37,6 +45,8 @@ const REFUSALS: Record<string, Text> = {
   incorrect_number: { ar: "رقم البطاقة خاطئ", en: "Wrong card number" },
   authentication_required: { ar: "لم يكتمل تأكيد البنك", en: "The bank's check wasn't completed" },
   payment_intent_authentication_failure: { ar: "لم يكتمل تأكيد البنك", en: "The bank's check wasn't completed" },
+  tamara_declined: { ar: "رفضت تمارا الطلب", en: "Tamara refused the order" },
+  tamara_expired: { ar: "انتهت مهلة الدفع عبر تمارا", en: "The Tamara checkout expired" },
 };
 
 /** Why the bank refused, in plain words; the provider's own text when the code is new. */

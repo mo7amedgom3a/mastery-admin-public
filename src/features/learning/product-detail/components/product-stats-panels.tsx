@@ -18,6 +18,8 @@ import { Empty, ErrorAlert, Loading } from "@/components/ui/kit";
 import { Icon } from "@/components/ui/icon";
 import { formatAmount, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { productSalesHref } from "@/lib/refs";
+import { AppLink } from "@/components/ui/app-link";
 import {
   productQueries,
   type ProductBehaviorPoint,
@@ -114,8 +116,8 @@ export function ProductStatsPanels({ productRef }: { productRef: string }) {
           <MetricCard icon="users" label={t("زوار مميزون", "Unique viewers")} value={behavior?.unique_viewers} loading={behaviorQuery.isLoading} />
           <MetricCard icon="star" label={t("أُضيف للمفضلة", "Wishlist adds")} value={behavior?.wishlist_adds} loading={behaviorQuery.isLoading} />
           <MetricCard icon="cart" label={t("أُضيف للسلة", "Cart adds")} value={behavior?.cart_adds} loading={behaviorQuery.isLoading} />
-          <MetricCard icon="receipt" label={t("طلبات مدفوعة", "Paid orders")} value={sales?.total_paid_orders} loading={salesQuery.isLoading} />
-          <MetricCard icon="tag" label={t("الإيراد", "Revenue")} money={revenueOf(sales)} loading={salesQuery.isLoading} />
+          <MetricCard icon="receipt" label={t("طلبات مدفوعة", "Paid orders")} value={sales && paidIn(sales)} loading={salesQuery.isLoading} />
+          <MetricCard icon="tag" label={t("الإيراد بالدولار", "Revenue in USD")} money={sales ? { amount: revenueIn(sales), currency: "USD" } : null} loading={salesQuery.isLoading} />
   </div>
       </div>
 
@@ -126,6 +128,7 @@ export function ProductStatsPanels({ productRef }: { productRef: string }) {
             {t("نظرة السلوك والأداء", "Behaviour & performance")}
           </h2>
           {rangeControls}
+          {productRef.startsWith("b2c:") ? <AppLink className="ma-link" to={productSalesHref(productRef.slice(4))}>{t("المشترون ومن لم يكمل الدفع", "Buyers and who didn't finish paying")}</AppLink> : null}
         </div>
         <div className="cd-card__b cd-chart-host">
           <div className="cd-chart-grid">
@@ -156,12 +159,9 @@ export function ProductStatsPanels({ productRef }: { productRef: string }) {
   );
 }
 
-function revenueOf(sales: ProductSalesSeries | undefined): { amount: number; currency: string } | null {
-  const revenue = sales?.revenue ?? {};
-  const currency = Object.keys(revenue)[0];
-  if (!currency) return null;
-  return { amount: revenue[currency], currency };
-}
+/** The period's own totals: the series' `total_*` count every order there ever was. */
+const paidIn = (sales: ProductSalesSeries) => (sales.points ?? []).reduce((sum, point) => sum + point.paid_orders, 0);
+const revenueIn = (sales: ProductSalesSeries) => (sales.points ?? []).reduce((sum, point) => sum + (point.revenue_usd ?? 0), 0);
 
 function PanelTitle({
   t,
@@ -204,20 +204,20 @@ const PANEL_INFO = {
     en: "Views and add-to-wishlist / add-to-cart actions over time.",
     axesAr: [["المحور الأفقي", "الفترة (يوم / أسبوع / شهر)"], ["المحور الرأسي", "عدد الأحداث"]] as [string, string][],
     axesEn: [["X axis", "Period (day / week / month)"], ["Y axis", "Event count"]] as [string, string][],
-    noteAr: "الأعداد تقديرية لأنها تخضع لنسبة العيّنة في الخدمة.",
-    noteEn: "Counts are sampled upstream, so treat them as estimates.",
+    noteAr: "المشاهدات والمفضلة من أحداث الموقع، والسلة من سلات المتجر الفعلية.",
+    noteEn: "Views and wishlist come from the site's events; the cart from the store's real carts.",
   },
   sales: {
-    ar: "الإيراد المحقّق من المنتج في كل فترة، لكل عملة على حدة.",
-    en: "Revenue booked for the product per period, shown per currency.",
-    axesAr: [["المحور الأفقي", "الفترة (يوم / أسبوع / شهر)"], ["المحور الرأسي", "الإيراد بالعملة"]] as [string, string][],
-    axesEn: [["X axis", "Period (day / week / month)"], ["Y axis", "Revenue in currency"]] as [string, string][],
+    ar: "ما دُفع للمنتج في كل فترة بكل العملات، محوَّلًا إلى الدولار، بعد الكوبونات وقبل الاستردادات.",
+    en: "What was paid for the product per period, all currencies in US dollars, after coupons and before refunds.",
+    axesAr: [["المحور الأفقي", "الفترة (يوم / أسبوع / شهر)"], ["المحور الرأسي", "الإيراد بالدولار"]] as [string, string][],
+    axesEn: [["X axis", "Period (day / week / month)"], ["Y axis", "Revenue in US dollars"]] as [string, string][],
   },
   transactions: {
-    ar: "حركات الدفع على طلبات المنتج: ناجحة وفاشلة، والمبلغ المُحصّل في كل فترة.",
-    en: "Payment attempts on the product's orders: succeeded and failed, and money collected per period.",
-    axesAr: [["المحور الأفقي", "الفترة (يوم / أسبوع / شهر)"], ["المحور الرأسي الأيسر", "عدد الحركات"], ["المحور الرأسي الأيمن", "المبلغ المُحصّل"]] as [string, string][],
-    axesEn: [["X axis", "Period (day / week / month)"], ["Left Y axis", "Attempt count"], ["Right Y axis", "Amount collected"]] as [string, string][],
+    ar: "حركات الدفع على طلبات المنتج: ناجحة وفاشلة في كل فترة. مرّر على العمود لترى المبلغ المُحصّل.",
+    en: "Payment attempts on the product's orders: succeeded and failed per period. Hover a column for the money collected.",
+    axesAr: [["المحور الأفقي", "الفترة (يوم / أسبوع / شهر)"], ["المحور الرأسي", "عدد الحركات"]] as [string, string][],
+    axesEn: [["X axis", "Period (day / week / month)"], ["Y axis", "Attempt count"]] as [string, string][],
     noteAr: "المبلغ يحسب الحركات الناجحة فقط؛ لا تتوفر حركات الدفع لطلبات النظام القديم.",
     noteEn: "Amount covers succeeded attempts only; legacy orders have no payment attempts.",
   },
@@ -337,7 +337,7 @@ function FunnelChart({
     { label: t("مشاهدة", "Viewed"), value: behavior?.views ?? 0 },
     { label: t("مفضلة", "Wishlist"), value: behavior?.wishlist_adds ?? 0 },
     { label: t("سلة", "Cart"), value: behavior?.cart_adds ?? 0 },
-    { label: t("مدفوع", "Paid"), value: sales?.total_paid_orders ?? 0 },
+    { label: t("مدفوع", "Paid"), value: sales ? paidIn(sales) : 0 },
   ];
   const empty = data.every((d) => d.value === 0);
   return (
@@ -427,36 +427,15 @@ function SalesHistoryChart({
   error: unknown;
   t: TFn;
 }) {
-  const { data, currencies } = useMemo(() => {
-    const points = sales?.points ?? [];
-    const found = new Set<string>();
-    const rows = points.map((pt) => {
-      const revenue = pt.revenue ?? {};
-      const keys = Object.keys(revenue);
-      keys.forEach((key) => found.add(key));
-      return { period: pt.period, ...revenue };
-    });
-    return { data: rows, currencies: Array.from(found) };
-  }, [sales]);
+  const data = (sales?.points ?? []).map((point) => ({ period: point.period, revenue: point.revenue_usd ?? 0 }));
   return (
     <ChartFrame loading={loading} error={error} empty={!data.length}>
       <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
         <CartesianGrid stroke={CHART_STYLE.grid} strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="period" {...AXIS} axisLine={{ stroke: CHART_STYLE.line }} />
         <YAxis {...AXIS} axisLine={false} />
-        <Tooltip content={<CurrencyTooltip t={t} />} />
-        {currencies.map((currency, index) => (
-          <Area
-            key={currency}
-            type="monotone"
-            dataKey={currency}
-            name={currency}
-            stroke={SERIES[index % SERIES.length]}
-            fill={SERIES[index % SERIES.length]}
-            fillOpacity={0.18}
-            strokeWidth={2}
-          />
-        ))}
+        <Tooltip content={<RevenueTooltip t={t} />} />
+        <Area type="monotone" dataKey="revenue" name={t("الإيراد", "Revenue")} stroke={SERIES[0]} fill={SERIES[0]} fillOpacity={0.18} strokeWidth={2} />
       </AreaChart>
     </ChartFrame>
   );
@@ -473,35 +452,17 @@ function TransactionsChart({
   error: unknown;
   t: TFn;
 }) {
-  const { data, currency } = useMemo(() => {
-    const points = transactions?.points ?? [];
-    const found = new Set<string>();
-    const rows = points.map((pt: ProductTransactionPoint) => {
-      const amount = pt.amount ?? {};
-      Object.keys(amount).forEach((key) => found.add(key));
-      const primary = Object.keys(amount)[0];
-      return {
-        period: pt.period,
-        transactions: pt.transactions,
-        paid: pt.paid,
-        failed: pt.failed,
-        amount: primary ? amount[primary] : 0,
-      };
-    });
-    return { data: rows, currency: Array.from(found)[0] };
-  }, [transactions]);
+  const data: ProductTransactionPoint[] = transactions?.points ?? [];
   return (
     <ChartFrame loading={loading} error={error} empty={!data.length}>
-      <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+      <BarChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
         <CartesianGrid stroke={CHART_STYLE.grid} strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="period" {...AXIS} axisLine={{ stroke: CHART_STYLE.line }} />
-        <YAxis yAxisId="count" allowDecimals={false} {...AXIS} axisLine={false} />
-        <YAxis yAxisId="amount" orientation="right" {...AXIS} axisLine={false} />
-        <Tooltip content={<CurrencyTooltip t={t} moneyKey="amount" currency={currency} />} />
-        <Bar yAxisId="count" dataKey="paid" name={t("ناجحة", "Succeeded")} stackId="tx" fill={SERIES[1]} radius={[0, 0, 0, 0]} maxBarSize={28} />
-        <Bar yAxisId="count" dataKey="failed" name={t("فاشلة", "Failed")} stackId="tx" fill={SERIES[3]} radius={[4, 4, 0, 0]} maxBarSize={28} />
-        <Line yAxisId="amount" type="monotone" dataKey="amount" name={t("المبلغ", "Amount")} stroke={SERIES[0]} strokeWidth={2.5} dot={false} />
-      </ComposedChart>
+        <YAxis allowDecimals={false} {...AXIS} axisLine={false} />
+        <Tooltip content={<TransactionsTooltip t={t} />} />
+        <Bar dataKey="paid" name={t("ناجحة", "Succeeded")} stackId="tx" fill={SERIES[1]} maxBarSize={28} />
+        <Bar dataKey="failed" name={t("فاشلة", "Failed")} stackId="tx" fill={SERIES[3]} radius={[4, 4, 0, 0]} maxBarSize={28} />
+      </BarChart>
     </ChartFrame>
   );
 }
@@ -582,22 +543,21 @@ function BehaviorTooltip({ active, payload, t }: any) {
   return tooltipShell(rows, data.period);
 }
 
-function CurrencyTooltip({ active, payload, t, moneyKey, currency }: any) {
+function RevenueTooltip({ active, payload, t }: any) {
   if (!active || !payload?.length) return null;
-  const data = payload[0].payload as Record<string, number>;
-  const rows = moneyKey ? (
+  const { period, revenue } = payload[0].payload;
+  return tooltipShell(<MetricRow label={t("الإيراد", "Revenue")} value={formatAmount(revenue)} />, period);
+}
+
+function TransactionsTooltip({ active, payload, t }: any) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0].payload as ProductTransactionPoint;
+  return tooltipShell(
     <>
-      {payload
-        .filter((entry: any) => entry.dataKey !== moneyKey)
-        .map((entry: any, index: number) => (
-          <MetricRow key={index} label={String(entry.name ?? "")} value={formatNumber(Number(entry.value ?? 0))} />
-        ))}
-      <MetricRow label={t("المبلغ", "Amount")} value={formatAmount(Number(data[moneyKey] ?? 0), currency ?? "USD")} />
-    </>
-  ) : (
-    Object.keys(data)
-      .filter((key) => key !== "period")
-      .map((key) => <MetricRow key={key} label={key} value={formatAmount(Number(data[key] ?? 0), key)} />)
+      <MetricRow label={t("ناجحة", "Succeeded")} value={formatNumber(point.paid)} />
+      <MetricRow label={t("فاشلة", "Failed")} value={formatNumber(point.failed)} />
+      {Object.entries(point.amount ?? {}).map(([currency, amount]) => <MetricRow key={currency} label={t("المحصّل", "Collected")} value={formatAmount(Number(amount), currency)} />)}
+    </>,
+    point.period,
   );
-  return tooltipShell(rows, data.period as unknown as string);
 }

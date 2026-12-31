@@ -14,7 +14,7 @@ import { Badge, Button } from "@/components/ui/kit";
 import { PagedList, SearchBox } from "@/components/ui/paged-list";
 import { SelectField } from "@/components/ui/select";
 import { UNPAID } from "@/features/emails/campaigns";
-import { VIEW_LABEL, refusalLabel, typeLabel } from "./labels";
+import { ANSWER_LABEL, VIEW_LABEL, refusalLabel, typeLabel } from "./labels";
 import { MessageDialog } from "./message-dialog";
 import { WhatsappCell } from "./whatsapp-number";
 
@@ -28,14 +28,6 @@ const EMPTY: Record<AbandonedView, { ar: string; en: string }> = {
   recovered: { ar: "لم يدفع أحد بعد محاولة فاشلة بهذه الفلاتر.", en: "Nobody who paid after a failed try matches." },
   cart: { ar: "لا سلات متروكة بهذه الفلاتر.", en: "No abandoned carts match." },
   wishlist: { ar: "لا منتجات في المفضلة بهذه الفلاتر.", en: "No wishlists match." },
-};
-
-/** What the customer pressed under «ما الذي أوقفك؟» when they came back without paying. */
-const ANSWER_LABEL: Record<NonNullable<NonNullable<AbandonedCustomer["order"]>["answer"]>, { ar: string; en: string }> = {
-  price: { ar: "المبلغ كبير دفعة واحدة", en: "Too much at once" },
-  payment: { ar: "واجه مشكلة في الدفع", en: "Trouble paying" },
-  unsure: { ar: "غير متأكد أنه يناسبه", en: "Not sure it fits" },
-  later: { ar: "سيدفع لاحقًا", en: "Paying later" },
 };
 
 /** The list as a campaign's filters, so the message goes to whoever still matches when it is sent. */
