@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { apiDate } from "@/lib/dates";
-import { liveDiplomaKeys, setCohortEnrollment, type Cohort, type CohortEnrollmentWrite } from "@/lib/api";
+import { liveDiplomaKeys, liveSalesKeys, setCohortEnrollment, type Cohort, type CohortEnrollmentWrite } from "@/lib/api";
 import { Alert, Badge, Button, ErrorAlert, Field, type BadgeDef } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/modal";
 import { ToggleField } from "@/features/learning/product-form/fields";
@@ -21,18 +21,23 @@ const SCHEDULED: BadgeDef = { label: { ar: "مجدولة", en: "Scheduled" }, to
 const UNDATED: BadgeDef = { label: { ar: "المواعيد غير معتمدة", en: "Dates not approved" }, tone: "warning" };
 const NO_COURSE: BadgeDef = { label: { ar: "بانتظار دورة LMS", en: "Waiting for LMS course" }, tone: "warning" };
 
-export function CohortStatusBadge({ cohort }: { cohort: Cohort }) {
+/** The cohort's state in one word; a set opening date comes before it. */
+export const cohortStatusBadge = (cohort: Pick<Cohort, "status" | "enrollment_opens_at">): BadgeDef => (cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]);
+
+type CohortState = Pick<Cohort, "status" | "lms_reference_id" | "enrollment_opens_at" | "seats_taken" | "dates_confirmed">;
+
+export function CohortStatusBadge({ cohort }: { cohort: CohortState }) {
   // Selling, or about to: whoever pays waits until the LMS course id is added.
   const waits = !cohort.lms_reference_id && (cohort.status === "open" || Boolean(cohort.enrollment_opens_at) || cohort.seats_taken > 0);
   return (
     <>
-      <Badge def={cohort.enrollment_opens_at ? SCHEDULED : STATUS[cohort.status]} /> {cohort.dates_confirmed ? null : <><Badge def={UNDATED} /> </>}{waits ? <Badge def={NO_COURSE} /> : null}
+      <Badge def={cohortStatusBadge(cohort)} /> {cohort.dates_confirmed ? null : <><Badge def={UNDATED} /> </>}{waits ? <Badge def={NO_COURSE} /> : null}
     </>
   );
 }
 
 /** "Opens … · Closes …" under a cohort; nothing when it has neither date. */
-export function EnrollmentDates({ cohort }: { cohort: Cohort }) {
+export function EnrollmentDates({ cohort }: { cohort: Pick<Cohort, "enrollment_opens_at" | "enrollment_closes_at"> }) {
   const t = useT();
   const { enrollment_opens_at: opens, enrollment_closes_at: closes } = cohort;
   if (!opens && !closes) return null;
@@ -54,6 +59,7 @@ function useSetEnrollment(slug: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(slug) });
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.waitlist(slug) });
       queryClient.invalidateQueries({ queryKey: [...liveDiplomaKeys.all, "version", slug] });
+      queryClient.invalidateQueries({ queryKey: liveSalesKeys.all });
       onSuccess?.();
     },
   });

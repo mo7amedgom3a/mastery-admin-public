@@ -13,6 +13,10 @@ import DashboardPage from "@/features/dashboard/pages/dashboard-page";
 import ExecutivePage from "@/features/executive/pages/executive-page";
 import InboxPage from "@/features/dashboard/pages/inbox-page";
 import SalesOverviewPage from "@/features/sales/pages/sales-overview-page";
+import LiveCohortSalesPage from "@/features/sales/live/live-cohort-page";
+import LiveDiplomaSalesPage from "@/features/sales/live/live-diplomas-page";
+import ProductSalesListPage from "@/features/sales/products/products-page";
+import ProductSalesPage from "@/features/sales/products/product-page";
 import SalesSummaryPage from "@/features/sales/pages/sales-summary-page";
 import AbandonedPage from "@/features/sales/abandoned/abandoned-page";
 import SalesAutomationPage from "@/features/sales/automation/automation-page";
@@ -217,6 +221,10 @@ export const ROUTER = createBrowserRouter([
       { path: "sales/overview", element: <SalesOverviewPage /> },
       { path: "sales/summary", element: <SalesSummaryPage /> },
       { path: "sales/orders", element: <OrdersPage /> },
+      { path: "sales/products", element: <ProductSalesListPage /> },
+      { path: "sales/products/:productId", element: <ProductSalesPage /> },
+      { path: "sales/live-diplomas", element: <LiveDiplomaSalesPage /> },
+      { path: "sales/live-diplomas/:cohortId", element: <LiveCohortSalesPage /> },
       { path: "sales/abandoned", element: <AbandonedPage /> },
       { path: "sales/automation", element: <SalesAutomationPage /> },
       { path: "sales/orders/:id", element: <OrderDetailPage /> },

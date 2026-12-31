@@ -16,6 +16,7 @@ import { useCan } from "@/lib/permissions";
 import { Acquired, acquiredLabel, givenBy } from "../components/acquired";
 import { OrderCoupon } from "../components/order-coupon";
 import { formatUsd, usdCurrency, usdMinor } from "@/lib/usd";
+import { OrderCohorts } from "../live/cohort-link";
 import { OrderFollowUp } from "../components/order-follow-up";
 import { SalesPeriodFilter, useSalesPeriod } from "../components/sales-period";
 import { FOLLOW_UP_STAGES } from "../follow-up-stages";
@@ -69,10 +70,13 @@ export default function OrdersPage() {
       sortValue: (row) => row.created_at,
       exportValue: (row) => shortRef(row.ref),
       cell: (row) => (
+        <>
         <AppLink className="ma-link ma-link--plain" to={orderHref(row.ref)}>
           <span className="ma-cell-main"><bdi>{shortRef(row.ref)}</bdi></span>
           <span className="ma-cell-sub">{formatDateTime(row.created_at)}</span>
         </AppLink>
+        <OrderCohorts order={row} />
+        </>
       ),
     },
     {
