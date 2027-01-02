@@ -285,8 +285,10 @@ export function agentFileLink(fileId: string): Promise<AgentFileLink> {
   return apiGet<AgentFileLink>("admin/agents/files/{file_id}", { path: { file_id: fileId } });
 }
 
-/** A clarifying question: the admin's next message (or a picked option) answers it. */
-export type AgentQuestion = { question: string; options: string[] };
+/** One question of a form the agent asks with (`ask_form`). */
+export type AgentFormField = { question: string; options: string[]; multiple: boolean; suggested?: string | null; required: boolean };
+/** A clarifying question: the admin's next message (or a picked option) answers it. With `fields`, several at once. */
+export type AgentQuestion = { question: string; options: string[]; fields?: AgentFormField[] };
 /** What a tool step does, in both languages. */
 export type ToolLabel = { ar: string; en: string };
 

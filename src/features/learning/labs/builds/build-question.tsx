@@ -1,6 +1,8 @@
 import type { LabBuild } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { AgentMarkdown } from "@/features/agents/components/agent-markdown";
+import { QuestionForm } from "@/features/agents/components/question-form";
+import { agentStyle } from "@/features/agents/agent-theme";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Button } from "@/components/ui/kit";
 
@@ -11,22 +13,30 @@ const SHOWN_ERRORS = 6;
 /**
  * The open question of a lab build. A question the build asks itself (errors left after the check, no
  * draft, no review request) is worded here in the reader's language, with the errors as a list and a
- * one-click "carry on" answer. A question the agent wrote is shown as it wrote it, with its Markdown.
+ * one-click "carry on" answer. A question the agent wrote is shown as it wrote it, with its Markdown;
+ * several at once are a form.
  */
 export function BuildQuestion({ build, canAnswer, busy, onAnswer }: { build: LabBuild; canAnswer: boolean; busy: boolean; onAnswer: (text: string) => void }) {
   const t = useT();
   const kind = questionKind(build);
   const errors = kind === "check_errors" ? build.last_check?.errors ?? [] : [];
+  const form = kind === "agent" ? build.question_form : null;
   const carryOn = kind === "check_errors" ? t("أكمل الإصلاح", "Keep fixing") : t("حاول مرة أخرى", "Try again");
 
   return (
     <Alert kind="warning" title={t("الوكيل يحتاج إجابتك ليكمل", "The agent needs your answer to continue")}>
       <div style={{ display: "grid", gap: "var(--space-3)" }}>
         {kind === "agent" ? (
-          <div dir="auto"><AgentMarkdown text={build.question ?? ""} /></div>
+          <div dir="auto"><AgentMarkdown text={(form ? form.intro : build.question) ?? ""} /></div>
         ) : (
           <p style={{ margin: 0 }}>{questionText(build, t)}</p>
         )}
+
+        {form ? (
+          <div className="rounded-2xl border border-line bg-surface p-4 text-fg" style={agentStyle("labs")}>
+            <QuestionForm key={build.rounds} fields={form.fields} onAnswer={canAnswer ? onAnswer : undefined} busy={busy} />
+          </div>
+        ) : null}
 
         {errors.length ? (
           <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: "var(--space-2)" }}>

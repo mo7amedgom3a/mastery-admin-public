@@ -94,7 +94,7 @@ export function LabBuildPage() {
       ) : null}
 
       {canWrite && asking ? (
-        <Card title={build.status === "needs_input" ? t("إجابتك", "Your answer") : t("ملاحظة للوكيل", "A note for the agent")}>
+        <Card title={build.status === "needs_input" ? (build.question_form ? t("أو أجب بكلماتك", "Or answer in your own words") : t("إجابتك", "Your answer")) : t("ملاحظة للوكيل", "A note for the agent")}>
           <Field id="build-answer" type="textarea" rows={4} label={t("اكتب بكلماتك", "In your own words")} value={answer} onChange={setAnswer} />
           <FormActions>
             <Button kind="primary" label={t("أرسل", "Send")} disabled={!answer.trim() || reply.isPending} onClick={() => reply.mutate(answer)} />
@@ -198,11 +198,11 @@ function Timeline({ events }: { events: LabBuildEvent[] }) {
     }
   }
   return (
-    <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "var(--space-2)" }}>
+    <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "var(--space-2)" }}>
       {rows.map(({ event, repeat }) => (
-        <li key={event.event_id} style={{ display: "grid", gridTemplateColumns: "0.75rem 1fr auto", gap: "var(--space-2)", alignItems: "baseline" }}>
+        <li key={event.event_id} style={{ display: "grid", gridTemplateColumns: "0.75rem minmax(0, 1fr) auto", gap: "var(--space-2)", alignItems: "baseline" }}>
           <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: eventTone(event) === "inherit" ? "var(--line)" : eventTone(event), display: "inline-block" }} />
-          <span style={{ color: eventTone(event), fontWeight: event.kind === "step" ? 400 : 600 }}>
+          <span style={{ color: eventTone(event), fontWeight: event.kind === "step" ? 400 : 600, overflowWrap: "anywhere" }}>
             {event.kind === "step" ? <code dir="ltr">{toolLabel(String(event.data.tool ?? event.message))}</code> : <bdi style={{ whiteSpace: "pre-wrap" }}>{event.message}</bdi>}
             {event.kind === "step" && event.data.ok === false ? <span className="ma-help"> — <bdi>{event.message.split(": ").slice(1).join(": ")}</bdi></span> : null}
             {repeat > 1 ? <span className="ma-help"> ×{repeat}</span> : null}

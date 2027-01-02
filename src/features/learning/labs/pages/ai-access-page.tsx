@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   createAiToken,
+  downloadLabsSkill,
   labAiKeys,
   labAiQueries,
   revokeAiToken,
@@ -101,6 +102,11 @@ export function AiAccessPage() {
       toast.success(t("فُصل التطبيق؛ يتوقف عند الطلب التالي", "App disconnected; it stops on its next request"));
       void queryClient.invalidateQueries({ queryKey: labAiKeys.grants() });
     },
+  });
+
+  const skill = useMutation({
+    mutationFn: downloadLabsSkill,
+    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
   });
 
   const grantColumns: Column<OAuthGrant>[] = [
@@ -246,6 +252,21 @@ export function AiAccessPage() {
           )}
         </Card>
       ) : null}
+
+      <Card title={t("مهارة Claude للمختبرات", "Claude skill for labs")}>
+        <p style={{ margin: 0 }}>
+          {t(
+            "تعلّم Claude كيف يبني المختبرات: ما يسأل عنه الفريق أولًا، وكيف يختار بين العناصر الجاهزة والواجهة الخاصة، والشخصيات الحية، والتقييم والفحص. تعمل مع الموصّل أعلاه: المهارة معرفة، والموصّل هو ما ينفّذ.",
+            "Teaches Claude how to build labs: what to ask the team first, how to choose between ready blocks and custom UI, live characters, scoring and checks. It works with the connector above: the skill is the know-how, the connector does the work.",
+          )}
+        </p>
+        <ul className="ma-help" style={{ margin: "var(--space-3) 0", paddingInlineStart: "1.2em", display: "grid", gap: 4 }}>
+          <li>{t("claude.ai / Claude Desktop: ارفع الملف من صفحة المهارات (Skills) في الإعدادات.", "claude.ai / Claude Desktop: upload the file on the Skills page in settings.")}</li>
+          <li>{t("Claude Code: فك الضغط داخل المجلد", "Claude Code: unzip it into")} <bdi dir="ltr">~/.claude/skills/</bdi></li>
+          <li>{t("نزّلها من جديد بعد كل تحديث كبير للمختبرات.", "Download it again after a large labs update.")}</li>
+        </ul>
+        <Button icon="download" label={skill.isPending ? t("جارٍ التنزيل…", "Downloading…") : t("تنزيل المهارة (zip)", "Download the skill (zip)")} disabled={skill.isPending} onClick={() => skill.mutate()} />
+      </Card>
 
       {grants.error ? <ErrorAlert error={grants.error} /> : null}
       {grants.data && (grants.data.length || connection.data?.oauth_enabled) ? (

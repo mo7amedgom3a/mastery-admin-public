@@ -54,6 +54,7 @@ import {
 import { MentionMenu, PageMentionChip, PendingMentions, type MentionMenuHandle } from "./copilot-mentions";
 import { EffortFooter, EffortPicker } from "./copilot-effort";
 import { FileCard } from "./file-card";
+import { QuestionForm } from "./question-form";
 import { ProposalCard } from "./proposal-card";
 import { ReplyChanges } from "./reply-changes";
 import { mergeSuggestions, pageStarters, replyRules, type CopilotSuggestion } from "../suggestions";
@@ -841,7 +842,7 @@ export function AgentReply({
   );
 }
 
-/** The agent's clarifying question: options answer with one click, or the admin types a reply. */
+/** The agent's clarifying question: options answer with one click, a form asks several, or the admin types a reply. */
 function QuestionCard({ question, onAnswer }: { question: AgentQuestion; onAnswer?: (text: string) => void }) {
   const t = useT();
   return (
@@ -876,7 +877,8 @@ function QuestionCard({ question, onAnswer }: { question: AgentQuestion; onAnswe
           ))}
         </div>
       ) : null}
-      {onAnswer ? (
+      {question.fields?.length ? <QuestionForm fields={question.fields} onAnswer={onAnswer} /> : null}
+      {onAnswer && !question.fields?.length ? (
         <span className="text-[12px] text-fg-muted">
           {question.options.length
             ? t("اختر إجابة أو اكتب إجابتك في الرسالة.", "Pick an answer or type your own.")
