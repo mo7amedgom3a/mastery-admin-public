@@ -309,7 +309,7 @@ export function applyAgentEvent(
       return {
         items: patchAgent(items, agentId, (item) => ({
           ...item,
-          question: { question: event.question, options: event.options },
+          question: { question: event.question, options: event.options, fields: event.fields },
         })),
       };
     case "suggestions":

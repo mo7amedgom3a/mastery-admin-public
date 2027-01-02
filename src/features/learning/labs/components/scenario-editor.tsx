@@ -11,6 +11,7 @@ import {
   validateScenario,
   type LabEngine,
   type LabScenario,
+  type AppEngineConfig,
   type LabValidation,
 } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -21,6 +22,7 @@ import { toast } from "@/components/ui/toast";
 import { SchemaForm, type JsonSchema, type SchemaIssue } from "../schema-form";
 import { SCENARIO_STATUS, storefrontUrl } from "../model";
 import { HistoryPanel } from "./history-panel";
+import { AppPreviewCard } from "./app-preview";
 import { DialogueEditor } from "./dialogue-editor";
 import { normalizeDefinition } from "../engine-model";
 import { ScenarioFlowPanel } from "../graph/scenario-flow-panel";
@@ -43,9 +45,13 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
   const queryClient = useQueryClient();
   const schema = (engine?.scenario_schema ?? { type: "object" }) as JsonSchema;
   const dialogue = engine?.key === "dialogue";
-  const engineDef = useQuery({ ...labEngineQueries.detail(engineId ?? ""), enabled: dialogue && Boolean(engineId) });
+  // An app lab: the scenario is only data, in the form its app engine declares.
+  const app = engine?.key === "app";
+  const engineDef = useQuery({ ...labEngineQueries.detail(engineId ?? ""), enabled: (dialogue || app) && Boolean(engineId) });
   const personas = useQuery({ ...labEngineQueries.personas({ status: "active" }), enabled: dialogue });
   const engineDoc = normalizeDefinition(engineDef.data?.definition);
+  const appConfig = (app ? engineDoc.config : {}) as AppEngineConfig;
+  const appSchema = (appConfig.scenario_schema ?? { type: "object", additionalProperties: true }) as JsonSchema;
   const engineMeters = ((engineDoc.config.meters as { key: string }[] | undefined) ?? [{ key: "trust" }, { key: "patience" }, { key: "tension" }]).map((meter) => meter.key);
   // Engines without a typed document schema are edited in raw JSON by default.
   const openSchema =
@@ -125,6 +131,7 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
   });
 
   const errorCount = useMemo(() => issues.filter((issue) => issue.level === "error").length, [issues]);
+  const appData = useMemo(() => ((content.data ?? {}) as Record<string, unknown>), [content.data]);
 
   const meta = (
     <>
@@ -209,13 +216,17 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
         }
         actions={
           <>
-            <Button
-              sm
-              kind={previewOpen ? "soft" : "ghost"}
-              icon="layers"
-              label={t("معاينة المسار", "Flow preview")}
-              onClick={() => setPreviewOpen((value) => !value)}
-            />
+            {app ? (
+              engineId ? <Button sm kind="ghost" icon="layers" label={t("محرّك التطبيق", "App engine")} href={`/learning/labs/engines/${engineId}?tab=runtime`} /> : null
+            ) : (
+              <Button
+                sm
+                kind={previewOpen ? "soft" : "ghost"}
+                icon="layers"
+                label={t("معاينة المسار", "Flow preview")}
+                onClick={() => setPreviewOpen((value) => !value)}
+              />
+            )}
             <Button sm kind="ghost" icon="eye" label={t("معاينة", "Preview")} disabled={preview.isPending} onClick={() => preview.mutate()} />
             <Button
               sm
@@ -265,7 +276,7 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
         </Alert>
       ) : null}
 
-      {previewOpen ? (
+      {previewOpen && !app ? (
         <ScenarioFlowPanel
           labId={labId}
           scenarioId={scenario.scenario_id}
@@ -279,7 +290,7 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
 
       <div className={tab === "designer" ? "ma-cols" : "ma-cols ma-cols--main-side"}>
         <Card
-          title={tab === "designer" ? t("مصمّم السيناريو", "Scenario designer") : tab === "form" ? t("نموذج السيناريو", "Scenario form") : t("JSON الخام", "Raw JSON")}
+          title={tab === "designer" ? t("مصمّم السيناريو", "Scenario designer") : tab === "form" ? (app ? t("بيانات السيناريو", "Scenario data") : t("نموذج السيناريو", "Scenario form")) : t("JSON الخام", "Raw JSON")}
           actions={
             <span className="ma-cell-flex" style={{ gap: 6 }}>
               {dialogue ? <Button sm kind={tab === "designer" ? "soft" : "ghost"} label={t("المصمّم", "Designer")} onClick={() => setTab("designer")} /> : null}
@@ -298,6 +309,36 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
               focus={focus}
               onChange={(next) => setContent(next as unknown as Record<string, unknown>)}
             />
+          ) : tab === "form" && app ? (
+            <>
+              {appConfig.usage ? (
+                <Alert kind="info" title={t("ما الذي يحتاجه هذا التطبيق", "What this app needs")}>
+                  <span style={{ whiteSpace: "pre-wrap" }}>{appConfig.usage}</span>
+                </Alert>
+              ) : null}
+              {engineDef.isLoading ? (
+                <p className="ma-help">{t("جارٍ تحميل نموذج التطبيق…", "Loading the app's form…")}</p>
+              ) : (
+                <SchemaForm
+                  schema={appSchema}
+                  value={appData}
+                  onChange={(next) => setContent({ ...content, data: (next ?? {}) as Record<string, unknown> })}
+                  issues={issues}
+                  path="/data"
+                />
+              )}
+              {canWrite && appConfig.defaults ? (
+                <div style={{ marginBlockStart: "var(--space-3)" }}>
+                  <Button
+                    sm
+                    kind="ghost"
+                    icon="refresh"
+                    label={t("إعادة بيانات التطبيق الافتراضية", "Reset to the app's defaults")}
+                    onClick={() => setContent({ ...content, data: { ...(appConfig.defaults ?? {}) } })}
+                  />
+                </div>
+              ) : null}
+            </>
           ) : tab === "form" ? (
             <SchemaForm schema={schema} value={content} onChange={(next) => setContent(next as Record<string, unknown>)} issues={issues} />
           ) : (
@@ -309,16 +350,30 @@ export function ScenarioEditor({ labId, labSlug, scenario, engine, engineId, can
             />
           )}
           <p className="ma-help" style={{ marginBlockStart: "var(--space-3)" }}>
-            {t(
-              "النموذج مبني من مخطط المحرّك. الحقول المخفية عن الطلاب معلّمة، ويمكن دائمًا التبديل إلى JSON.",
-              "The form is generated from the engine schema. Learner-hidden fields are marked, and you can always switch to raw JSON.",
-            )}
+            {app
+              ? t(
+                  "هذا المختبر مبني على تطبيق: الصفحات والواجهة والتقييم في محرّك التطبيق، وهذا السيناريو بيانات فقط. لا كود هنا ولا مراجعة كود.",
+                  "This lab runs on an app: the pages, UI and scoring live in the app engine, and this scenario is data only. No code here, and no code review.",
+                )
+              : t(
+                  "النموذج مبني من مخطط المحرّك. الحقول المخفية عن الطلاب معلّمة، ويمكن دائمًا التبديل إلى JSON.",
+                  "The form is generated from the engine schema. Learner-hidden fields are marked, and you can always switch to raw JSON.",
+                )}
           </p>
           {save.error ? <Alert kind="danger" title={t("تعذّر الحفظ", "Save failed")}>{String((save.error as Error).message)}</Alert> : null}
         </Card>
 
         <div>{meta}</div>
       </div>
+
+      {app && engineId ? (
+        <AppPreviewCard
+          engineId={engineId}
+          name={title || key}
+          data={appData}
+          title={t("معاينة السيناريو", "Scenario preview")}
+        />
+      ) : null}
     </>
   );
 }

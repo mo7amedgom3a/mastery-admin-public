@@ -30,7 +30,7 @@ export function ChangeRequestsPage() {
         <AppLink className="ma-link ma-link--plain" to={`/learning/labs/changes/${row.change_request_id}`}>
           <span className="ma-cell-main">{row.target_title || row.target_key}</span>
           <span className="ma-cell-sub">
-            {row.target_type === "lab" ? t("مختبر", "Lab") : t("محرّك", "Engine")} · <bdi>{row.target_key}</bdi>
+            {row.target_type === "lab" ? t("مختبر", "Lab") : row.target_type === "template" ? t("قالب واجهة", "UI template") : t("محرّك", "Engine")} · <bdi>{row.target_key}</bdi>
             {row.base_version_no ? ` · ${t(`فوق v${row.base_version_no}`, `on top of v${row.base_version_no}`)}` : ` · ${t("أول نشر", "first release")}`}
           </span>
         </AppLink>
@@ -71,8 +71,8 @@ export function ChangeRequestsPage() {
         back={{ href: "/learning/labs", label: t("المختبرات", "Labs") }}
         title={t("طلبات المراجعة", "Review requests")}
         sub={t(
-          "مسودات مختبرات ومحرّكات تنتظر النشر، غالبًا من عملاء الذكاء الاصطناعي. كل طلب اجتاز فحص الجودة عند فتحه، والاعتماد ينشر المسودة كما رُوجعت بالضبط.",
-          "Lab and engine drafts waiting to be published, often from AI clients. Every request passed the quality check when it was opened; approving publishes exactly the reviewed draft.",
+          "مسودات مختبرات ومحرّكات وقوالب واجهات تنتظر النشر، غالبًا من عملاء الذكاء الاصطناعي. كل طلب اجتاز فحص الجودة عند فتحه، والاعتماد ينشر المسودة كما رُوجعت بالضبط.",
+          "Lab, engine and UI template drafts waiting to be published, often from AI clients. Every request passed the quality check when it was opened; approving publishes exactly the reviewed draft.",
         )}
       />
       <div className="ma-cell-flex" style={{ gap: 6, flexWrap: "wrap" }} role="group" aria-label={t("تصفية بالحالة", "Filter by status")}>

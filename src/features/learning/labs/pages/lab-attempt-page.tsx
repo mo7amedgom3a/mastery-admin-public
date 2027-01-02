@@ -8,6 +8,7 @@ import {
   labsQueries,
   overrideAttemptScore,
   voidAttempt,
+  type LabAiJudgement,
   type LabAttempt,
 } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -17,6 +18,7 @@ import { Alert, Badge, Button, Card, Dl, ErrorAlert, Field, Kpi, Loading, PageHe
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 
+import { JudgementList } from "../components/ai-live-panel";
 import { ATTEMPT_STATUS, READINESS } from "../model";
 
 export function LabAttemptPage() {
@@ -157,6 +159,8 @@ function AttemptBody({ labId, attempt }: { labId: string; attempt: LabAttempt })
             )}
           </Card>
 
+          <AiAttemptCard attempt={attempt} />
+
           <Card title={t("الأحداث المكثّفة", "Compacted actions")}>
             {attempt.actions?.length ? (
               <textarea className="ma-input ma-textarea" rows={12} dir="ltr" readOnly value={JSON.stringify(attempt.actions, null, 2)} />
@@ -264,3 +268,92 @@ function AttemptBody({ labId, attempt }: { labId: string; attempt: LabAttempt })
 }
 
 export default LabAttemptPage;
+
+type ActionRow = { type?: string; payload?: Record<string, unknown> };
+type AiResult = { mode?: string | null; judgements?: LabAiJudgement[]; feedback?: string | null };
+
+/**
+ * The AI side of an attempt: what the learner wrote to each live character and what it answered,
+ * the answers handed in, how each was graded (with the learner's words quoted as proof) and the
+ * written review. Nothing shows for a lab without live AI.
+ */
+function AiAttemptCard({ attempt }: { attempt: LabAttempt }) {
+  const t = useT();
+  const actions = ((attempt.actions ?? []) as ActionRow[]).filter((action) => action && typeof action === "object");
+  const turns = actions.filter((action) => action.type === "ai.turn" && action.payload);
+  // A hand-in sent again replaces the earlier one: the last text per key is what was graded.
+  const handIns = new Map<string, string>();
+  for (const action of actions) {
+    if (action.type === "submit" && action.payload && typeof action.payload.key === "string") handIns.set(action.payload.key, String(action.payload.value ?? ""));
+  }
+  const ai = ((attempt as { result?: { ai?: AiResult | null } | null }).result?.ai ?? null) as AiResult | null;
+  const judgements = ai?.judgements ?? [];
+  if (!turns.length && !handIns.size && !judgements.length && !ai?.feedback) return null;
+  const personas = [...new Set(turns.map((turn) => String(turn.payload?.persona ?? "")))];
+  return (
+    <Card title={t("الذكاء الحي: المحادثات والتقييم", "Live AI: conversations and grading")}>
+      <div style={{ display: "grid", gap: "var(--space-4)" }}>
+        <span className="ma-help">
+          {ai?.mode === "live"
+            ? t("لُعبت بنموذج حي؛ استُخدمت نقاط المتدرّب.", "Played with a live model; the learner's points were used.")
+            : ai?.mode === "scripted"
+              ? t("لُعبت بالردود المكتوبة مسبقًا (بلا نموذج ولا نقاط).", "Played with the scripted replies (no model, no points).")
+              : null}
+        </span>
+        {personas.map((persona) => (
+          <div key={persona} style={{ display: "grid", gap: "var(--space-2)" }}>
+            <strong>
+              {t("محادثة مع", "Conversation with")} <bdi>{persona}</bdi>
+            </strong>
+            {turns
+              .filter((turn) => String(turn.payload?.persona ?? "") === persona)
+              .map((turn, index) => {
+                const fired = Array.isArray(turn.payload?._signals) ? (turn.payload._signals as unknown[]).map(String) : [];
+                const mode = String(turn.payload?.mode ?? "");
+                return (
+                  <div key={index} style={{ display: "grid", gap: "var(--space-1)" }}>
+                    <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                      <strong>{t("المتدرّب", "Learner")}: </strong>
+                      {String(turn.payload?.text ?? "")}
+                    </p>
+                    <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                      <strong>
+                        <bdi>{persona}</bdi>:{" "}
+                      </strong>
+                      {String(turn.payload?.reply ?? "")}
+                    </p>
+                    {fired.length || (mode && mode !== "live") ? (
+                      <span className="ma-help">
+                        {mode === "scripted" ? t("رد مكتوب مسبقًا", "Scripted reply") : mode === "off_scene" ? t("رسالة خارج الموقف (لم تُحسب)", "Off-scene message (not counted)") : ""}
+                        {fired.length ? `${mode && mode !== "live" ? " · " : ""}${t("إشارات", "signals")}: ${fired.join(", ")}` : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+          </div>
+        ))}
+        {[...handIns.entries()].map(([key, text]) => (
+          <div key={key} style={{ display: "grid", gap: "var(--space-1)" }}>
+            <strong>
+              {t("إجابة مكتوبة", "Hand-in")}: <bdi>{key}</bdi>
+            </strong>
+            <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{text}</p>
+          </div>
+        ))}
+        {judgements.length ? (
+          <div style={{ display: "grid", gap: "var(--space-2)" }}>
+            <strong>{t("تقييم الذكاء الاصطناعي", "AI grading")}</strong>
+            <JudgementList judgements={judgements} />
+          </div>
+        ) : null}
+        {ai?.feedback ? (
+          <div style={{ display: "grid", gap: "var(--space-1)" }}>
+            <strong>{t("المراجعة المكتوبة للمتدرّب", "Written review shown to the learner")}</strong>
+            <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{ai.feedback}</p>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}

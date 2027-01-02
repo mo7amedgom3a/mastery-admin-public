@@ -108,12 +108,16 @@ export type BlockDocumentContent = {
   variables?: unknown[];
   /** Outcome rubric: dimension scores computed from the final state, verdicts and highlights. */
   rubric?: unknown;
+  /** Live AI: characters a model plays, the answers handed in for AI grading, the written review. */
+  ai?: unknown;
   /** What custom UI may report (`lab.emit`): payload shape, limits and the effects the server applies. */
   events?: unknown[];
   /** Numbers computed by the server from the state with a formula (`metric.<id>`). */
   metrics?: unknown[];
   /** Declared playthroughs: action lists with the result they must give (the quality check plays them). */
   runs?: unknown[];
+  /** The lab's own result screen: one of `pages`, shown when the run ends and never as a step. */
+  result?: { page: string; standard?: boolean } | null;
 };
 export type ScenarioHistory = SuccessResponse<HistoryOp>;
 export type ScenarioSnapshot = SuccessResponse<SnapshotOp>;

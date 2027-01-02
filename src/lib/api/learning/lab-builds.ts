@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import type { AgentFormField } from "@/lib/api/agents/agents";
 import { apiGet, apiPost } from "@/lib/api/client";
 
 /**
@@ -39,6 +40,8 @@ export type LabBuild = {
   question?: string | null;
   /** `agent`: the agent's own words. The others are asked by the build itself and worded by the page. */
   question_kind?: "agent" | "no_lab" | "check_errors" | "no_change_request" | null;
+  /** The agent's questions as a form; `question` says the same in words. */
+  question_form?: { intro: string; fields: AgentFormField[] } | null;
   answer?: string | null;
   summary?: string | null;
   error?: string | null;

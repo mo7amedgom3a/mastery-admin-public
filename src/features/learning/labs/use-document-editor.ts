@@ -235,6 +235,26 @@ export function useDocumentEditor({ labId, scenarioKey, initial, canWrite, onSav
     setSaveState("saved");
   }, []);
 
+  /**
+   * A change the server makes to the document (putting a UI template on a page): local edits are
+   * saved first, `run` gets the saved revision, and its answer becomes the new baseline.
+   */
+  const serverEdit = useCallback(
+    async (run: (revision: number) => Promise<BlockDocument>): Promise<BlockDocument> => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        await flush();
+        if (!savingRef.current && (!dirtyRef.current || conflictRef.current)) break;
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      if (dirtyRef.current || conflictRef.current || savingRef.current) throw new Error("unsaved");
+      const next = await run(revisionRef.current);
+      replace(next);
+      onSavedRef.current?.(next);
+      return next;
+    },
+    [flush, replace],
+  );
+
   return {
     doc,
     revision,
@@ -252,6 +272,7 @@ export function useDocumentEditor({ labId, scenarioKey, initial, canWrite, onSav
     reload,
     overwrite,
     replace,
+    serverEdit,
   };
 }
 

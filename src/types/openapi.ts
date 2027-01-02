@@ -28768,7 +28768,7 @@ export interface components {
              * Target Type
              * @enum {string}
              */
-            target_type: "lab" | "engine";
+            target_type: "lab" | "engine" | "template";
             /**
              * Target Id
              * Format: uuid
@@ -51357,6 +51357,27 @@ export interface components {
             scenarios: {
                 [key: string]: unknown;
             }[];
+            /** Events */
+            events?: {
+                [key: string]: unknown;
+            }[];
+            /** Variables */
+            variables?: {
+                [key: string]: unknown;
+            }[];
+            /** Metrics */
+            metrics?: {
+                [key: string]: unknown;
+            }[];
+            /** Score Percentiles */
+            score_percentiles?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Runs Measured
+             * @default 0
+             */
+            runs_measured?: number;
         };
         /** ImportIn */
         app__modules__labs__presentation__schemas__ImportIn: {

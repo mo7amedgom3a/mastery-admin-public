@@ -6,9 +6,11 @@ import {
   archiveLab,
   convertLabToBlocks,
   duplicateLab,
+  labEngineKeys,
   labsKeys,
   previewLab,
   publishLab,
+  saveAppFromLab,
   unpublishLab,
   type LabDetail,
 } from "@/lib/api";
@@ -40,6 +42,10 @@ export function LabActions({ detail, compact = false }: { detail: LabDetail; com
   const [converting, setConverting] = useState(false);
   const [convertSlug, setConvertSlug] = useState(`${lab.slug}-blocks`);
   const [convertTitle, setConvertTitle] = useState(`${lab.title} (بلوكات)`);
+  const [savingApp, setSavingApp] = useState(false);
+  const [appKey, setAppKey] = useState(`${lab.slug}-app`.slice(0, 60));
+  const [appName, setAppName] = useState(lab.title);
+  const [appUsage, setAppUsage] = useState("");
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: labsKeys.all });
 
@@ -79,6 +85,21 @@ export function LabActions({ detail, compact = false }: { detail: LabDetail; com
       toast.success(t("أُنشئت نسخة بلوكات قابلة للتحرير", "A composable blocks copy was created"));
       void refresh();
       navigate(`/learning/labs/${copy.lab.lab_id}/edit?tab=builder`);
+    },
+  });
+  const saveApp = useMutation({
+    mutationFn: () =>
+      saveAppFromLab({
+        lab_id: lab.lab_id,
+        key: slugify(appKey),
+        name: { ar: appName.trim() || lab.title },
+        usage: appUsage.trim() || null,
+      }),
+    onSuccess: (engine) => {
+      setSavingApp(false);
+      toast.success(t("حُفظ المختبر كتطبيق", "The lab was saved as an app"));
+      void queryClient.invalidateQueries({ queryKey: labEngineKeys.all });
+      navigate(`/learning/labs/engines/${engine.engine.engine_id}?tab=runtime`);
     },
   });
   const archive = useMutation({
@@ -139,6 +160,9 @@ export function LabActions({ detail, compact = false }: { detail: LabDetail; com
           {lab.engine_key === "schema" ? (
             <Button sm kind="ghost" label={t("تحويل إلى بلوكات", "Convert to blocks")} onClick={() => setConverting(true)} />
           ) : null}
+          {lab.engine_key === "blocks" && !compact ? (
+            <Button sm kind="ghost" label={t("حفظ كتطبيق", "Save as app")} onClick={() => setSavingApp(true)} />
+          ) : null}
           {!compact && lab.status !== "archived" && can("labs.delete") ? (
             <Button sm kind="ghost" label={t("أرشفة", "Archive")} onClick={() => setArchiving(true)} />
           ) : null}
@@ -185,6 +209,39 @@ export function LabActions({ detail, compact = false }: { detail: LabDetail; com
           />
         ) : null}
         {publish.error ? <ErrorAlert error={publish.error} /> : null}
+      </Modal>
+
+      <Modal
+        open={savingApp}
+        onOpenChange={setSavingApp}
+        title={t("حفظ المختبر كتطبيق", "Save the lab as an app")}
+        description={t(
+          "يصبح هذا المختبر محرّك تطبيق قابلًا لإعادة الاستخدام: صفحاته وواجهته وحالته وتقييمه تُحفظ مرة واحدة، وكل مختبر يُبنى عليه بعدها يحمل بيانات فقط تُملأ في نموذج. المختبر نفسه لا يتغيّر. نموذج البيانات يُقرأ من بيانات الواجهات المخصّصة، وتعدّله بعد الحفظ في صفحة المحرّك.",
+          "This lab becomes a reusable app engine: its pages, UI, state and scoring are saved once, and every lab built on it afterwards holds only data, filled in a form. The lab itself does not change. The data form is read off the custom UI's own data; you can edit it on the engine page afterwards.",
+        )}
+        footer={
+          <>
+            <Button kind="ghost" label={t("إلغاء", "Cancel")} onClick={() => setSavingApp(false)} />
+            <Button
+              kind="primary"
+              label={saveApp.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ كتطبيق", "Save as app")}
+              disabled={saveApp.isPending || !appKey.trim()}
+              onClick={() => saveApp.mutate()}
+            />
+          </>
+        }
+      >
+        <Field id="app-key" label={t("مفتاح المحرّك", "Engine key")} value={appKey} dir="ltr" onChange={setAppKey} />
+        <Field id="app-name" label={t("اسم التطبيق", "App name")} value={appName} onChange={setAppName} />
+        <Field
+          id="app-usage-new"
+          type="textarea"
+          rows={3}
+          label={t("ما الذي يدرّب عليه وماذا يفعل كل إعداد (اختياري)", "What it trains and what each setting does (optional)")}
+          value={appUsage}
+          onChange={setAppUsage}
+        />
+        {saveApp.error ? <ErrorAlert error={saveApp.error} /> : null}
       </Modal>
 
       <Modal

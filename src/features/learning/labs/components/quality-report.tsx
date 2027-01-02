@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { checkEngineDef, checkLab, labAiQueries, type ExploreSummary, type QualityCheck } from "@/lib/api";
+import { checkEngineDef, checkLab, checkUiTemplate, labAiQueries, type ExploreSummary, type QualityCheck } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, ErrorAlert } from "@/components/ui/kit";
@@ -101,10 +101,10 @@ export function QualityReport({ report }: { report: QualityCheck }) {
 }
 
 /** "Quality check" action: runs the deterministic gate (validation + style rules + exploration). */
-export function QualityCheckButton({ target, id, sm = true }: { target: "lab" | "engine"; id: string; sm?: boolean }) {
+export function QualityCheckButton({ target, id, sm = true }: { target: "lab" | "engine" | "template"; id: string; sm?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const check = useMutation({ mutationFn: () => (target === "lab" ? checkLab(id) : checkEngineDef(id)) });
+  const check = useMutation({ mutationFn: () => (target === "lab" ? checkLab(id) : target === "engine" ? checkEngineDef(id) : checkUiTemplate(id)) });
   return (
     <>
       <Button

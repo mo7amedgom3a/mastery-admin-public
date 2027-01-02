@@ -7,13 +7,16 @@ import {
   getEngineDefVersion,
   labEngineKeys,
   labEngineQueries,
+  labAiKeys,
   publishEngineDef,
+  requestEnginePublish,
   restoreEngineDef,
   saveEngineDraft,
   setEngineDefStatus,
   testEngineDef,
   updateEngineDef,
   validateEngineDef,
+  type AppEngineConfig,
   type EngineConstraint,
   type EngineDefDetail,
   type EngineDefinitionDoc,
@@ -27,11 +30,13 @@ import { can } from "@/lib/permissions";
 import { AppLink } from "@/components/ui/app-link";
 import { Alert, Badge, Button, Card, Dl, Empty, ErrorAlert, Field, FormActions, Loading, PageHead } from "@/components/ui/kit";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 
 import { COLORS } from "../model";
 import { CONSTRAINT_TYPES, ENGINE_STATUS, ICONS, SYSTEM_BADGE, engineName, normalizeDefinition } from "../engine-model";
 import { IssueList, SchemaForm, type JsonSchema, type SchemaIssue } from "../schema-form";
+import { AppEngineConfigTab } from "../components/app-engine-config";
 import { DialogueEditor } from "../components/dialogue-editor";
 import { EngineFlowPanel } from "../graph/engine-flow-panel";
 import { OpenReviewLink, QualityCheckButton } from "../components/quality-report";
@@ -52,6 +57,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const DEFINITION_TABS: Tab[] = ["flow", "context", "runtime", "personas", "constraints", "scoring", "starter"];
+// An app engine (runtime `app`) carries its pages, scoring and people inside the app itself.
+const APP_HIDDEN: Tab[] = ["flow", "personas", "constraints", "scoring", "test"];
 
 export function EngineStudioPage() {
   const { engineId = "" } = useParams();
@@ -68,7 +75,8 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
   const [params, setParams] = useSearchParams();
   const engine = detail.engine;
   const system = engine.is_system;
-  const tab = (params.get("tab") as Tab | null) ?? (system ? "basics" : "context");
+  const appEngine = engine.runtime_key === "app" && !system;
+  const tab = (params.get("tab") as Tab | null) ?? (system ? "basics" : appEngine ? "runtime" : "context");
   const canWrite = can("labs.write") && !system;
   const canPublish = can("labs.publish") && !system;
   const personas = useQuery(labEngineQueries.personas({ status: "active" }));
@@ -77,6 +85,8 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
   const [baseline, setBaseline] = useState(() => JSON.stringify(normalizeDefinition(detail.definition)));
   const [report, setReport] = useState<SchemaIssue[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [summary, setSummary] = useState("");
   const dirty = JSON.stringify(definition) !== baseline;
   const set = (patch: Partial<EngineDefinitionDoc>) => setDefinition((current) => ({ ...current, ...patch }));
   const issues: SchemaIssue[] = report ?? (detail.issues ?? []).map((issue) => ({ path: issue.path, message: issue.message, level: issue.level }));
@@ -118,6 +128,16 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
       void refresh();
     },
   });
+  // An app engine holds code: a person reads it and tries it on the change request page.
+  const request = useMutation({
+    mutationFn: () => requestEnginePublish(engine.engine_id, summary.trim()),
+    onSuccess: (change) => {
+      setRequesting(false);
+      void refresh();
+      void queryClient.invalidateQueries({ queryKey: labAiKeys.all });
+      navigate(`/learning/labs/changes/${change.change_request_id}`);
+    },
+  });
   const archive = useMutation({
     mutationFn: () => setEngineDefStatus(engine.engine_id, engine.status === "archived" ? "draft" : "archived"),
     onSuccess: () => void refresh(),
@@ -155,7 +175,11 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
             {!system ? <Button sm kind="ghost" label={t("تحقق", "Validate")} disabled={validate.isPending} onClick={() => validate.mutate()} /> : null}
             {!system ? <QualityCheckButton target="engine" id={engine.engine_id} /> : null}
             {canWrite ? <Button sm kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : t("حفظ المسودة", "Save draft")} disabled={!dirty || save.isPending} onClick={() => save.mutate()} /> : null}
-            {canPublish ? (
+            {appEngine ? (
+              canWrite ? (
+                <Button sm kind="soft" icon="send" label={t("طلب النشر", "Request publishing")} disabled={dirty || !detail.has_unpublished_changes} onClick={() => setRequesting(true)} />
+              ) : null
+            ) : canPublish ? (
               <Button sm kind="soft" icon="send" label={publish.isPending ? t("جارٍ النشر…", "Publishing…") : t("نشر", "Publish")} disabled={dirty || publish.isPending || !detail.has_unpublished_changes} onClick={() => publish.mutate()} />
             ) : null}
             <Button sm kind="ghost" icon="copy" label={t("نسخ كمحرّك جديد", "Duplicate")} href={`/learning/labs/engines/new?copy=${engine.engine_id}`} />
@@ -171,7 +195,7 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
       ) : null}
 
       <nav className="ma-pagetabs" aria-label={t("أقسام المحرّك", "Engine sections")}>
-        {TABS.filter(([slug]) => !system || slug === "basics" || slug === "flow" || slug === "usage").map(([slug, label]) => (
+        {TABS.filter(([slug]) => (!system || slug === "basics" || slug === "flow" || slug === "usage") && !(appEngine && APP_HIDDEN.includes(slug))).map(([slug, label]) => (
           <button
             key={slug}
             type="button"
@@ -180,7 +204,7 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
             onClick={() => setTab(slug)}
             style={{ background: "none", border: 0, cursor: "pointer", font: "inherit", color: "inherit", padding: "inherit", borderBlockEnd: slug === tab ? "2px solid var(--accent)" : "2px solid transparent" }}
           >
-            {t(label.ar, label.en)}
+            {appEngine && slug === "runtime" ? t("التطبيق", "The app") : t(label.ar, label.en)}
           </button>
         ))}
       </nav>
@@ -250,7 +274,18 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
         </Card>
       ) : null}
 
-      {tab === "runtime" ? (
+      {tab === "runtime" && appEngine ? (
+        <AppEngineConfigTab
+          engineId={engine.engine_id}
+          name={engineName(engine)}
+          definition={definition as unknown as Record<string, unknown>}
+          config={definition.config as AppEngineConfig}
+          issues={issues}
+          canWrite={canWrite}
+          dirty={dirty}
+          onChange={(config) => set({ config: config as Record<string, unknown> })}
+        />
+      ) : tab === "runtime" ? (
         <Card title={t("إعدادات التشغيل", "Runtime config")}>
           <p className="ma-help">
             {t(
@@ -311,6 +346,33 @@ function Studio({ detail }: { detail: EngineDefDetail }) {
       {tab === "test" ? <TestTab engineId={engine.engine_id} definition={definition} dirty={dirty} /> : null}
       {tab === "versions" ? <VersionsTab engineId={engine.engine_id} canWrite={canWrite} /> : null}
       {tab === "usage" ? <UsageTab engineId={engine.engine_id} /> : null}
+
+      <Modal
+        open={requesting}
+        onOpenChange={setRequesting}
+        title={t("إرسال التطبيق للمراجعة", "Send the app for review")}
+        description={t(
+          "يُفحص التطبيق آليًّا ويراجع الذكاء الاصطناعي الكود الآن، ثم يقرأ شخص يملك صلاحية النشر الكود كاملًا ويجرّب المعاينة ويعتمد. بعدها تُبنى المختبرات على هذا الإصدار دون مراجعة كود ثانية.",
+          "The app is checked automatically and its code reviewed by AI now. Then a person with the publish permission reads the full code, tries the preview and approves. After that, labs are built on this version with no second code review.",
+        )}
+        footer={
+          <>
+            <Button kind="ghost" label={t("إلغاء", "Cancel")} onClick={() => setRequesting(false)} />
+            <Button kind="primary" label={request.isPending ? t("جارٍ الفحص والمراجعة…", "Checking and reviewing…") : t("إرسال", "Send")} disabled={request.isPending || summary.trim().length < 10} onClick={() => request.mutate()} />
+          </>
+        }
+      >
+        <Field
+          id="engine-request-summary"
+          type="textarea"
+          rows={4}
+          label={t("ملخّص للمراجِع", "Summary for the reviewer")}
+          hint={t("ما الذي بُني أو تغيّر، وما الذي يستحق نظرة دقيقة (10 أحرف على الأقل).", "What was built or changed, and what deserves a close look (at least 10 characters).")}
+          value={summary}
+          onChange={setSummary}
+        />
+        {request.error ? <ErrorAlert error={request.error} /> : null}
+      </Modal>
 
       <ConfirmModal
         open={confirmDelete}

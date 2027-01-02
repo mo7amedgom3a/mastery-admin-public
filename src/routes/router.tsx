@@ -136,6 +136,8 @@ import EngineNewPage from "@/features/learning/labs/pages/engine-new-page";
 import EngineStudioPage from "@/features/learning/labs/pages/engine-studio-page";
 import PersonasPage from "@/features/learning/labs/pages/personas-page";
 import PersonaEditorPage from "@/features/learning/labs/pages/persona-editor-page";
+import UiTemplatesPage from "@/features/learning/labs/pages/ui-templates-page";
+import UiTemplateStudioPage from "@/features/learning/labs/pages/ui-template-studio-page";
 import LabDetailPage from "@/features/learning/labs/pages/lab-detail-page";
 import LabStudioPage from "@/features/learning/labs/pages/lab-studio-page";
 import LabAttemptsPage from "@/features/learning/labs/pages/lab-attempts-page";
@@ -258,6 +260,9 @@ export const ROUTER = createBrowserRouter([
       { path: "learning/labs/personas", element: <PersonasPage /> },
       { path: "learning/labs/personas/new", element: <RequireScope permission="labs.write"><PersonaEditorPage /></RequireScope> },
       { path: "learning/labs/personas/:personaId", element: <PersonaEditorPage /> },
+      // UI templates: custom lab UI written once, approved once, used in many labs.
+      { path: "learning/labs/templates", element: <UiTemplatesPage /> },
+      { path: "learning/labs/templates/:templateId", element: <UiTemplateStudioPage /> },
       { path: "learning/labs/runtimes", element: <LabsCatalogPage /> },
       // Publish review requests (AI-authored drafts) and AI access tokens for MCP clients.
       { path: "learning/labs/changes", element: <ChangeRequestsPage /> },

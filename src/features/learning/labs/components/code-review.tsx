@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { labsQueries, type ChangeRequest } from "@/lib/api";
+import { getEngineDefVersion, labEngineKeys, labEngineQueries, labUiTemplateQueries, labsQueries, type ChangeRequest } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Alert, Badge, Button, Card, type BadgeDef } from "@/components/ui/kit";
 import { HtmlEditor } from "@/features/emails/components/html-editor";
 
 import { SURFACE_SETTINGS, codeUnits, lineDiff, type CodeStatus, type CodeUnit, type DiffLine } from "../ai-model";
+import { AppPreviewCard } from "./app-preview";
 import { LabPreviewCard } from "./lab-preview-card";
+import { TemplatePreviewCard } from "./template-preview";
 
 const STATUS: Record<CodeStatus, BadgeDef> = {
   added: { label: { ar: "كود جديد", en: "New code" }, tone: "warning" },
@@ -80,10 +82,13 @@ function CodeDiff({ before, after }: { before: string; after: string }) {
 
 type View = "diff" | "after" | "before";
 
-function CodeUnitView({ unit, showScenario }: { unit: CodeUnit; showScenario: boolean }) {
+const FROM_TEMPLATE: BadgeDef = { label: { ar: "كود قالب معتمد", en: "Approved template code" }, tone: "success" };
+
+/** `approved`: the block is an unchanged copy of an approved UI template version (the server checked). */
+function CodeUnitView({ unit, showScenario, approved, where = true }: { unit: CodeUnit; showScenario: boolean; approved?: KnownCode; where?: boolean }) {
   const t = useT();
   const [view, setView] = useState<View>(unit.status === "changed" ? "diff" : unit.status === "removed" ? "before" : "after");
-  const [open, setOpen] = useState(unit.status === "added" || unit.status === "changed");
+  const [open, setOpen] = useState(!approved && (unit.status === "added" || unit.status === "changed"));
   const code = unit.after ?? unit.before ?? "";
   const views: [View, string][] = [];
   if (unit.status === "changed") views.push(["diff", t("الفرق", "Diff")]);
@@ -97,11 +102,13 @@ function CodeUnitView({ unit, showScenario }: { unit: CodeUnit; showScenario: bo
       <div className="ma-cell-flex" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <span className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap" }}>
           <Badge def={STATUS[unit.status]} />
+          {approved && !settings ? <Badge def={FROM_TEMPLATE} /> : null}
           <strong><bdi dir="ltr">{name}</bdi></strong>
           <span className="ma-help">
-            {t("القسم", "Section")}: <bdi>{unit.pageTitle}</bdi>
+            {approved ? <><bdi dir="ltr">{approved.template}</bdi> v{approved.version} · </> : null}
+            {where ? <>{t("القسم", "Section")}: <bdi>{unit.pageTitle}</bdi></> : null}
             {showScenario ? <> · {t("السيناريو", "Scenario")}: <bdi dir="ltr">{unit.scenario}</bdi></> : null}
-            {" · "}
+            {where ? " · " : null}
             <span className="ma-num">{t(`${code.length.toLocaleString("en")} حرف · ${code.split("\n").length} سطر`, `${code.length.toLocaleString("en")} chars · ${code.split("\n").length} lines`)}</span>
           </span>
         </span>
@@ -143,8 +150,11 @@ function CodeUnitView({ unit, showScenario }: { unit: CodeUnit; showScenario: bo
 
 /** `check_report.code_review`: the AI review the server ran when the request was opened. */
 type AiFinding = { severity: "block" | "warn" | "info"; category: string; block_id: string; file?: string; quote?: string; quote_found?: boolean; explanation: string };
+type KnownCode = { scenario: string; block_id: string; template: string; version: number };
 type AiReview = {
-  status: "reviewed" | "unavailable" | "too_large" | "off" | "none";
+  status: "reviewed" | "unavailable" | "too_large" | "off" | "none" | "known";
+  /** Blocks whose code is an unchanged copy of an approved UI template version: not reviewed again. */
+  known?: KnownCode[];
   verdict: "pass" | "warn" | "block" | null;
   summary?: string;
   findings?: AiFinding[];
@@ -156,6 +166,7 @@ const AI_VERDICT: Record<string, BadgeDef> = {
   warn: { label: { ar: "المراجعة الآلية: ملاحظات تحتاج نظرك", en: "AI review: points to look at" }, tone: "warning" },
   block: { label: { ar: "المراجعة الآلية: مشكلة مانعة", en: "AI review: blocking problem" }, tone: "danger" },
   none: { label: { ar: "لم تُجرَ مراجعة آلية", en: "No AI review ran" }, tone: "warning" },
+  known: { label: { ar: "كل الكود من قوالب معتمدة: لا جديد للمراجعة", en: "All code is from approved templates: nothing new to review" }, tone: "success" },
 };
 
 const AI_SEVERITY: Record<AiFinding["severity"], BadgeDef> = {
@@ -187,7 +198,7 @@ function AiReviewNote({ review }: { review: AiReview | null }) {
   return (
     <section className="ma-code-unit" aria-label={t("المراجعة الآلية للكود", "AI code review")}>
       <div className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Badge def={AI_VERDICT[reviewed ? review.verdict ?? "pass" : "none"]} />
+        <Badge def={AI_VERDICT[reviewed ? review.verdict ?? "pass" : review.status === "known" ? "known" : "none"]} />
         {review.model ? <span className="ma-help"><bdi dir="ltr">{review.model}</bdi></span> : null}
       </div>
       {review.summary ? <p className="ma-help" style={{ marginBlock: 6 }}><bdi dir="auto">{review.summary}</bdi></p> : null}
@@ -255,15 +266,21 @@ export function CodeReview({ request, onState }: { request: ChangeRequest; onSta
     return out;
   }, [draft.data, published.data]);
 
+  const aiReview = ((request.check_report as { code_review?: AiReview } | null | undefined)?.code_review ?? null) as AiReview | null;
+  // The files of an unchanged copy of an approved template were read when the template was approved.
+  // Its settings are this lab's own and still count.
+  const known = useMemo(() => new Map((aiReview?.known ?? []).map((item) => [`${item.scenario}/${item.block_id}`, item])), [aiReview]);
+  const approvedOf = (unit: CodeUnit) => known.get(`${unit.scenario}/${unit.blockId}`);
   const loading = draft.isLoading || (!!base && published.isLoading);
-  const pendingUnits = units.filter((unit) => unit.status === "added" || unit.status === "changed");
+  const pendingUnits = units.filter(
+    (unit) => (unit.status === "added" || unit.status === "changed") && !(approvedOf(unit) && unit.file !== SURFACE_SETTINGS),
+  );
   const pending = pendingUnits.length;
   useEffect(() => {
     onState({ loading, pending, previewed });
   }, [loading, pending, previewed, onState]);
 
   if (!draft.data) return null;
-  const aiReview = ((request.check_report as { code_review?: AiReview } | null | undefined)?.code_review ?? null) as AiReview | null;
   const first = pendingUnits[0] ?? units.find((unit) => unit.status !== "removed");
   const manyScenarios = new Set(units.map((unit) => unit.scenario)).size > 1;
   const mustOpen = pending > 0 && request.status === "open";
@@ -283,7 +300,7 @@ export function CodeReview({ request, onState }: { request: ChangeRequest; onSta
             <p className="ma-help">{t("الكود المخصّص في هذا المختبر لم يتغيّر منذ الإصدار المنشور.", "The custom code in this lab has not changed since the published version.")}</p>
           )}
           <AiReviewNote review={aiReview} />
-          {units.map((unit) => <CodeUnitView key={unit.key} unit={unit} showScenario={manyScenarios} />)}
+          {units.map((unit) => <CodeUnitView key={unit.key} unit={unit} showScenario={manyScenarios} approved={approvedOf(unit)} />)}
         </Card>
       ) : null}
 
@@ -299,6 +316,164 @@ export function CodeReview({ request, onState }: { request: ChangeRequest; onSta
         </Card>
       ) : (
         <LabPreviewCard detail={draft.data} start={first ? { scenario: first.scenario, page: first.pageId } : undefined} />
+      )}
+    </>
+  );
+}
+
+/**
+ * The code of an app engine publish request (runtime `app`): every custom UI file of the app in full,
+ * a line diff against the approved version it replaces, and the draft running in the preview on the
+ * app's default data. Approval waits for the preview: this code will run in every lab built on the app.
+ */
+export function EngineCodeReview({ request, onState }: { request: ChangeRequest; onState: (state: CodeReviewState) => void }) {
+  const t = useT();
+  const base = request.base_version_no;
+  const draft = useQuery(labEngineQueries.detail(request.target_id));
+  const published = useQuery({
+    queryKey: [...labEngineKeys.versions(request.target_id), "full", base],
+    queryFn: () => getEngineDefVersion(request.target_id, base ?? 0),
+    enabled: !!base,
+  });
+  const [previewed, setPreviewed] = useState(false);
+  const isApp = draft.data?.engine.runtime_key === "app";
+
+  const units = useMemo(() => {
+    if (!draft.data || !isApp) return [];
+    const appOf = (definition: unknown) => ((definition as { config?: { app?: unknown } } | null | undefined)?.config?.app ?? undefined);
+    const before = (published.data?.definition as { definition?: unknown } | null | undefined)?.definition;
+    return codeUnits("app", appOf(before), appOf(draft.data.definition));
+  }, [draft.data, published.data, isApp]);
+
+  const aiReview = ((request.check_report as { code_review?: AiReview } | null | undefined)?.code_review ?? null) as AiReview | null;
+  const known = useMemo(() => new Map((aiReview?.known ?? []).map((item) => [`${item.scenario}/${item.block_id}`, item])), [aiReview]);
+  const approvedOf = (unit: CodeUnit) => known.get(`${unit.scenario}/${unit.blockId}`);
+  const loading = draft.isLoading || (!!base && published.isLoading);
+  const pending = units.filter(
+    (unit) => (unit.status === "added" || unit.status === "changed") && !(approvedOf(unit) && unit.file !== SURFACE_SETTINGS),
+  ).length;
+  useEffect(() => {
+    onState({ loading, pending, previewed });
+  }, [loading, pending, previewed, onState]);
+
+  if (!draft.data || !isApp) return null;
+  const mustOpen = pending > 0 && request.status === "open";
+  const label = (draft.data.engine.name as { ar?: unknown } | null | undefined)?.ar;
+  const name = typeof label === "string" && label ? label : draft.data.engine.key;
+
+  return (
+    <>
+      <Card title={t(`كود التطبيق (${units.length})`, `App code (${units.length})`)}>
+        {pending ? (
+          <Alert kind="warning" title={t("هذا الكود سيعمل أمام المتدرّبين في كل مختبر مبني على التطبيق", "This code will run in front of learners in every lab built on the app")}>
+            {t(
+              "اقرأ كل ملف كاملًا ثم جرّبه في المعاينة أدناه. بعد اعتمادك تُبنى المختبرات عليه ببيانات فقط دون مراجعة كود ثانية. الكود يعمل في نطاق معزول بلا شبكة ولا ملفات تعريف، والخادم يقبل الأحداث المعلنة فقط؛ لكن العزل لا يمنع واجهة مضلِّلة أو طلب بيانات حسّاسة من المتدرّب. هذا ما تبحث عنه.",
+              "Read every file, then try it in the preview below. After you approve, labs are built on it with data only and no second code review. The code runs on an isolated host with no network or cookies, and the server accepts declared events only. Isolation does not stop a misleading screen or a request for a learner's sensitive data: that is what to look for.",
+            )}
+          </Alert>
+        ) : (
+          <p className="ma-help">{t("كود التطبيق لم يتغيّر منذ الإصدار المعتمد.", "The app's code has not changed since the approved version.")}</p>
+        )}
+        <AiReviewNote review={aiReview} />
+        {units.map((unit) => <CodeUnitView key={unit.key} unit={unit} showScenario={false} approved={approvedOf(unit)} />)}
+      </Card>
+
+      {mustOpen && !previewed ? (
+        <Card title={t("معاينة التطبيق", "App preview")}>
+          <p className="ma-help" style={{ marginBlockStart: 0 }}>
+            {t(
+              "افتح المعاينة وجرّب التطبيق قبل الاعتماد. زر «اعتماد ونشر» يبقى معطّلًا حتى تفتحها.",
+              "Open the preview and try the app before you approve. “Approve & publish” stays off until you do.",
+            )}
+          </p>
+          <Button kind="primary" icon="eye" label={t("فتح المعاينة هنا", "Open the preview here")} onClick={() => setPreviewed(true)} />
+        </Card>
+      ) : (
+        <AppPreviewCard engineId={request.target_id} name={name} data={null} />
+      )}
+    </>
+  );
+}
+
+/** A template's code as one surface block, so its files compare like any other custom code. */
+function templateAsContent(key: string, definition: Record<string, unknown> | null | undefined): unknown {
+  if (!definition) return undefined;
+  const events = Array.isArray(definition.events) ? (definition.events as { name?: unknown }[]).map((event) => String(event?.name ?? "")) : [];
+  return {
+    pages: [
+      {
+        id: "template",
+        title: { ar: key },
+        blocks: [
+          {
+            id: key,
+            type: "surface",
+            props: { scope: definition.scope, files: definition.files, libs: definition.libs, emits: events, expose: definition.expose, data: definition.defaults },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * The code of a UI template publish request: every file in full, a line diff against the approved
+ * version it replaces, and the draft running in the preview. Approval waits for the preview: this
+ * code will run in every lab that uses the template.
+ */
+export function TemplateCodeReview({ request, onState }: { request: ChangeRequest; onState: (state: CodeReviewState) => void }) {
+  const t = useT();
+  const base = request.base_version_no;
+  const draft = useQuery(labUiTemplateQueries.detail(request.target_id));
+  const published = useQuery({ ...labUiTemplateQueries.version(request.target_id, base ?? 0), enabled: !!base });
+  const [previewed, setPreviewed] = useState(false);
+
+  const units = useMemo(() => {
+    if (!draft.data) return [];
+    const key = draft.data.template.key;
+    return codeUnits("template", templateAsContent(key, published.data?.content?.definition as Record<string, unknown> | undefined), templateAsContent(key, draft.data.definition as unknown as Record<string, unknown>));
+  }, [draft.data, published.data]);
+
+  const loading = draft.isLoading || (!!base && published.isLoading);
+  const pending = units.filter((unit) => unit.status === "added" || unit.status === "changed").length;
+  useEffect(() => {
+    onState({ loading, pending, previewed });
+  }, [loading, pending, previewed, onState]);
+  const card = useMemo(() => (draft.data ? { key: draft.data.template.key, name: draft.data.template.name } : null), [draft.data]);
+
+  if (!draft.data || !card) return null;
+  const aiReview = ((request.check_report as { code_review?: AiReview } | null | undefined)?.code_review ?? null) as AiReview | null;
+  const mustOpen = pending > 0 && request.status === "open";
+
+  return (
+    <>
+      <Card title={t(`كود القالب (${units.length})`, `Template code (${units.length})`)}>
+        {pending ? (
+          <Alert kind="warning" title={t("هذا الكود سيعمل أمام المتدرّبين في كل مختبر يستخدم القالب", "This code will run in front of learners in every lab that uses the template")}>
+            {t(
+              "اقرأ كل ملف كاملًا ثم جرّبه في المعاينة أدناه. بعد اعتمادك تستخدمه المختبرات دون مراجعة كود ثانية. الكود يعمل في نطاق معزول بلا شبكة ولا ملفات تعريف، والخادم يقبل الأحداث المعلنة فقط؛ لكن العزل لا يمنع واجهة مضلِّلة أو طلب بيانات حسّاسة من المتدرّب. هذا ما تبحث عنه.",
+              "Read every file, then try it in the preview below. After you approve, labs use it with no second code review. The code runs on an isolated host with no network or cookies, and the server accepts declared events only. Isolation does not stop a misleading screen or a request for a learner's sensitive data: that is what to look for.",
+            )}
+          </Alert>
+        ) : (
+          <p className="ma-help">{t("كود القالب لم يتغيّر منذ الإصدار المعتمد.", "The template's code has not changed since the approved version.")}</p>
+        )}
+        <AiReviewNote review={aiReview} />
+        {units.map((unit) => <CodeUnitView key={unit.key} unit={unit} showScenario={false} where={false} />)}
+      </Card>
+
+      {mustOpen && !previewed ? (
+        <Card title={t("معاينة القالب", "Template preview")}>
+          <p className="ma-help" style={{ marginBlockStart: 0 }}>
+            {t(
+              "افتح المعاينة وجرّب القالب قبل الاعتماد. زر «اعتماد ونشر» يبقى معطّلًا حتى تفتحها.",
+              "Open the preview and try the template before you approve. “Approve & publish” stays off until you do.",
+            )}
+          </p>
+          <Button kind="primary" icon="eye" label={t("فتح المعاينة هنا", "Open the preview here")} onClick={() => setPreviewed(true)} />
+        </Card>
+      ) : (
+        <TemplatePreviewCard card={card} definition={draft.data.definition} />
       )}
     </>
   );

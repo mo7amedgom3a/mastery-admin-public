@@ -10,6 +10,8 @@ import {
   labAiQueries,
   labEngineKeys,
   labEngineQueries,
+  labUiTemplateKeys,
+  labUiTemplateQueries,
   labsKeys,
   labsQueries,
   previewLab,
@@ -29,7 +31,7 @@ import { toast } from "@/components/ui/toast";
 
 import { CHANGE_STATUS, changeTargetHref, fullText, isCut, preview, requesterBadge, structuralDiff, type DiffEntry } from "../ai-model";
 import { storefrontUrl } from "../model";
-import { CodeReview, type CodeReviewState } from "../components/code-review";
+import { CodeReview, EngineCodeReview, TemplateCodeReview, type CodeReviewState } from "../components/code-review";
 import { QualityReport } from "../components/quality-report";
 
 const KIND_TONE: Record<DiffEntry["kind"], string> = { added: "var(--success)", removed: "var(--danger)", changed: "inherit" };
@@ -83,15 +85,19 @@ export function DiffList({ title, entries }: { title: string; entries: DiffEntry
 function ChangesCard({ request }: { request: ChangeRequest }) {
   const t = useT();
   const isLab = request.target_type === "lab";
+  const isEngine = request.target_type === "engine";
+  const isTemplate = request.target_type === "template";
   const base = request.base_version_no;
   const labDraft = useQuery({ ...labsQueries.detail(request.target_id), enabled: isLab });
   const labBase = useQuery({ ...labsQueries.version(request.target_id, base ?? 0), enabled: isLab && !!base });
-  const engineDraft = useQuery({ ...labEngineQueries.detail(request.target_id), enabled: !isLab });
+  const engineDraft = useQuery({ ...labEngineQueries.detail(request.target_id), enabled: isEngine });
   const engineBase = useQuery({
     queryKey: [...labEngineKeys.versions(request.target_id), "full", base],
     queryFn: () => getEngineDefVersion(request.target_id, base ?? 0),
-    enabled: !isLab && !!base,
+    enabled: isEngine && !!base,
   });
+  const templateDraft = useQuery({ ...labUiTemplateQueries.detail(request.target_id), enabled: isTemplate });
+  const templateBase = useQuery({ ...labUiTemplateQueries.version(request.target_id, base ?? 0), enabled: isTemplate && !!base });
 
   const sections = useMemo(() => {
     const out: { title: string; entries: DiffEntry[] }[] = [];
@@ -108,15 +114,37 @@ function ChangesCard({ request }: { request: ChangeRequest }) {
         out.push({ title: t(`سيناريو ${removed.key}`, `Scenario ${removed.key}`), entries: [{ path: "", kind: "removed", before: removed.key }] });
       }
     }
-    if (!isLab && engineDraft.data) {
+    if (isEngine && engineDraft.data) {
       const published = (engineBase.data?.definition ?? {}) as { definition?: unknown };
       out.push({ title: t("تعريف المحرّك", "Engine definition"), entries: structuralDiff(published.definition, engineDraft.data.definition) });
     }
+    if (isTemplate && templateDraft.data) {
+      // The files are compared line by line in the code card; here: the settings form, events and the rest.
+      const withoutFiles = (definition: unknown) => {
+        if (!definition || typeof definition !== "object") return definition;
+        const { files: _files, ...rest } = definition as Record<string, unknown>;
+        return rest;
+      };
+      const published = templateBase.data?.content;
+      const current = templateDraft.data.template;
+      out.push({
+        title: t("بطاقة القالب", "Template card"),
+        entries: structuralDiff(
+          published?.card ? { name: published.card.name, description: published.card.description, category: published.card.category } : undefined,
+          { name: current.name, description: current.description, category: current.category },
+        ),
+      });
+      out.push({ title: t("الإعدادات والأحداث والمتغيّرات", "Settings, events and variables"), entries: structuralDiff(withoutFiles(published?.definition), withoutFiles(templateDraft.data.definition)) });
+    }
     return out;
-  }, [isLab, labDraft.data, labBase.data, engineDraft.data, engineBase.data, t]);
+  }, [isLab, isEngine, isTemplate, labDraft.data, labBase.data, engineDraft.data, engineBase.data, templateDraft.data, templateBase.data, t]);
 
-  const loading = isLab ? labDraft.isLoading || labBase.isLoading : engineDraft.isLoading || engineBase.isLoading;
-  const error = labDraft.error ?? labBase.error ?? engineDraft.error ?? engineBase.error;
+  const loading = isLab
+    ? labDraft.isLoading || labBase.isLoading
+    : isEngine
+      ? engineDraft.isLoading || engineBase.isLoading
+      : templateDraft.isLoading || templateBase.isLoading;
+  const error = labDraft.error ?? labBase.error ?? engineDraft.error ?? engineBase.error ?? templateDraft.error ?? templateBase.error;
   const total = sections.reduce((sum, section) => sum + section.entries.length, 0);
   return (
     <Card
@@ -155,6 +183,7 @@ export function ChangeRequestPage() {
     void queryClient.invalidateQueries({ queryKey: labAiKeys.all });
     void queryClient.invalidateQueries({ queryKey: labsKeys.all });
     void queryClient.invalidateQueries({ queryKey: labEngineKeys.all });
+    void queryClient.invalidateQueries({ queryKey: labUiTemplateKeys.all });
   };
   const approve = useMutation({
     mutationFn: () => approveChangeRequest(changeRequestId, note.trim() || null),
@@ -198,8 +227,15 @@ export function ChangeRequestPage() {
   const open = request.status === "open";
   const report = request.check_report as QualityCheck | null | undefined;
   const isLab = request.target_type === "lab";
+  const isTemplate = request.target_type === "template";
+  const isEngine = request.target_type === "engine";
   // New or changed custom code: a person tries it in the preview on this page before approving.
-  const waitsForPreview = isLab && open && (code.loading || (code.pending > 0 && !code.previewed));
+  const waitsForPreview = open && (code.loading || (code.pending > 0 && !code.previewed));
+  const kind = isLab
+    ? { ar: "مختبر", en: "Lab", request: t("طلب نشر مختبر", "Lab publish request") }
+    : isTemplate
+      ? { ar: "قالب واجهة", en: "UI template", request: t("طلب اعتماد قالب واجهة", "UI template approval request") }
+      : { ar: "محرّك", en: "Engine", request: t("طلب نشر محرّك", "Engine publish request") };
   const canCancel = open && (canPublish || (request.requested_by != null && request.requested_by === me));
 
   return (
@@ -208,7 +244,7 @@ export function ChangeRequestPage() {
         back={{ href: "/learning/labs/changes", label: t("طلبات المراجعة", "Review requests") }}
         title={request.target_title || request.target_key}
         status={<Badge def={CHANGE_STATUS[request.status]} />}
-        sub={isLab ? t("طلب نشر مختبر", "Lab publish request") : t("طلب نشر محرّك", "Engine publish request")}
+        sub={kind.request}
         actions={
           <span className="ma-cell-flex" style={{ gap: 6, flexWrap: "wrap" }}>
             {isLab ? <Button sm kind="ghost" icon="eye" label={t("معاينة المسودة", "Preview draft")} disabled={previewDraft.isPending} onClick={() => previewDraft.mutate()} /> : null}
@@ -248,7 +284,7 @@ export function ChangeRequestPage() {
           rows={[
             [t("الهدف", "Target"), (
               <AppLink key="target" className="ma-link" to={changeTargetHref(request)}>
-                {isLab ? t("مختبر", "Lab") : t("محرّك", "Engine")} · <bdi>{request.target_key}</bdi>
+                {t(kind.ar, kind.en)} · <bdi>{request.target_key}</bdi>
               </AppLink>
             )],
             [t("مقدّم الطلب", "Requested by"), (
@@ -279,6 +315,8 @@ export function ChangeRequestPage() {
       </Card>
 
       {isLab ? <CodeReview request={request} onState={onCodeState} /> : null}
+      {isTemplate ? <TemplateCodeReview request={request} onState={onCodeState} /> : null}
+      {isEngine ? <EngineCodeReview request={request} onState={onCodeState} /> : null}
 
       <ChangesCard request={request} />
 

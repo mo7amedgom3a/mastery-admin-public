@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api/client";
+import type { ChangeRequest } from "@/lib/api/learning/lab-ai";
 import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 
 /**
@@ -116,6 +117,10 @@ export const labEnginePaths = {
   usage: "admin/labs/engine-defs/{engine_id}/usage",
   test: "admin/labs/engine-defs/{engine_id}/test",
   graph: "admin/labs/engine-defs/{engine_id}/graph",
+  fromLab: "admin/labs/engine-defs/from-lab",
+  appPreview: "admin/labs/engine-defs/{engine_id}/app/preview",
+  appPlay: "admin/labs/engine-defs/{engine_id}/app/play",
+  requestPublish: "admin/labs/engine-defs/{engine_id}/request-publish",
   personas: "admin/labs/personas",
   persona: "admin/labs/personas/{persona_id}",
   personaUsage: "admin/labs/personas/{persona_id}/usage",
@@ -177,6 +182,66 @@ export const labEngineQueries = {
       queryFn: () => apiGet<PersonaUsage>(labEnginePaths.personaUsage, { path: { persona_id: personaId } }),
     }),
 };
+
+// ------------------------------------------------------------------ app engines
+
+/**
+ * An app engine (runtime `app`): a whole lab saved as one custom app. Its config holds the app (a
+ * blocks document), the form of one scenario's data and the defaults. A lab on it holds data only.
+ */
+export type AppChrome = "full" | "minimal" | "none";
+export type AppEngineConfig = {
+  chrome?: AppChrome;
+  scenario_schema?: Record<string, unknown>;
+  defaults?: Record<string, unknown>;
+  app?: Record<string, unknown>;
+  scoring?: Record<string, unknown> | null;
+  usage?: string | null;
+  source?: { lab_id: string; lab_slug?: string; scenario_key?: string; draft_revision?: number } | null;
+};
+export type AppFromLabInput = {
+  lab_id: string;
+  scenario_key?: string | null;
+  engine_id?: string | null;
+  key?: string | null;
+  name?: { ar: string; en?: string | null } | null;
+  description?: { ar: string; en?: string | null } | null;
+  scenario_schema?: Record<string, unknown> | null;
+  defaults?: Record<string, unknown> | null;
+  chrome?: AppChrome | null;
+  usage?: string | null;
+};
+export type AppIssue = { path: string; message: string; level: "error" | "warning" | string };
+export type AppPreviewInput = { data?: Record<string, unknown> | null; definition?: Record<string, unknown> | null };
+export type AppPreview = { content: Record<string, unknown>; definition: Record<string, unknown>; errors: AppIssue[]; warnings: AppIssue[] };
+export type AppPlayed = {
+  seed: number;
+  page: string | null;
+  steps: Record<string, unknown>[];
+  state?: Record<string, unknown> | null;
+  scorecard?: Record<string, unknown> | null;
+  result?: Record<string, unknown> | null;
+};
+
+/** Save a blocks lab as an app engine, or (with `engine_id`) update that engine's app from the lab. */
+export function saveAppFromLab(body: AppFromLabInput): Promise<EngineDefDetail> {
+  return apiPost<EngineDefDetail>(labEnginePaths.fromLab, { body });
+}
+
+/** The app with one scenario's data, as the document the preview frame renders, with its check. */
+export function previewAppEngine(engine_id: string, body: AppPreviewInput, signal?: AbortSignal): Promise<AppPreview> {
+  return apiPost<AppPreview>(labEnginePaths.appPreview, { path: { engine_id }, body, signal });
+}
+
+/** Play learner actions on the app through the real engine and scorer. Nothing is saved. */
+export function playAppEngine(engine_id: string, body: AppPreviewInput & { actions: Record<string, unknown>[] }): Promise<AppPlayed> {
+  return apiPost<AppPlayed>(labEnginePaths.appPlay, { path: { engine_id }, body });
+}
+
+/** Open a change request for the engine draft (an app engine is published only this way). */
+export function requestEnginePublish(engine_id: string, summary: string, changelog?: string | null): Promise<ChangeRequest> {
+  return apiPost<ChangeRequest>(labEnginePaths.requestPublish, { path: { engine_id }, body: { summary, changelog: changelog || null } });
+}
 
 // ------------------------------------------------------------------ engine writes
 

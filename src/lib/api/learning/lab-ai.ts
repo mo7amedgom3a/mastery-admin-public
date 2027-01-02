@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { apiDelete, apiGet, apiPost } from "@/lib/api/client";
+import { apiDelete, apiGet, apiPost, apiRaw } from "@/lib/api/client";
 import type { PathParams, QueryParams, RequestBody, SuccessResponse } from "@/lib/api/operation-types";
 
 /**
@@ -71,6 +71,7 @@ export const labAiPaths = {
   reject: "admin/labs/change-requests/{change_request_id}/reject",
   cancel: "admin/labs/change-requests/{change_request_id}/cancel",
   connection: "admin/labs/ai/connection",
+  skill: "admin/labs/ai/skill.zip",
   tokens: "admin/labs/ai/tokens",
   token: "admin/labs/ai/tokens/{token_id}",
   oauthRequest: "admin/labs/ai/oauth/requests/{request_id}",
@@ -125,6 +126,14 @@ export const labAiQueries = {
       queryFn: () => apiGet<OAuthGrant[]>(labAiPaths.oauthGrants),
     }),
 };
+
+/** The labs know-how as a Claude skill, built by the API from its own guidance. */
+export async function downloadLabsSkill(): Promise<void> {
+  const response = await apiRaw("GET", labAiPaths.skill);
+  const blob = await response.blob();
+  const { saveAs } = await import("file-saver");
+  saveAs(blob, "mastery-labs.zip");
+}
 
 // ------------------------------------------------------------------ checks
 
