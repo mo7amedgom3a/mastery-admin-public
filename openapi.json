@@ -138474,6 +138474,19 @@
               "warning"
             ],
             "title": "Level"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "learner"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "`learner`: the lab runs but misleads the learner"
           }
         },
         "type": "object",
@@ -159520,6 +159533,18 @@
             },
             "type": "object",
             "title": "Scenario Revisions"
+          },
+          "findings_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Findings Note",
+            "description": "On a change request: why the author left the `learner` findings"
           }
         },
         "type": "object",

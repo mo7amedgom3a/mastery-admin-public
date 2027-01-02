@@ -571,7 +571,7 @@ export function IssueList({ issues }: { issues: SchemaIssue[] }) {
       {issues.map((issue, index) => (
         // Warnings inherit the text colour: alerts already carry the warning tone (yellow on yellow is unreadable).
         <li key={`${issue.path}-${index}`} style={{ color: issue.level === "error" ? "var(--danger)" : "inherit" }}>
-          <bdi>{issue.path || "/"}</bdi> — {issue.message}
+          <bdi>{issue.path || "/"}</bdi> — <bdi>{issue.message}</bdi>
           {issue.level === "warning" ? <span className="ma-help"> ({t("تنبيه", "warning")})</span> : null}
         </li>
       ))}

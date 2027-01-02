@@ -12,7 +12,7 @@ import { RubricEditor } from "./rubric-editor";
 
 type Localized = { ar: string; en?: string | null };
 type Speaker = { slot?: string | null; persona?: string | null; name?: string | null; role?: string | null; initials?: string | null; tone?: string | null };
-type Meter = { key: string; label: Localized; initial: number; visible?: boolean; min?: number; max?: number };
+type Meter = { key: string; label: Localized; initial: number; visible?: boolean; min?: number; max?: number; unit?: string | null };
 type Fact = { id: string; label: string };
 type Guard = { when?: Condition[]; any?: Condition[]; to: string };
 type Choice = {
@@ -769,6 +769,9 @@ export function DialogueEditor({
               <Field id={`${uid}-m-${index}-key`} label={t("المفتاح", "Key")} dir="ltr" value={meter.key} onChange={(key) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, key } : m)) })} />
               <Field id={`${uid}-m-${index}-label`} label={t("الاسم", "Label")} value={meter.label.ar} onChange={(ar) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, label: { ...m.label, ar } } : m)) })} />
               <Field id={`${uid}-m-${index}-initial`} label={t("البداية", "Initial")} type="number" value={meter.initial} onChange={(v) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, initial: num(v) ?? 0 } : m)) })} />
+              <Field id={`${uid}-m-${index}-min`} label={t("الأدنى", "Min")} type="number" value={meter.min ?? 0} onChange={(v) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, min: num(v) ?? 0 } : m)) })} />
+              <Field id={`${uid}-m-${index}-max`} label={t("الأعلى", "Max")} type="number" value={meter.max ?? 100} onChange={(v) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, max: num(v) ?? 100 } : m)) })} />
+              <Field id={`${uid}-m-${index}-unit`} label={t("الوحدة", "Unit")} value={meter.unit ?? ""} hint={t("فارغة = نسبة مئوية", "Empty = a percentage")} onChange={(unit) => set({ meters: (doc.meters ?? []).map((m, i) => (i === index ? { ...m, unit: unit || null } : m)) })} />
               {!readOnly ? <Button sm kind="ghost" icon="trash" label={t("حذف", "Remove")} onClick={() => set({ meters: (doc.meters ?? []).filter((_, i) => i !== index) })} /> : null}
             </div>
           ))}

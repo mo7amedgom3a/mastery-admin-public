@@ -35017,6 +35017,11 @@ export interface components {
              * @enum {string}
              */
             level: "error" | "warning";
+            /**
+             * Kind
+             * @description `learner`: the lab runs but misleads the learner
+             */
+            kind?: "learner" | null;
         };
         /** ItemAdminOut */
         ItemAdminOut: {
@@ -42283,6 +42288,11 @@ export interface components {
             scenario_revisions?: {
                 [key: string]: number;
             };
+            /**
+             * Findings Note
+             * @description On a change request: why the author left the `learner` findings
+             */
+            findings_note?: string | null;
         };
         /** QuizResultIn */
         QuizResultIn: {
