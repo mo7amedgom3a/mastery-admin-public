@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -23,6 +23,7 @@ import { type Column } from "@/components/ui/data-table";
 import { PagedList } from "@/components/ui/paged-list";
 import { PageState } from "@/components/ui/primitives";
 
+import { CohortsCovered } from "../components/cohorts-covered";
 import { CouponForm } from "../components/coupon-form";
 import { couponStatusBadge, couponValueLabel } from "../lib/coupons";
 
@@ -60,6 +61,7 @@ function OverviewTab({ coupon }: { coupon: Coupon }) {
           rows={[
             [t("الخصم", "Discount"), couponValueLabel(coupon)],
             [t("يسري على", "Applies to"), scope],
+            ...(Object.keys(coupon.live_cohorts ?? {}).length > 0 ? [[t("الدفعات المشمولة", "Cohorts covered"), <CohortsCovered key="cohorts" coupon={coupon} />] as [string, ReactNode]] : []),
             [t("أدنى قيمة للطلب", "Minimum order"), coupon.min_subtotal_minor ? formatMinor(coupon.min_subtotal_minor, coupon.currency_code) : "—"],
             [t("حد الاستخدام", "Usage limit"), coupon.usage_limit ? formatNumber(coupon.usage_limit) : t("بلا حد", "Unlimited")],
             [t("لكل عميل", "Per customer"), coupon.per_customer_limit ? formatNumber(coupon.per_customer_limit) : t("بلا حد", "Unlimited")],

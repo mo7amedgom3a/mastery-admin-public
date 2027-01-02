@@ -30,6 +30,7 @@ import { cohortStudioHref } from "@/lib/refs";
 import { AttachLmsCohortCard } from "../components/attach-lms-cohort-card";
 import { toIso } from "../components/cohort-dates";
 import { CohortEditor, NewCohortForm } from "../components/cohort-forms";
+import { CohortRecordingCard, RecordingBadge } from "../components/cohort-recording-card";
 import { CohortStatusBadge, EnrollmentActions, EnrollmentDates } from "../components/cohort-enrollment";
 
 /**
@@ -259,6 +260,7 @@ function CohortsCard({
                 <span className="ma-cell-sub">
                   <CohortStatusBadge cohort={cohort} />
                   {cohort.on_page ? <> <Badge def={{ label: { ar: "معروضة في الصفحة", en: "On the page" }, tone: "info" }} /></> : null}
+                  {" "}<RecordingBadge cohort={cohort} />
                   {" · "}
                   {cohort.price_usd != null ? <><bdi className="ma-num">${Number(cohort.price_usd)}</bdi>{" · "}</> : null}
                   {cohort.dates_confirmed ? null : `${t("متوقع", "expected")} `}
@@ -345,6 +347,7 @@ function CohortDetail({ slug, cohortId }: { slug: string; cohortId: string }) {
   return (
     <Card title={t(`الدفعة #${cohort?.cohort_number ?? ""}`, `Cohort #${cohort?.cohort_number ?? ""}`)}>
       {cohort ? <CohortEditor key={`${cohort.cohort_id}:${cohort.starts_at}:${cohort.seat_capacity}:${cohort.status}:${cohort.enrollment_closes_at}:${cohort.lms_reference_id}:${cohort.dates_confirmed}`} slug={slug} cohort={cohort} /> : null}
+      {cohort ? <CohortRecordingCard key={cohort.cohort_id} slug={slug} cohort={cohort} /> : null}
       <ErrorAlert error={createSession.error || removeSession.error} title={t("تعذّر تحديث الجلسات", "Couldn't update sessions")} />
 
       <Card title={t("الجلسات", "Sessions")}>

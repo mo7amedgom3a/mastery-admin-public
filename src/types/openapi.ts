@@ -20034,6 +20034,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sell a cohort's recording
+         * @description Publishes (or changes) the recording of a cohort that is over as a program of its own, with its own page and price. No subscription includes it, no automatic or general coupon applies to it. The product the LMS import made of the cohort's course is used when there is one; the page starts as a copy of the cohort's version. 409 while registration is open, before the last session ends, or without an LMS course. Requires `admin:catalog:write` or `admin:live_diplomas:manage`.
+         */
+        put: operations["save_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_put"];
+        post?: never;
+        /**
+         * Take a recording off sale
+         * @description Its page leads to the live diploma again; learners who bought it keep their access.
+         */
+        delete: operations["unpublish_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment": {
         parameters: {
             query?: never;
@@ -29323,6 +29347,92 @@ export interface components {
              */
             changed: number;
         };
+        /**
+         * CohortRecording
+         * @description The recording of one cohort, as its diploma's page and the admin app list it.
+         */
+        CohortRecording: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Product Type */
+            product_type: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Price Usd */
+            price_usd?: string | null;
+            /** Access Duration Days */
+            access_duration_days?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Ref */
+            readonly ref: string;
+        };
+        /**
+         * RecordingOf
+         * @description The live diploma and cohort a recorded program is the recording of.
+         */
+        RecordingOf: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /**
+             * Live Page
+             * @description The live diploma's page is published, so it can be linked to.
+             */
+            live_page: boolean;
+        };
+        /** RecordingWrite */
+        RecordingWrite: {
+            /**
+             * Price Usd
+             * @description What the recording costs, in USD.
+             */
+            price_usd: number | string;
+            /**
+             * Title
+             * @description Left out: the saved title, or one made from the diploma and cohort number.
+             */
+            title?: string | null;
+            /**
+             * Access Duration Days
+             * @default 365
+             */
+            access_duration_days: number;
+            /**
+             * Status
+             * @description `draft` prepares the page without selling it.
+             * @default published
+             * @enum {string}
+             */
+            status: "published" | "draft";
+        };
         /** CohortView */
         CohortView: {
             /** Cohort Number */
@@ -29432,6 +29542,13 @@ export interface components {
             brochure_url?: string | null;
             /** Sessions */
             sessions?: components["schemas"]["SessionView"][];
+            /** @description The cohort's recording, sold on its own. Customers only see one that is on sale. */
+            recording?: components["schemas"]["CohortRecording"] | null;
+            /**
+             * Recording Blocker
+             * @description Why the recording can't go on sale yet (staff only); null when it can.
+             */
+            recording_blocker?: ("draft" | "registration_open" | "not_ended" | "no_lms_course") | null;
         };
         /** CohortWrite */
         CohortWrite: {
@@ -30581,6 +30698,13 @@ export interface components {
              * @description For `repeating`.
              */
             subscription_months?: number | null;
+            /**
+             * Live Cohorts
+             * @description Live diploma (product id) -> the cohorts the coupon works on. A live diploma that is not listed is covered with all its cohorts. Recordings of past cohorts are products: name them in product_ids.
+             */
+            live_cohorts?: {
+                [key: string]: string[];
+            };
         };
         /** CouponOut */
         CouponOut: {
@@ -30687,6 +30811,13 @@ export interface components {
             /** Archived At */
             archived_at?: string | null;
             stats: components["schemas"]["CouponStatsOut"];
+            /**
+             * Live Cohorts
+             * @description Live diploma (product id) -> the cohorts the coupon works on. A live diploma that is not listed is covered with all its cohorts. Recordings of past cohorts are products: name them in product_ids.
+             */
+            live_cohorts?: {
+                [key: string]: string[];
+            };
         };
         /** CouponPage */
         CouponPage: {
@@ -36177,6 +36308,11 @@ export interface components {
             readme?: string | null;
             /** Ref */
             readonly ref: string;
+            /**
+             * Recordings
+             * @description Recordings of earlier cohorts, each sold on its own; newest cohort first.
+             */
+            recordings?: components["schemas"]["CohortRecording"][];
         };
         /** LiveDiplomaWrite */
         LiveDiplomaWrite: {
@@ -41179,6 +41315,14 @@ export interface components {
              */
             fields?: components["schemas"]["app__modules__catalog__presentation__schemas__CategoryResponse"][];
             live_diploma?: components["schemas"]["LiveDiplomaView"] | null;
+            /** @description Set on the recording of a live cohort: its live diploma and cohort number. */
+            recording_of?: components["schemas"]["RecordingOf"] | null;
+            /**
+             * Sold Separately
+             * @description No subscription includes it, and only its own coupons apply.
+             * @default false
+             */
+            sold_separately: boolean;
         };
         /** ProductLearners */
         ProductLearners: {
@@ -44450,6 +44594,11 @@ export interface components {
             instructors: components["schemas"]["SearchInstructorResponse"][];
             /** Trainers */
             trainers?: components["schemas"]["SearchOptionResponse"][];
+            /**
+             * Cohorts
+             * @description Cohort numbers on sale (`code`), newest first: the `cohort` filter's values.
+             */
+            cohorts?: components["schemas"]["SearchOptionResponse"][];
         };
         /** SearchPageResponse */
         SearchPageResponse: {
@@ -44709,6 +44858,11 @@ export interface components {
              * @description Lessons whose lecture transcript matched the query (names and timestamps; no transcript text).
              */
             matched_lessons?: components["schemas"]["MatchedLessonResponse"][];
+            /**
+             * Cohort Number
+             * @description With a cohort filter (or a cohort named in `q`): the cohort that matched, for `/live/{slug}/{cohort_number}` or a recording's badge.
+             */
+            cohort_number?: number | null;
         };
         /** SearchSuggestionResponse */
         SearchSuggestionResponse: {
@@ -88775,6 +88929,8 @@ export interface operations {
     search_api_v1_search_get: {
         parameters: {
             query?: {
+                /** @description Live cohort numbers: open, or sold as a recording. */
+                cohort?: number[];
                 q?: string | null;
                 product_type?: string[];
                 product_types?: string[];
@@ -88871,6 +89027,8 @@ export interface operations {
     search_options_api_v1_search_options_get: {
         parameters: {
             query?: {
+                /** @description Live cohort numbers: open, or sold as a recording. */
+                cohort?: number[];
                 product_type?: string[];
                 product_types?: string[];
                 category?: string[];
@@ -97053,6 +97211,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    save_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordingWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortRecording"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpublish_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortRecording"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

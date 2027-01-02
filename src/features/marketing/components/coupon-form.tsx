@@ -5,7 +5,7 @@ import { listCategories, type Coupon, type CouponInput } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { Button, ErrorAlert, Field, FormActions } from "@/components/ui/kit";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { CouponProductPicker } from "@/features/marketing/components/coupon-product-picker";
+import { CouponProductPicker, type LiveCohorts } from "@/features/marketing/components/coupon-product-picker";
 
 type FormState = {
   code: string;
@@ -20,6 +20,8 @@ type FormState = {
   startsAt: string;
   endsAt: string;
   productIds: string[];
+  /** Live diplomas narrowed to some cohorts. */
+  liveCohorts: LiveCohorts;
   categoryIds: string[];
   firstPurchaseOnly: boolean;
   /** Shown on every price it covers, with no code typed. */
@@ -62,6 +64,7 @@ function initialState(coupon?: Coupon): FormState {
     startsAt: coupon?.starts_at?.slice(0, 10) ?? "",
     endsAt: coupon?.ends_at?.slice(0, 10) ?? "",
     productIds: coupon?.product_ids ?? [],
+    liveCohorts: coupon?.live_cohorts ?? {},
     categoryIds: coupon?.category_ids ?? [],
     firstPurchaseOnly: coupon?.first_purchase_only ?? false,
     autoApply: coupon?.auto_apply ?? false,
@@ -120,6 +123,16 @@ export function CouponForm({
     .filter((c) => c.category_id)
     .map((c) => ({ value: String(c.category_id), label: c.name ?? String(c.category_id) }));
 
+  // Cohorts of a diploma the coupon no longer covers are not sent.
+  const liveCohorts = Object.fromEntries(Object.entries(form.liveCohorts).filter(([id, cohorts]) => cohorts.length > 0 && (form.liveDiplomas || form.productIds.includes(id))));
+  const setProducts = (ids: string[]) =>
+    setForm((prev) => ({
+      ...prev,
+      productIds: ids,
+      // Taking a diploma off the coupon forgets its cohorts.
+      liveCohorts: Object.fromEntries(Object.entries(prev.liveCohorts).filter(([id]) => ids.includes(id) || !prev.productIds.includes(id))),
+    }));
+
   // Shown under each field once the user tries to save (BUG-032: the button used to just do nothing).
   const [attempted, setAttempted] = useState(false);
   const errors = {
@@ -137,6 +150,10 @@ export function CouponForm({
     months:
       form.subscriptionDuration === "repeating" && !(Number(form.subscriptionMonths) >= 1 && Number(form.subscriptionMonths) <= 36)
         ? t("من 1 إلى 36 شهرًا.", "Between 1 and 36 months.")
+        : null,
+    autoApply:
+      form.autoApply && !personal && Object.keys(liveCohorts).length > 0
+        ? t("كوبون لدفعات محددة لا يُطبَّق تلقائيًا. اختر «كل الدفعات» أو أوقف التطبيق التلقائي.", "A coupon for some cohorts can't apply automatically. Choose “All cohorts” or turn automatic off.")
         : null,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -157,6 +174,7 @@ export function CouponForm({
       starts_at: keepTime(form.startsAt, coupon?.starts_at),
       ends_at: keepTime(form.endsAt, coupon?.ends_at),
       product_ids: form.productIds,
+      live_cohorts: liveCohorts,
       category_ids: form.categoryIds,
       first_purchase_only: form.firstPurchaseOnly,
       auto_apply: form.autoApply && !personal,
@@ -235,7 +253,7 @@ export function CouponForm({
 
       <div className="ma-field">
         <span className="ma-label">{t("يسري على", "Applies to")}</span>
-        <CouponProductPicker selected={form.productIds} onChange={set("productIds")} />
+        <CouponProductPicker selected={form.productIds} onChange={setProducts} liveCohorts={form.liveCohorts} onLiveCohortsChange={set("liveCohorts")} />
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
           <MultiSelect label={t("كل الفئات", "All categories")} options={categoryOptions} selected={form.categoryIds} onChange={set("categoryIds")} searchPlaceholder={t("ابحث عن فئة…", "Search categories…")} />
         </div>
@@ -313,6 +331,7 @@ export function CouponForm({
           onChange={set("autoApply")}
         />
       )}
+      {shown(errors.autoApply) ? <p className="ma-help ma-help--error" role="alert">{errors.autoApply}</p> : null}
       <Check id="coupon-first" label={t("أول عملية شراء فقط", "First purchase only")} hint={t("للعملاء الذين لم يدفعوا من قبل", "customers with no paid order yet")} checked={form.firstPurchaseOnly} onChange={set("firstPurchaseOnly")} />
       <Check id="coupon-active" label={t("مفعّل", "Active")} checked={form.isActive} onChange={set("isActive")} />
       <Field id="coupon-description" type="textarea" rows={3} label={t("ملاحظات", "Notes")} value={form.description} onChange={set("description")} />
