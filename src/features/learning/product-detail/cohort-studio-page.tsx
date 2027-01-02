@@ -15,6 +15,7 @@ import {
   type CohortVersion,
   type CohortVersionView,
   type LiveDiploma,
+  type RecordingPage,
 } from "@/lib/api";
 import { Alert, Badge, Button, Card, ErrorAlert, Loading } from "@/components/ui/kit";
 import { toast } from "@/components/ui/toast";
@@ -25,7 +26,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { productTabHref, refParam } from "@/lib/refs";
 
-import { CohortRecordingCard } from "./components/cohort-recording-card";
+import { CohortRecordingCard, type RecordingEdits } from "./components/cohort-recording-card";
 import { CohortStatusBadge, EnrollmentActions } from "./components/cohort-enrollment";
 import { CohortStudioForm } from "./components/cohort-studio-form";
 import { LmsCourseField } from "./components/lms-course-field";
@@ -74,6 +75,25 @@ async function linkLmsCourse(slug: string, cohortId: string, lms: string): Promi
   });
 }
 
+/** The cohort is over: what is sold from now on is its recording, so that is the page to show. */
+const isRecorded = (cohort: Cohort) =>
+  Boolean(cohort.recording) || !cohort.recording_blocker || cohort.recording_blocker === "no_lms_course";
+
+/** The recording's page with the price, title and access being typed in its card. */
+function withEdits(page: RecordingPage, edits: RecordingEdits): RecordingPage {
+  const price = Number(edits.price);
+  const days = Number(edits.days);
+  return {
+    ...page,
+    price: edits.price === undefined ? page.price : price > 0 ? { amount: price, compare_at_amount: null, currency_code: "USD" } : null,
+    product: {
+      ...page.product,
+      title: edits.title?.trim() || page.product.title,
+      access_duration_days: days > 0 ? days : page.product.access_duration_days,
+    },
+  };
+}
+
 function Workspace({ productRef, diploma, cohort, saved }: { productRef: string; diploma: LiveDiploma; cohort: Cohort; saved: CohortVersionView }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -87,6 +107,11 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
   const [tab, setTab] = useState<"details" | "readme">("details");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [showPreview, setShowPreview] = useState(true);
+  const recorded = isRecorded(cohort);
+  const [page, setPage] = useState<"recording" | "live">("recording");
+  const showRecording = recorded && page === "recording";
+  const [recordingEdits, setRecordingEdits] = useState<RecordingEdits>({});
+  const recordingPage = useQuery({ ...liveDiplomaQueries.recordingPage(diploma.slug, cohort.cohort_id), enabled: recorded });
   const onPage = cohort.on_page ?? false;
 
   const patch = (next: Partial<CohortVersion>) => {
@@ -113,6 +138,7 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
     onSettled: async (_result, error) => {
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.cohorts(diploma.slug) });
       queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.lmsCourses(diploma.slug) });
+      queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.recordingPage(diploma.slug, cohort.cohort_id) });
       // Still "saving" until this page holds the saved link.
       await queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.detail(diploma.slug) });
       if (!error) setLmsDraft(null);
@@ -144,6 +170,10 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
     () => ({ ...diploma, ...draft, trainers: draft.marketing?.trainer ? diploma.trainers : [], cohorts: [cohort], page_cohort_id: cohort.cohort_id }),
     [diploma, draft, cohort],
   );
+  const recordingBase = useMemo(
+    () => (recordingPage.data ? { recording_page: withEdits(recordingPage.data, recordingEdits) } : null),
+    [recordingPage.data, recordingEdits],
+  );
   const previewDocument = useMemo(() => toDocument(emptyMeta(), []), []);
   const priceInvalid = !(Number(draft.price_usd) > 0);
   const waitlist = useQuery(liveDiplomaQueries.waitlist(diploma.slug));
@@ -164,6 +194,12 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
           </div>
         </div>
         <div className="ma-studio-head__actions">
+          {recorded && showPreview ? (
+            <div className="ma-seg ma-seg--text" role="group" aria-label={t("الصفحة المعروضة", "Page shown")}>
+              <button type="button" aria-pressed={showRecording} onClick={() => setPage("recording")}>{t("صفحة التسجيل", "Recording page")}</button>
+              <button type="button" aria-pressed={!showRecording} onClick={() => setPage("live")}>{t("صفحة البث", "Live page")}</button>
+            </div>
+          ) : null}
           <div className="ma-seg" role="group" aria-label={t("جهاز المعاينة", "Preview device")}>
             <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} title={t("سطح المكتب", "Desktop")}><Monitor size={16} aria-hidden /></button>
             <button type="button" aria-pressed={device === "mobile"} onClick={() => setDevice("mobile")} title={t("الجوال", "Mobile")}><Smartphone size={16} aria-hidden /></button>
@@ -184,6 +220,10 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
           ? t("هذه الدفعة هي المعروضة في صفحة الدبلوم: يظهر الحفظ للزوار فورًا.", "The diploma's page shows this cohort: visitors see a save at once.")
           : cohort.status === "draft"
             ? t("مسودة: لا يراها الزوار. تُعرض بياناتها في صفحة الدبلوم عند فتح التسجيل فيها، أو عند نشرها إن لم تكن هناك دفعة أخرى مفتوحة.", "Draft: hidden from visitors. The diploma's page switches to it when its registration opens, or when it is published and no other cohort is open.")
+            : recorded
+              ? cohort.recording
+                ? t("انتهت هذه الدفعة. تعرض المعاينة صفحة تسجيلها كما يراها العملاء. لتعديل نصها وصورها: «فتح صفحة التسجيل».", "This cohort is over. The preview shows its recording's page as customers see it. To change its text and pictures, use “Open the recording's product”.")
+                : t("انتهت هذه الدفعة. تعرض المعاينة صفحة تسجيلها كما سيراها العملاء بعد عرضه للبيع. تظهر تعديلات النص والصورة فيها بعد الحفظ.", "This cohort is over. The preview shows its recording's page as customers will see it once it is on sale. Text and picture changes show there after saving.")
             : t("تعرض صفحة الدبلوم دفعة أخرى الآن. لهذه الدفعة صفحتها وسعرها الخاصان.", "The diploma's page shows another cohort now. This one keeps its own page and price.")}
       />
 
@@ -200,7 +240,7 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
               <Card title={t("دورة LMS المرتبطة بالدفعة", "The cohort's LMS course")}>
                 <LmsCourseField id="cs-lms" slug={diploma.slug} cohortId={cohort.cohort_id} startsAt={cohort.starts_at} value={lms} onChange={setLmsDraft} />
               </Card>
-              <CohortRecordingCard slug={diploma.slug} cohort={cohort} />
+              <CohortRecordingCard slug={diploma.slug} cohort={cohort} onEdit={setRecordingEdits} />
               <CohortStudioForm productRef={productRef} version={draft} onChange={patch} />
             </div>
           ) : (
@@ -217,7 +257,15 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
         </section>
         {showPreview ? (
           <section className="ma-studio__preview" aria-label={t("المعاينة", "Preview")}>
-            <PreviewFrame productRef={productRef} base={base} document={previewDocument} kind="live_diploma" device={device} readme={draft.readme ?? null} />
+            {!showRecording ? (
+              <PreviewFrame productRef={productRef} base={base} document={previewDocument} kind="live_diploma" device={device} readme={draft.readme ?? null} />
+            ) : recordingPage.error ? (
+              <ErrorAlert error={recordingPage.error} title={t("تعذّر تحميل صفحة التسجيل", "Couldn't load the recording's page")} />
+            ) : recordingBase ? (
+              <PreviewFrame productRef={productRef} base={recordingBase} document={previewDocument} kind="diploma" device={device} />
+            ) : (
+              <Loading />
+            )}
           </section>
         ) : null}
       </div>

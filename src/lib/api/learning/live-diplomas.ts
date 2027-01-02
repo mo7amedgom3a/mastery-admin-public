@@ -27,6 +27,8 @@ type StudentsOp = "list_cohort_students_api_v1_admin_catalog_live_diplomas__slug
 type CreateSessionOp = "create_session_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__sessions_post";
 type UpdateSessionOp =
   "update_session_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__sessions__session_id__put";
+type RecordingPageOp =
+  "get_cohort_recording_page_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_page_get";
 type WaitlistOp = "list_waitlist_api_v1_admin_catalog_live_diplomas__slug__waitlist_get";
 type UpdateWaitlistOp = "update_waitlist_api_v1_admin_catalog_live_diplomas__slug__waitlist__waitlist_id__patch";
 
@@ -42,6 +44,8 @@ export type CohortVersionView = SuccessResponse<VersionOp>;
 /** The recording of a cohort that is over, sold as a program of its own. */
 export type CohortRecording = SuccessResponse<RecordingOp>;
 export type RecordingWrite = RequestBody<RecordingOp>;
+/** A recording's page as `GET /catalog/products/{slug}` returns it, also before the recording exists. */
+export type RecordingPage = SuccessResponse<RecordingPageOp>;
 export type NotifyWaitlistResult = SuccessResponse<NotifyOp>;
 export type CohortStatus = Cohort["status"];
 export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
@@ -67,6 +71,7 @@ export const liveDiplomaPaths = {
   enrollment: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment",
   version: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version",
   recording: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording",
+  recordingPage: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording/page",
   students: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/students",
   sessions: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions",
   session: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions/{session_id}",
@@ -82,6 +87,7 @@ export const liveDiplomaKeys = {
   cohorts: (slug: string) => [...liveDiplomaKeys.all, "cohorts", slug] as const,
   cohort: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "cohort", slug, cohortId] as const,
   version: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "version", slug, cohortId] as const,
+  recordingPage: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "recording-page", slug, cohortId] as const,
   students: (slug: string, cohortId: string) => [...liveDiplomaKeys.all, "students", slug, cohortId] as const,
   lmsCourses: (slug: string) => [...liveDiplomaKeys.all, "lms-courses", slug] as const,
   waitlist: (slug: string) => [...liveDiplomaKeys.all, "waitlist", slug] as const,
@@ -136,6 +142,11 @@ export function getCohortVersion(slug: string, cohort_id: string): Promise<Cohor
 /** Replaces a cohort's version; public at once when the diploma's page shows that cohort. */
 export function saveCohortVersion(slug: string, cohort_id: string, body: CohortVersion): Promise<CohortVersionView> {
   return apiPut(liveDiplomaPaths.version, { path: { slug, cohort_id }, body });
+}
+
+/** The page customers see, or will see, for a cohort's recording. */
+export function getRecordingPage(slug: string, cohort_id: string): Promise<RecordingPage> {
+  return apiGet(liveDiplomaPaths.recordingPage, { path: { slug, cohort_id } });
 }
 
 /** Puts a cohort's recording on sale, or changes its price, title and access; the page is made the first time. */
@@ -208,6 +219,11 @@ export const liveDiplomaQueries = {
       // Read on every opening, then left alone: a refetch must not replace what is being typed.
       staleTime: 0,
       refetchOnWindowFocus: false,
+    }),
+  recordingPage: (slug: string, cohortId: string) =>
+    queryOptions({
+      queryKey: liveDiplomaKeys.recordingPage(slug, cohortId),
+      queryFn: () => getRecordingPage(slug, cohortId),
     }),
   cohortStudents: (slug: string, cohortId: string) =>
     queryOptions({
