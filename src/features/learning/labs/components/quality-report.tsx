@@ -51,22 +51,41 @@ function ExploreRow({ name, summary }: { name: string; summary: ExploreSummary }
 export function QualityReport({ report }: { report: QualityCheck }) {
   const t = useT();
   const [showWarnings, setShowWarnings] = useState(report.errors.length === 0);
+  const learner = report.warnings.filter((issue) => issue.kind === "learner");
+  const warnings = report.warnings.filter((issue) => !learner.includes(issue));
+  const note = report.findings_note;
   const explore = Object.entries((report.explore ?? {}) as Record<string, ExploreSummary>);
   return (
     <div className="ma-field" style={{ gap: "var(--space-3)" }}>
       {report.ok ? (
         <Alert kind="success" title={t("الفحص سليم: لا أخطاء تمنع النشر", "Check passed: nothing blocks publishing")}>
-          {report.warnings.length ? t(`${report.warnings.length} تنبيه للتحسين.`, `${report.warnings.length} warning(s) to consider.`) : null}
+          {warnings.length ? t(`${warnings.length} تنبيه للتحسين.`, `${warnings.length} warning(s) to consider.`) : null}
         </Alert>
       ) : (
         <Alert kind="danger" title={t(`${report.errors.length} خطأ يجب إصلاحه قبل النشر`, `${report.errors.length} error(s) to fix before publishing`)}>
           <IssueList issues={report.errors} />
         </Alert>
       )}
-      {report.warnings.length ? (
+      {learner.length ? (
+        <Alert kind="warning" title={t(`${learner.length} ملاحظة عن تجربة المتدرب`, `${learner.length} finding(s) about the learner's experience`)}>
+          <p style={{ margin: "0 0 8px" }}>
+            {t(
+              "المختبر يعمل، لكن فيه ما قد يضلّل المتدرب: طريق مختصر، أو إجابة لا تُقيَّم، أو نص باقٍ من مختبر آخر.",
+              "The lab works, but something may mislead the learner: a shortcut, an answer nothing scores, or text left from another lab.",
+            )}
+          </p>
+          <IssueList issues={learner} />
+          {note ? (
+            <p dir="auto" style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
+              <strong>{t("لماذا تُركت:", "Why they were left:")}</strong> {note}
+            </p>
+          ) : null}
+        </Alert>
+      ) : null}
+      {warnings.length ? (
         <div>
-          <Button sm kind="ghost" label={showWarnings ? t("إخفاء التنبيهات", "Hide warnings") : t(`عرض ${report.warnings.length} تنبيه`, `Show ${report.warnings.length} warning(s)`)} onClick={() => setShowWarnings((value) => !value)} />
-          {showWarnings ? <IssueList issues={report.warnings} /> : null}
+          <Button sm kind="ghost" label={showWarnings ? t("إخفاء التنبيهات", "Hide warnings") : t(`عرض ${warnings.length} تنبيه`, `Show ${warnings.length} warning(s)`)} onClick={() => setShowWarnings((value) => !value)} />
+          {showWarnings ? <IssueList issues={warnings} /> : null}
         </div>
       ) : null}
       {explore.length ? (
