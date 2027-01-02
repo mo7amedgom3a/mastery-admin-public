@@ -77382,6 +77382,20 @@
               ],
               "title": "B2C Access Token"
             }
+          },
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Live cohort numbers: open, or sold as a recording.",
+              "title": "Cohort"
+            },
+            "description": "Live cohort numbers: open, or sold as a recording."
           }
         ],
         "responses": {
@@ -77733,6 +77747,20 @@
               "default": 200,
               "title": "Limit"
             }
+          },
+          {
+            "name": "cohort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Live cohort numbers: open, or sold as a recording.",
+              "title": "Cohort"
+            },
+            "description": "Live cohort numbers: open, or sold as a recording."
           }
         ],
         "responses": {
@@ -97622,6 +97650,166 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductSales"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording": {
+      "put": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Sell a cohort's recording",
+        "description": "Publishes (or changes) the recording of a cohort that is over as a program of its own, with its own page and price. No subscription includes it, no automatic or general coupon applies to it. The product the LMS import made of the cohort's course is used when there is one; the page starts as a copy of the cohort's version. 409 while registration is open, before the last session ends, or without an LMS course. Requires `admin:catalog:write` or `admin:live_diplomas:manage`.",
+        "operationId": "save_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_put",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortRecording"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin catalog"
+        ],
+        "summary": "Take a recording off sale",
+        "description": "Its page leads to the live diploma again; learners who bought it keep their access.",
+        "operationId": "unpublish_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_delete",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortRecording"
                 }
               }
             }
@@ -122957,6 +123145,35 @@
             },
             "type": "array",
             "title": "Sessions"
+          },
+          "recording": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CohortRecording"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The cohort's recording, sold on its own. Customers only see one that is on sale."
+          },
+          "recording_blocker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "registration_open",
+                  "not_ended",
+                  "no_lms_course"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Blocker",
+            "description": "Why the recording can't go on sale yet (staff only); null when it can."
           }
         },
         "type": "object",
@@ -126452,6 +126669,21 @@
             ],
             "title": "Subscription Months",
             "description": "For `repeating`."
+          },
+          "live_cohorts": {
+            "additionalProperties": {
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Live Cohorts",
+            "description": "Live diploma (product id) -> the cohorts the coupon works on. A live diploma that is not listed is covered with all its cohorts. Recordings of past cohorts are products: name them in product_ids."
           }
         },
         "additionalProperties": false,
@@ -126735,6 +126967,21 @@
           },
           "stats": {
             "$ref": "#/components/schemas/CouponStatsOut"
+          },
+          "live_cohorts": {
+            "additionalProperties": {
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Live Cohorts",
+            "description": "Live diploma (product id) -> the cohorts the coupon works on. A live diploma that is not listed is covered with all its cohorts. Recordings of past cohorts are products: name them in product_ids."
           }
         },
         "type": "object",
@@ -142184,6 +142431,14 @@
             "type": "string",
             "title": "Ref",
             "readOnly": true
+          },
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/CohortRecording"
+            },
+            "type": "array",
+            "title": "Recordings",
+            "description": "Recordings of earlier cohorts, each sold on its own; newest cohort first."
           }
         },
         "type": "object",
@@ -156463,6 +156718,23 @@
                 "type": "null"
               }
             ]
+          },
+          "recording_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordingOf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set on the recording of a live cohort: its live diploma and cohort number."
+          },
+          "sold_separately": {
+            "type": "boolean",
+            "title": "Sold Separately",
+            "description": "No subscription includes it, and only its own coupons apply.",
+            "default": false
           }
         },
         "type": "object",
@@ -166040,6 +166312,14 @@
             },
             "type": "array",
             "title": "Trainers"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOptionResponse"
+            },
+            "type": "array",
+            "title": "Cohorts",
+            "description": "Cohort numbers on sale (`code`), newest first: the `cohort` filter's values."
           }
         },
         "type": "object",
@@ -166786,6 +167066,18 @@
             "type": "array",
             "title": "Matched Lessons",
             "description": "Lessons whose lecture transcript matched the query (names and timestamps; no transcript text)."
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number",
+            "description": "With a cohort filter (or a cohort named in `q`): the cohort that matched, for `/live/{slug}/{cohort_number}` or a recording's badge."
           }
         },
         "type": "object",
@@ -189740,6 +190032,186 @@
         ],
         "title": "ProductSalesSummary",
         "description": "One product in the list to choose from."
+      },
+      "CohortRecording": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "access_duration_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Duration Days"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "product_type",
+          "cohort_id",
+          "cohort_number",
+          "title",
+          "status",
+          "ref"
+        ],
+        "title": "CohortRecording",
+        "description": "The recording of one cohort, as its diploma's page and the admin app list it."
+      },
+      "RecordingOf": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "live_page": {
+            "type": "boolean",
+            "title": "Live Page",
+            "description": "The live diploma's page is published, so it can be linked to."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "title",
+          "cohort_id",
+          "cohort_number",
+          "live_page"
+        ],
+        "title": "RecordingOf",
+        "description": "The live diploma and cohort a recorded program is the recording of."
+      },
+      "RecordingWrite": {
+        "properties": {
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Usd",
+            "description": "What the recording costs, in USD."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Left out: the saved title, or one made from the diploma and cohort number."
+          },
+          "access_duration_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Access Duration Days",
+            "default": 365
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ],
+            "title": "Status",
+            "description": "`draft` prepares the page without selling it.",
+            "default": "published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_usd"
+        ],
+        "title": "RecordingWrite"
       }
     },
     "securitySchemes": {

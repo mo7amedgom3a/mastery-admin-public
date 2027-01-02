@@ -2,6 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/ui/icon";
+import { liveDiplomaQueries } from "@/lib/api/learning/live-diplomas";
 import { getProduct, listProducts } from "@/lib/api/learning/catalog";
 import { useT } from "@/lib/i18n";
 
@@ -68,12 +69,25 @@ function toItem(p: {
   };
 }
 
+/** Live diploma (product id) -> the cohorts a coupon works on; one that isn't here is covered with all its cohorts. */
+export type LiveCohorts = Record<string, string[]>;
+
 /**
- * Products a coupon applies to, as cards. Search and type filters run on the server and list only
+ * Products a coupon applies to, as cards. A chosen live diploma can be narrowed to some of its cohorts. Search and type filters run on the server and list only
  * published products, so a live diploma is found by name however large the catalogue is. Products
  * already on the coupon that are no longer on sale stay visible, flagged, so they can be removed.
  */
-export function CouponProductPicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
+export function CouponProductPicker({
+  selected,
+  onChange,
+  liveCohorts,
+  onLiveCohortsChange,
+}: {
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  liveCohorts: LiveCohorts;
+  onLiveCohortsChange: (next: LiveCohorts) => void;
+}) {
   const t = useT();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
@@ -107,6 +121,19 @@ export function CouponProductPicker({ selected, onChange }: { selected: string[]
     return map;
   }, [details, found]);
 
+  // Cohorts to choose from, and which products are the recording of a cohort.
+  const live = useQuery({ ...liveDiplomaQueries.list(), staleTime: 60_000 });
+  const diplomas = useMemo(() => new Map((live.data ?? []).map((item) => [String(item.product_id), item])), [live.data]);
+  const recordings = useMemo(
+    () => new Map((live.data ?? []).flatMap((item) => (item.cohorts ?? []).flatMap((cohort) => (cohort.recording ? [[String(cohort.recording.product_id), cohort.cohort_number] as const] : [])))),
+    [live.data],
+  );
+  const narrowable = [...new Set([...selected, ...Object.keys(liveCohorts)])].flatMap((id) => diplomas.get(id) ?? []);
+  const setCohorts = (productId: string, ids: string[]) => {
+    const { [productId]: _before, ...rest } = liveCohorts;
+    onLiveCohortsChange(ids.length > 0 ? { ...rest, [productId]: ids } : rest);
+  };
+
   const selectedSet = new Set(selected);
   const toggle = (id: string) => onChange(selectedSet.has(id) ? selected.filter((value) => value !== id) : [...selected, id]);
   const inactive = selected.filter((id) => known.get(id) && known.get(id)?.status !== "published");
@@ -137,6 +164,7 @@ export function CouponProductPicker({ selected, onChange }: { selected: string[]
           <span className="ma-pp-card__title">{item.title}</span>
           <span className="ma-pp-card__meta">
             <span className="ma-pp-card__type" data-type={item.type}>{typeLabel(item.type)}</span>
+            {recordings.has(item.id) ? <span className="ma-pp-card__type">{t(`تسجيل الدفعة ${recordings.get(item.id)}`, `Cohort ${recordings.get(item.id)} recording`)}</span> : null}
             <bdi>{price(item)}</bdi>
             {offSale ? <span className="ma-pp-card__warn">{t("غير منشور — لا يُطبَّق", "Not on sale — never applies")}</span> : null}
           </span>
@@ -186,6 +214,38 @@ export function CouponProductPicker({ selected, onChange }: { selected: string[]
         </div>
       ) : null}
 
+      {narrowable.map((diploma) => {
+        const productId = String(diploma.product_id);
+        const chosen = liveCohorts[productId] ?? [];
+        // A finished cohort sells no seats; one already on the coupon stays, so it can be removed.
+        const cohorts = (diploma.cohorts ?? [])
+          .filter((cohort) => cohort.status !== "ended" || chosen.includes(cohort.cohort_id))
+          .toSorted((a, b) => b.cohort_number - a.cohort_number);
+        return (
+          <div key={productId} className="ma-pp__tools">
+            <strong>{t(`الدفعات التي يسري عليها: ${diploma.title}`, `Cohorts covered: ${diploma.title}`)}</strong>
+            <div className="ma-pp__types" role="group" aria-label={t(`دفعات ${diploma.title}`, `Cohorts of ${diploma.title}`)}>
+              <button type="button" className="ma-chip" aria-pressed={chosen.length === 0} onClick={() => setCohorts(productId, [])}>
+                {t("كل الدفعات", "All cohorts")}
+              </button>
+              {cohorts.map((cohort) => (
+                <button
+                  key={cohort.cohort_id}
+                  type="button"
+                  className="ma-chip"
+                  aria-pressed={chosen.includes(cohort.cohort_id)}
+                  onClick={() => setCohorts(productId, chosen.includes(cohort.cohort_id) ? chosen.filter((id) => id !== cohort.cohort_id) : [...chosen, cohort.cohort_id])}
+                >
+                  {t(`الدفعة ${cohort.cohort_number}`, `Cohort ${cohort.cohort_number}`)}
+                  {cohort.status === "ended" ? ` (${t("انتهت", "ended")})` : cohort.status === "open" ? ` (${t("مفتوحة", "open")})` : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {live.isError && selected.length > 0 ? <p className="ma-pp__hint">{t("تعذّر تحميل دفعات الدبلومات المباشرة.", "Couldn't load live cohorts.")}</p> : null}
+
       <div className="ma-pp__tools">
         <input
           className="ma-input"
@@ -203,7 +263,7 @@ export function CouponProductPicker({ selected, onChange }: { selected: string[]
           ))}
         </div>
       </div>
-      <p className="ma-pp__hint">{t("تظهر المنتجات المنشورة فقط.", "Only published products are listed.")}</p>
+      <p className="ma-pp__hint">{t("تظهر المنتجات المنشورة فقط. تسجيل دفعة سابقة منتج مستقل: لا يسري عليه إلا كوبون اخترته له بالاسم هنا.", "Only published products are listed. A past cohort's recording is a product of its own: only a coupon that names it here applies.")}</p>
 
       <div className="ma-pp__grid ma-pp__grid--results" aria-busy={results.isFetching}>
         {results.isError ? (

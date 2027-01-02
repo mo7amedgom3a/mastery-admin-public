@@ -20,6 +20,7 @@ import { Badge, Button, ErrorAlert, PageHead } from "@/components/ui/kit";
 import { type Column } from "@/components/ui/data-table";
 import { PagedList, type ListFilter } from "@/components/ui/paged-list";
 
+import { CohortsCovered } from "@/features/marketing/components/cohorts-covered";
 import { couponStatusBadge, couponValueLabel } from "../lib/coupons";
 
 function NativeCoupons() {
@@ -39,6 +40,7 @@ function NativeCoupons() {
         <AppLink className="ma-link ma-link--plain" to={`/sales/coupons/${row.promotion_id}`}>
           <span className="ma-cell-main ma-num">{row.code}</span>
           {row.name ? <span className="ma-cell-sub">{row.name}</span> : null}
+          {Object.keys(row.live_cohorts ?? {}).length > 0 ? <span className="ma-cell-sub"><CohortsCovered coupon={row} /></span> : null}
         </AppLink>
       ),
     },

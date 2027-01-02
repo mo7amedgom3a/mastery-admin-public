@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { productTabHref, refParam } from "@/lib/refs";
 
+import { CohortRecordingCard } from "./components/cohort-recording-card";
 import { CohortStatusBadge, EnrollmentActions } from "./components/cohort-enrollment";
 import { CohortStudioForm } from "./components/cohort-studio-form";
 import { LmsCourseField } from "./components/lms-course-field";
@@ -199,6 +200,7 @@ function Workspace({ productRef, diploma, cohort, saved }: { productRef: string;
               <Card title={t("دورة LMS المرتبطة بالدفعة", "The cohort's LMS course")}>
                 <LmsCourseField id="cs-lms" slug={diploma.slug} cohortId={cohort.cohort_id} startsAt={cohort.starts_at} value={lms} onChange={setLmsDraft} />
               </Card>
+              <CohortRecordingCard slug={diploma.slug} cohort={cohort} />
               <CohortStudioForm productRef={productRef} version={draft} onChange={patch} />
             </div>
           ) : (

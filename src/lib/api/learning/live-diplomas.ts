@@ -20,6 +20,7 @@ type CohortOp = "get_cohort_api_v1_admin_catalog_live_diplomas__slug__cohorts__c
 type EnrollmentOp =
   "set_cohort_enrollment_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__enrollment_put";
 type VersionOp = "save_cohort_version_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__version_put";
+type RecordingOp = "save_cohort_recording_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_put";
 type NotifyOp =
   "notify_waitlist_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__notify_waitlist_post";
 type StudentsOp = "list_cohort_students_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__students_get";
@@ -38,6 +39,9 @@ export type CohortEnrollmentWrite = RequestBody<EnrollmentOp>;
 /** A cohort's own page: title, price, cover, brochure, trainers, copy and README. */
 export type CohortVersion = RequestBody<VersionOp>;
 export type CohortVersionView = SuccessResponse<VersionOp>;
+/** The recording of a cohort that is over, sold as a program of its own. */
+export type CohortRecording = SuccessResponse<RecordingOp>;
+export type RecordingWrite = RequestBody<RecordingOp>;
 export type NotifyWaitlistResult = SuccessResponse<NotifyOp>;
 export type CohortStatus = Cohort["status"];
 export type AttachLmsCohortWrite = RequestBody<AttachLmsOp>;
@@ -62,6 +66,7 @@ export const liveDiplomaPaths = {
   cohort: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}",
   enrollment: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/enrollment",
   version: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/version",
+  recording: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording",
   students: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/students",
   sessions: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions",
   session: "admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/sessions/{session_id}",
@@ -131,6 +136,16 @@ export function getCohortVersion(slug: string, cohort_id: string): Promise<Cohor
 /** Replaces a cohort's version; public at once when the diploma's page shows that cohort. */
 export function saveCohortVersion(slug: string, cohort_id: string, body: CohortVersion): Promise<CohortVersionView> {
   return apiPut(liveDiplomaPaths.version, { path: { slug, cohort_id }, body });
+}
+
+/** Puts a cohort's recording on sale, or changes its price, title and access; the page is made the first time. */
+export function saveCohortRecording(slug: string, cohort_id: string, body: RecordingWrite): Promise<CohortRecording> {
+  return apiPut(liveDiplomaPaths.recording, { path: { slug, cohort_id }, body });
+}
+
+/** Takes the recording off sale. Whoever bought it keeps it. */
+export function unpublishCohortRecording(slug: string, cohort_id: string): Promise<CohortRecording> {
+  return apiDelete(liveDiplomaPaths.recording, { path: { slug, cohort_id } });
 }
 
 export function deleteCohort(slug: string, cohort_id: string): Promise<void> {
