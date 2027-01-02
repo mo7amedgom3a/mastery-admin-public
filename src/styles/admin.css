@@ -899,3 +899,14 @@ a.ma-list__title:hover { text-decoration: underline; text-decoration-color: var(
 .ma-intro-video__player { display: block; inline-size: 100%; max-block-size: 260px; aspect-ratio: 16 / 9; border-radius: var(--radius-soft); background: #000; }
 .ma-intro-video__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
 .ma-intro-video__bar progress { flex: 1 1 120px; min-width: 0; }
+
+/* Live diplomas in sales: one line of figures per diploma, the chart's measure switch, and short counted lists. */
+.ma-live-facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-block-end: var(--space-4); color: var(--text-muted); font-size: 14px; }
+.ma-live-facts b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ma-live-switch { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-tag); overflow: hidden; }
+.ma-live-switch button { appearance: none; border: 0; background: none; padding: var(--space-1) var(--space-3); min-height: 32px; font: inherit; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.ma-live-switch button[aria-pressed="true"] { background: var(--fill-soft); color: var(--text); font-weight: 700; }
+.ma-live-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-6); }
+.ma-live-counts h3 { margin: 0 0 var(--space-2); font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.ma-live-counts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: 14px; }
+.ma-live-counts li { display: flex; justify-content: space-between; gap: var(--space-3); }

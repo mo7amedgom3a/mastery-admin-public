@@ -20527,6 +20527,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sales/live-diplomas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales of every live diploma and cohort
+         * @description Seats, dollars after coupons and refunds, unfinished payments and waiting lists, for all live diplomas, each one and each cohort. `start` and `end` count what happened inside the period. The store's own orders only: learners of cohorts the old platform sold are `imported_students`. Requires `admin:orders:read` or `admin:orders:write`.
+         */
+        get: operations["live_sales_overview_api_v1_admin_sales_live_diplomas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales/live-diplomas/cohorts/{cohort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One cohort's sales and people
+         * @description A cohort's numbers with who bought it (and how they paid), who started paying and did not finish, the waiting list, and who keeps it in the cart or wishlist. Requires `admin:orders:read` or `admin:orders:write`.
+         */
+        get: operations["live_cohort_sales_api_v1_admin_sales_live_diplomas_cohorts__cohort_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales of every product
+         * @description Units, dollars after coupons and refunds, unfinished payments and carts of every product, the ones that sell first. `start` and `end` count what happened inside the period. The store's own orders only. Requires `admin:orders:read` or `admin:orders:write`.
+         */
+        get: operations["product_sales_list_api_v1_admin_sales_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sales/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One product's sales and people
+         * @description A product's numbers with every order, who started paying and did not finish, who put it in the cart or wishlist, and the steps in between. `cohort_id` limits a live diploma to one cohort. Requires `admin:orders:read` or `admin:orders:write`.
+         */
+        get: operations["product_sales_detail_api_v1_admin_sales_products__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22798,6 +22878,8 @@ export interface components {
             given_reason?: string | null;
             /** Checkout Kind */
             checkout_kind?: string | null;
+            /** Live Cohorts */
+            live_cohorts?: components["schemas"]["LiveCohortRef"][];
         };
         /** AdminOrderDetail */
         AdminOrderDetail: {
@@ -22890,6 +22972,8 @@ export interface components {
             transactions?: components["schemas"]["OrderTransaction"][];
             /** Notes */
             notes?: string | null;
+            /** Live Cohorts */
+            live_cohorts?: components["schemas"]["LiveCohortRef"][];
         };
         /** AdminOrderLine */
         AdminOrderLine: {
@@ -22923,6 +23007,8 @@ export interface components {
             cohort_id?: string | null;
             /** Discount Minor */
             discount_minor?: number | null;
+            /** Cohort Number */
+            cohort_number?: number | null;
         };
         /**
          * AdminOrderTransactions
@@ -40930,7 +41016,7 @@ export interface components {
          *
          *     Counts come from ClickHouse `obs.behavior_events` (SQL `b2c.behavior_events` as the fallback):
          *     server page views (`catalog.*.viewed` / `product_view`), wishlist adds/removes and cart
-         *     adds/removes. `unique_viewers` is distinct over the whole window;
+         *     removes; `cart_adds` counts the lines of the store's own carts. `unique_viewers` is distinct over the whole window;
          *     per-point counts are per bucket. Storefront events are matched by B2C `product_id` and, for
          *     legacy-linked products, by `legacy_entity_id` with the kind's entity types.
          */
@@ -41365,6 +41451,11 @@ export interface components {
             revenue?: {
                 [key: string]: number;
             };
+            /**
+             * Revenue Usd
+             * @default 0
+             */
+            revenue_usd: number;
         };
         /** ProductSalesReport */
         ProductSalesReport: {
@@ -41441,6 +41532,11 @@ export interface components {
             students_before_start: number;
             /** Points */
             points?: components["schemas"]["ProductSalesPoint"][];
+            /**
+             * Revenue Usd
+             * @default 0
+             */
+            revenue_usd: number;
         };
         /** ProductSkillResponse */
         ProductSkillResponse: {
@@ -52620,6 +52716,759 @@ export interface components {
              * @description False: Stripe didn't answer yet; it is tried again every ten minutes.
              */
             stripe_stopped: boolean;
+        };
+        /**
+         * LiveAttempt
+         * @description Someone who started paying for a seat and has not bought one.
+         */
+        LiveAttempt: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Tries */
+            tries: number;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /**
+             * Order Id
+             * Format: uuid
+             * @description Their latest try.
+             */
+            order_id: string;
+            /** Order Ref */
+            order_ref: string;
+            /** Status */
+            status: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Usd Rate */
+            usd_rate?: number | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Payment Provider */
+            payment_provider?: string | null;
+            /**
+             * Failure Code
+             * @description Why the bank or the provider refused.
+             */
+            failure_code?: string | null;
+            /**
+             * Stop Reason
+             * @description What they answered to «what stopped you?»: price, payment, unsure or later.
+             */
+            stop_reason?: string | null;
+            /**
+             * Follow Up Status
+             * @enum {string}
+             */
+            follow_up_status: "new" | "in_progress" | "failure" | "success" | "not_completed";
+        };
+        /** LiveCohortRef */
+        LiveCohortRef: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+        };
+        /** LiveCohortSales */
+        LiveCohortSales: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Published */
+            published: boolean;
+            cohort: components["schemas"]["CohortView"];
+            stats: components["schemas"]["LiveSalesStats"];
+            /** Days */
+            days: components["schemas"]["LiveSalesDay"][];
+            /**
+             * Sales
+             * @description Newest first.
+             */
+            sales: components["schemas"]["LiveSale"][];
+            /**
+             * Attempts
+             * @description Latest try first.
+             */
+            attempts: components["schemas"]["LiveAttempt"][];
+            /**
+             * Waitlist
+             * @description Who asked for this cohort or any next one, first to join first.
+             */
+            waitlist: components["schemas"]["LiveWaiting"][];
+            /** Saved */
+            saved: components["schemas"]["LiveSaved"][];
+        };
+        /** LiveCohortSummary */
+        LiveCohortSummary: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Number */
+            cohort_number: number;
+            /** Title */
+            title?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "open" | "closed" | "ended";
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Dates Confirmed */
+            dates_confirmed: boolean;
+            /** Enrollment Opens At */
+            enrollment_opens_at?: string | null;
+            /** Enrollment Closes At */
+            enrollment_closes_at?: string | null;
+            /** Seat Capacity */
+            seat_capacity?: number | null;
+            /**
+             * Seats Taken
+             * @description Seats held now, open checkouts included.
+             */
+            seats_taken: number;
+            /** Lms Reference Id */
+            lms_reference_id?: string | null;
+            /** Price Usd */
+            price_usd?: number | null;
+            stats: components["schemas"]["LiveSalesStats"];
+        };
+        /** LiveDiplomaSales */
+        LiveDiplomaSales: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Price Usd */
+            price_usd?: number | null;
+            /**
+             * Imported Students
+             * @description Learners of past cohorts brought from the old platform.
+             */
+            imported_students: number;
+            stats: components["schemas"]["LiveSalesStats"];
+            /** Cohorts */
+            cohorts: components["schemas"]["LiveCohortSummary"][];
+        };
+        /** LiveSale */
+        LiveSale: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Ref */
+            order_ref: string;
+            /**
+             * Kind
+             * @description `seat` in a cohort, `purchase` of any other product, or what else was paid for: `installment_payment`, `certificate_addon`, `access_extension`.
+             */
+            kind: string;
+            /** Status */
+            status: string;
+            /**
+             * Sold At
+             * Format: date-time
+             */
+            sold_at: string;
+            /** Seats */
+            seats: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Usd Rate */
+            usd_rate?: number | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Payment Provider */
+            payment_provider?: string | null;
+            /**
+             * Acquired Via
+             * @enum {string}
+             */
+            acquired_via: "paid" | "team" | "coupon" | "free";
+            /** Given By */
+            given_by?: string | null;
+            /** Given Reason */
+            given_reason?: string | null;
+            /**
+             * With Certificate
+             * @description The CPD certificate was bought with the seat.
+             * @default false
+             */
+            with_certificate: boolean;
+            /**
+             * Awaiting Course
+             * @default false
+             */
+            awaiting_course: boolean;
+            /**
+             * Follow Up Status
+             * @enum {string}
+             */
+            follow_up_status: "new" | "in_progress" | "failure" | "success" | "not_completed";
+            /**
+             * Contract Id
+             * @description The instalment contract of this seat.
+             */
+            contract_id?: string | null;
+            /** Contract Status */
+            contract_status?: string | null;
+            /** Payments Made */
+            payments_made?: number | null;
+            /** Payments Count */
+            payments_count?: number | null;
+            /**
+             * To Collect Minor
+             * @default 0
+             */
+            to_collect_minor: number;
+        };
+        /** LiveSalesDay */
+        LiveSalesDay: {
+            /**
+             * Day
+             * Format: date
+             * @description The day in Riyadh.
+             */
+            day: string;
+            /** Seats */
+            seats: number;
+            /** Net Usd */
+            net_usd: number;
+        };
+        /** LiveSalesOverview */
+        LiveSalesOverview: {
+            stats: components["schemas"]["LiveSalesStats"];
+            /** Days */
+            days: components["schemas"]["LiveSalesDay"][];
+            /** Diplomas */
+            diplomas: components["schemas"]["LiveDiplomaSales"][];
+        };
+        /**
+         * LiveSalesStats
+         * @description All in US dollars.
+         */
+        LiveSalesStats: {
+            /**
+             * Seats Sold
+             * @description Seats of sales not refunded in full.
+             * @default 0
+             */
+            seats_sold: number;
+            /**
+             * Paid Seats
+             * @description Of them, those the customer paid for.
+             * @default 0
+             */
+            paid_seats: number;
+            /**
+             * Given Seats
+             * @description Of them, those that cost nothing: added by staff, a coupon, free.
+             * @default 0
+             */
+            given_seats: number;
+            /**
+             * Refunded Seats
+             * @default 0
+             */
+            refunded_seats: number;
+            /**
+             * Gross Usd
+             * @description What customers paid, after coupons.
+             * @default 0
+             */
+            gross_usd: number;
+            /**
+             * Refunds Usd
+             * @default 0
+             */
+            refunds_usd: number;
+            /**
+             * Net Usd
+             * @default 0
+             */
+            net_usd: number;
+            /**
+             * Average Usd
+             * @description Net dollars per paid seat.
+             */
+            average_usd?: number | null;
+            /**
+             * To Collect Usd
+             * @description Instalments agreed and not collected yet.
+             * @default 0
+             */
+            to_collect_usd: number;
+            /**
+             * Unconverted Orders
+             * @description Sales left out of the dollars: no exchange rate was found.
+             * @default 0
+             */
+            unconverted_orders: number;
+            /**
+             * Awaiting Course Seats
+             * @description Paid seats waiting for the cohort's LMS course.
+             * @default 0
+             */
+            awaiting_course_seats: number;
+            /**
+             * Tried
+             * @description People who started paying and did not finish.
+             * @default 0
+             */
+            tried: number;
+            /**
+             * Completion Percent
+             * @description Of the people who started paying, how many finished.
+             */
+            completion_percent?: number | null;
+            /**
+             * Waiting
+             * @description People on the waiting list who have not bought.
+             * @default 0
+             */
+            waiting: number;
+            /**
+             * Saved
+             * @description People who only keep it in their cart or wishlist.
+             * @default 0
+             */
+            saved: number;
+        };
+        /** LiveSaved */
+        LiveSaved: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Places */
+            places: ("cart" | "wishlist")[];
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+        };
+        /** LiveWaiting */
+        LiveWaiting: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Waitlist Id
+             * Format: uuid
+             */
+            waitlist_id: string;
+            /**
+             * Requested Cohort Id
+             * @description Null: any next cohort.
+             */
+            requested_cohort_id?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Emailed At */
+            emailed_at?: string | null;
+            /**
+             * Bought
+             * @description They have a seat in this diploma by now.
+             */
+            bought: boolean;
+        };
+        /** ProductSales */
+        ProductSales: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Ref */
+            product_ref: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Title En */
+            title_en?: string | null;
+            /** Product Type */
+            product_type: string;
+            /** Status */
+            status: string;
+            /** Price */
+            price?: number | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Is Live */
+            is_live: boolean;
+            /**
+             * Cohorts
+             * @description A live diploma's cohorts, each with its numbers in the period.
+             */
+            cohorts: components["schemas"]["LiveCohortSummary"][];
+            /**
+             * Cohort Id
+             * @description The cohort everything below is limited to.
+             */
+            cohort_id?: string | null;
+            stats: components["schemas"]["LiveSalesStats"];
+            /** Days */
+            days: components["schemas"]["LiveSalesDay"][];
+            path: components["schemas"]["BuyingPath"];
+            /**
+             * Orders
+             * @description Every order, newest first.
+             */
+            orders: components["schemas"]["ProductOrder"][];
+            /**
+             * Attempts
+             * @description Who started paying and has not bought, latest try first.
+             */
+            attempts: components["schemas"]["LiveAttempt"][];
+            /**
+             * Interest
+             * @description Latest first.
+             */
+            interest: components["schemas"]["ProductInterest"][];
+            /** Waitlist */
+            waitlist: components["schemas"]["LiveWaiting"][];
+        };
+        /**
+         * ProductInterest
+         * @description Someone who put the product in the cart or the wishlist.
+         */
+        ProductInterest: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Cart At */
+            cart_at?: string | null;
+            /**
+             * In Cart
+             * @description It is in their cart now.
+             * @default false
+             */
+            in_cart: boolean;
+            /** Wishlist At */
+            wishlist_at?: string | null;
+            /**
+             * In Wishlist
+             * @description It is in their wishlist now.
+             * @default false
+             */
+            in_wishlist: boolean;
+            /**
+             * Added At
+             * Format: date-time
+             * @description The latest of the two.
+             */
+            added_at: string;
+            /** Cohort Number */
+            cohort_number?: number | null;
+            /**
+             * Outcome
+             * @description What they did about it, whenever that was.
+             * @enum {string}
+             */
+            outcome: "bought" | "tried" | "none";
+        };
+        /**
+         * ProductOrder
+         * @description An order with the product in it, paid or not.
+         */
+        ProductOrder: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp
+             * @description The number they left for this cohort.
+             */
+            whatsapp?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Ref */
+            order_ref: string;
+            /**
+             * Kind
+             * @description `seat` in a cohort, `purchase` of any other product, or what else was paid for: `installment_payment`, `certificate_addon`, `access_extension`.
+             */
+            kind: string;
+            /** Status */
+            status: string;
+            /**
+             * Sold At
+             * Format: date-time
+             */
+            sold_at: string;
+            /** Seats */
+            seats: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Usd Rate */
+            usd_rate?: number | null;
+            /** Coupon Code */
+            coupon_code?: string | null;
+            /** Payment Provider */
+            payment_provider?: string | null;
+            /**
+             * Acquired Via
+             * @enum {string}
+             */
+            acquired_via: "paid" | "team" | "coupon" | "free";
+            /** Given By */
+            given_by?: string | null;
+            /** Given Reason */
+            given_reason?: string | null;
+            /**
+             * With Certificate
+             * @description The CPD certificate was bought with the seat.
+             * @default false
+             */
+            with_certificate: boolean;
+            /**
+             * Awaiting Course
+             * @default false
+             */
+            awaiting_course: boolean;
+            /**
+             * Follow Up Status
+             * @enum {string}
+             */
+            follow_up_status: "new" | "in_progress" | "failure" | "success" | "not_completed";
+            /**
+             * Contract Id
+             * @description The instalment contract of this seat.
+             */
+            contract_id?: string | null;
+            /** Contract Status */
+            contract_status?: string | null;
+            /** Payments Made */
+            payments_made?: number | null;
+            /** Payments Count */
+            payments_count?: number | null;
+            /**
+             * To Collect Minor
+             * @default 0
+             */
+            to_collect_minor: number;
+            /**
+             * Sold
+             * @description It was paid for (or given), even if refunded later.
+             */
+            sold: boolean;
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Cohort Number */
+            cohort_number?: number | null;
+            /**
+             * Payment Status
+             * @description What became of its latest payment.
+             */
+            payment_status?: string | null;
+            /** Failure Code */
+            failure_code?: string | null;
+        };
+        /**
+         * BuyingPath
+         * @description People at each step, inside the period. Each step holds everyone who went further; seats staff gave are left out.
+         */
+        BuyingPath: {
+            /**
+             * Wishlist
+             * @description Put it in the wishlist: a step beside the road, not one everyone takes.
+             */
+            wishlist: number;
+            /** Cart */
+            cart: number;
+            /**
+             * Started
+             * @description Started paying.
+             */
+            started: number;
+            /** Bought */
+            bought: number;
+            /**
+             * Guest Carts
+             * @description Carts of visitors who did not sign in: a number, nobody to name.
+             */
+            guest_carts: number;
+        };
+        /** ProductSalesList */
+        ProductSalesList: {
+            /** @description Of all products together; a person counts once. */
+            stats: components["schemas"]["LiveSalesStats"];
+            /**
+             * Products
+             * @description The ones that sell first.
+             */
+            products: components["schemas"]["ProductSalesSummary"][];
+        };
+        /**
+         * ProductSalesSummary
+         * @description One product in the list to choose from.
+         */
+        ProductSalesSummary: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Title En */
+            title_en?: string | null;
+            /** Product Type */
+            product_type: string;
+            /** Status */
+            status: string;
+            /** Price */
+            price?: number | null;
+            /** Currency Code */
+            currency_code: string;
+            stats: components["schemas"]["LiveSalesStats"];
         };
     };
     responses: never;
@@ -97286,6 +98135,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChargeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_sales_overview_api_v1_admin_sales_live_diplomas_get: {
+        parameters: {
+            query?: {
+                /** @description Range start (ISO date or date-time, UTC), e.g. `2026-10-01`. */
+                start?: string | null;
+                /** @description Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`. */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSalesOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_cohort_sales_api_v1_admin_sales_live_diplomas_cohorts__cohort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCohortSales"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_sales_list_api_v1_admin_sales_products_get: {
+        parameters: {
+            query?: {
+                /** @description Range start (ISO date or date-time, UTC), e.g. `2026-10-01`. */
+                start?: string | null;
+                /** @description Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`. */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSalesList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_sales_detail_api_v1_admin_sales_products__product_id__get: {
+        parameters: {
+            query?: {
+                /** @description One cohort of a live diploma. */
+                cohort_id?: string | null;
+                /** @description Range start (ISO date or date-time, UTC), e.g. `2026-10-01`. */
+                start?: string | null;
+                /** @description Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`. */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSales"];
                 };
             };
             /** @description Validation Error */

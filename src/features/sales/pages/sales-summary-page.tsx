@@ -30,6 +30,7 @@ import { useRefreshEntitlements, useSourceLabel } from "@/features/entitlements/
 import { Acquired, acquiredLabel, givenBy, givenReason } from "../components/acquired";
 import { OrderCoupon } from "../components/order-coupon";
 import { RemoveProductDialog, type ProductRemoval } from "../components/remove-product-dialog";
+import { CohortLink } from "../live/cohort-link";
 import { TodaySales } from "../components/today-sales";
 import { buildSalesSummary, type SummaryRow } from "../sales-summary-rows";
 
@@ -166,7 +167,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
           <span className="ma-cell-main block">
             {row.productRef ? <AppLink className="ma-link ma-link--plain" to={productHref(row.productRef)}><bdi>{row.title}</bdi></AppLink> : <bdi>{row.title}</bdi>}
           </span>
-          {row.productType ? <span className="ma-cell-sub block">{kindLabel(row.productType)}</span> : null}
+          {row.productType ? <span className="ma-cell-sub block">{kindLabel(row.productType)}{row.cohort ? <> · <CohortLink {...row.cohort} /></> : null}</span> : null}
         </span>
       ),
     },
@@ -257,6 +258,7 @@ function CustomerSummary({ customerRef }: { customerRef: string }) {
             title: `${t("ملخص العميل", "Customer summary")}: ${email ?? customer?.full_name ?? shortRef(customerRef)}`,
             pdf: true,
             extraColumns: [
+              { key: "cohort", header: t("الدفعة", "Cohort"), kind: "number", value: (row) => row.cohort?.number },
               { key: "access_until", header: t("ينتهي الوصول في", "Access ends"), kind: "date", value: (row) => dateValue(endOf(row)) },
               { key: "discount", header: t("خصم الكوبون على الطلب", "Coupon discount on the order"), kind: "money", value: (row) => (row.order.discount_minor == null ? null : usdMinor(row.order.discount_minor, row.order)), currency: (row) => usdCurrency(row.order) },
               { key: "given_by", header: t("أضافه الموظف", "Added by"), value: (row) => givenBy(row.order, row.grant) },

@@ -97257,6 +97257,387 @@
           }
         }
       }
+    },
+    "/api/v1/admin/sales/live-diplomas": {
+      "get": {
+        "tags": [
+          "Admin live diploma sales"
+        ],
+        "summary": "Sales of every live diploma and cohort",
+        "description": "Seats, dollars after coupons and refunds, unfinished payments and waiting lists, for all live diplomas, each one and each cohort. `start` and `end` count what happened inside the period. The store's own orders only: learners of cohorts the old platform sold are `imported_students`. Requires `admin:orders:read` or `admin:orders:write`.",
+        "operationId": "live_sales_overview_api_v1_admin_sales_live_diplomas_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`.",
+              "title": "Start"
+            },
+            "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`.",
+              "title": "End"
+            },
+            "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSalesOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/live-diplomas/cohorts/{cohort_id}": {
+      "get": {
+        "tags": [
+          "Admin live diploma sales"
+        ],
+        "summary": "One cohort's sales and people",
+        "description": "A cohort's numbers with who bought it (and how they paid), who started paying and did not finish, the waiting list, and who keeps it in the cart or wishlist. Requires `admin:orders:read` or `admin:orders:write`.",
+        "operationId": "live_cohort_sales_api_v1_admin_sales_live_diplomas_cohorts__cohort_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveCohortSales"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/products": {
+      "get": {
+        "tags": [
+          "Admin product sales"
+        ],
+        "summary": "Sales of every product",
+        "description": "Units, dollars after coupons and refunds, unfinished payments and carts of every product, the ones that sell first. `start` and `end` count what happened inside the period. The store's own orders only. Requires `admin:orders:read` or `admin:orders:write`.",
+        "operationId": "product_sales_list_api_v1_admin_sales_products_get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`.",
+              "title": "Start"
+            },
+            "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`.",
+              "title": "End"
+            },
+            "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSalesList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sales/products/{product_id}": {
+      "get": {
+        "tags": [
+          "Admin product sales"
+        ],
+        "summary": "One product's sales and people",
+        "description": "A product's numbers with every order, who started paying and did not finish, who put it in the cart or wishlist, and the steps in between. `cohort_id` limits a live diploma to one cohort. Requires `admin:orders:read` or `admin:orders:write`.",
+        "operationId": "product_sales_detail_api_v1_admin_sales_products__product_id__get",
+        "security": [
+          {
+            "B2C Admin JWT": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "cohort_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One cohort of a live diploma.",
+              "title": "Cohort Id"
+            },
+            "description": "One cohort of a live diploma."
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`.",
+              "title": "Start"
+            },
+            "description": "Range start (ISO date or date-time, UTC), e.g. `2026-10-01`."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`.",
+              "title": "End"
+            },
+            "description": "Range end, inclusive. A date (or midnight) covers that whole day, e.g. `2026-10-31`."
+          },
+          {
+            "name": "b2c_admin_access_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent.",
+              "title": "B2C Admin Access Token"
+            },
+            "description": "Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSales"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -104126,6 +104507,13 @@
               }
             ],
             "title": "Checkout Kind"
+          },
+          "live_cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveCohortRef"
+            },
+            "type": "array",
+            "title": "Live Cohorts"
           }
         },
         "type": "object",
@@ -104519,6 +104907,13 @@
               }
             ],
             "title": "Notes"
+          },
+          "live_cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveCohortRef"
+            },
+            "type": "array",
+            "title": "Live Cohorts"
           }
         },
         "type": "object",
@@ -104674,6 +105069,17 @@
               }
             ],
             "title": "Discount Minor"
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number"
           }
         },
         "type": "object",
@@ -155647,7 +156053,7 @@
           "cart_removes"
         ],
         "title": "ProductBehaviorStats",
-        "description": "How visitors behave on one product (`GET /admin/catalog/products/{ref}/behavior`).\n\nCounts come from ClickHouse `obs.behavior_events` (SQL `b2c.behavior_events` as the fallback):\nserver page views (`catalog.*.viewed` / `product_view`), wishlist adds/removes and cart\nadds/removes. `unique_viewers` is distinct over the whole window;\nper-point counts are per bucket. Storefront events are matched by B2C `product_id` and, for\nlegacy-linked products, by `legacy_entity_id` with the kind's entity types."
+        "description": "How visitors behave on one product (`GET /admin/catalog/products/{ref}/behavior`).\n\nCounts come from ClickHouse `obs.behavior_events` (SQL `b2c.behavior_events` as the fallback):\nserver page views (`catalog.*.viewed` / `product_view`), wishlist adds/removes and cart\nremoves; `cart_adds` counts the lines of the store's own carts. `unique_viewers` is distinct over the whole window;\nper-point counts are per bucket. Storefront events are matched by B2C `product_id` and, for\nlegacy-linked products, by `legacy_entity_id` with the kind's entity types."
       },
       "ProductCardPageResponse": {
         "properties": {
@@ -156881,6 +157287,11 @@
             },
             "type": "object",
             "title": "Revenue"
+          },
+          "revenue_usd": {
+            "type": "number",
+            "title": "Revenue Usd",
+            "default": 0
           }
         },
         "type": "object",
@@ -157110,6 +157521,11 @@
             },
             "type": "array",
             "title": "Points"
+          },
+          "revenue_usd": {
+            "type": "number",
+            "title": "Revenue Usd",
+            "default": 0
           }
         },
         "type": "object",
@@ -187514,6 +187930,1816 @@
         ],
         "title": "SubscriptionBillingOut",
         "description": "What the customer agreed to pay for the current term, in their currency, and how much of it arrived."
+      },
+      "LiveAttempt": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "tries": {
+            "type": "integer",
+            "title": "Tries"
+          },
+          "first_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First At"
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last At"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id",
+            "description": "Their latest try."
+          },
+          "order_ref": {
+            "type": "string",
+            "title": "Order Ref"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code",
+            "description": "Why the bank or the provider refused."
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason",
+            "description": "What they answered to «what stopped you?»: price, payment, unsure or later."
+          },
+          "follow_up_status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "failure",
+              "success",
+              "not_completed"
+            ],
+            "title": "Follow Up Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "tries",
+          "first_at",
+          "last_at",
+          "order_id",
+          "order_ref",
+          "status",
+          "amount_minor",
+          "currency_code",
+          "follow_up_status"
+        ],
+        "title": "LiveAttempt",
+        "description": "Someone who started paying for a seat and has not bought one."
+      },
+      "LiveCohortRef": {
+        "properties": {
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cohort_id",
+          "cohort_number"
+        ],
+        "title": "LiveCohortRef"
+      },
+      "LiveCohortSales": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "cohort": {
+            "$ref": "#/components/schemas/CohortView"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSalesDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSale"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "Newest first."
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAttempt"
+            },
+            "type": "array",
+            "title": "Attempts",
+            "description": "Latest try first."
+          },
+          "waitlist": {
+            "items": {
+              "$ref": "#/components/schemas/LiveWaiting"
+            },
+            "type": "array",
+            "title": "Waitlist",
+            "description": "Who asked for this cohort or any next one, first to join first."
+          },
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSaved"
+            },
+            "type": "array",
+            "title": "Saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_ref",
+          "slug",
+          "title",
+          "published",
+          "cohort",
+          "stats",
+          "days",
+          "sales",
+          "attempts",
+          "waitlist",
+          "saved"
+        ],
+        "title": "LiveCohortSales"
+      },
+      "LiveCohortSummary": {
+        "properties": {
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "type": "integer",
+            "title": "Cohort Number"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "dates_confirmed": {
+            "type": "boolean",
+            "title": "Dates Confirmed"
+          },
+          "enrollment_opens_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Opens At"
+          },
+          "enrollment_closes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Closes At"
+          },
+          "seat_capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Capacity"
+          },
+          "seats_taken": {
+            "type": "integer",
+            "title": "Seats Taken",
+            "description": "Seats held now, open checkouts included."
+          },
+          "lms_reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lms Reference Id"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cohort_id",
+          "cohort_number",
+          "status",
+          "starts_at",
+          "ends_at",
+          "dates_confirmed",
+          "seats_taken",
+          "stats"
+        ],
+        "title": "LiveCohortSummary"
+      },
+      "LiveDiplomaSales": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "imported_students": {
+            "type": "integer",
+            "title": "Imported Students",
+            "description": "Learners of past cohorts brought from the old platform."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveCohortSummary"
+            },
+            "type": "array",
+            "title": "Cohorts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "title",
+          "status",
+          "imported_students",
+          "stats",
+          "cohorts"
+        ],
+        "title": "LiveDiplomaSales"
+      },
+      "LiveSale": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_ref": {
+            "type": "string",
+            "title": "Order Ref"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`seat` in a cohort, `purchase` of any other product, or what else was paid for: `installment_payment`, `certificate_addon`, `access_extension`."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sold_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sold At"
+          },
+          "seats": {
+            "type": "integer",
+            "title": "Seats"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "title": "Refunded Minor"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "acquired_via": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "team",
+              "coupon",
+              "free"
+            ],
+            "title": "Acquired Via"
+          },
+          "given_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given By"
+          },
+          "given_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Reason"
+          },
+          "with_certificate": {
+            "type": "boolean",
+            "title": "With Certificate",
+            "description": "The CPD certificate was bought with the seat.",
+            "default": false
+          },
+          "awaiting_course": {
+            "type": "boolean",
+            "title": "Awaiting Course",
+            "default": false
+          },
+          "follow_up_status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "failure",
+              "success",
+              "not_completed"
+            ],
+            "title": "Follow Up Status"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id",
+            "description": "The instalment contract of this seat."
+          },
+          "contract_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Status"
+          },
+          "payments_made": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments Made"
+          },
+          "payments_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments Count"
+          },
+          "to_collect_minor": {
+            "type": "integer",
+            "title": "To Collect Minor",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "order_id",
+          "order_ref",
+          "kind",
+          "status",
+          "sold_at",
+          "seats",
+          "amount_minor",
+          "refunded_minor",
+          "currency_code",
+          "acquired_via",
+          "follow_up_status"
+        ],
+        "title": "LiveSale"
+      },
+      "LiveSalesDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The day in Riyadh."
+          },
+          "seats": {
+            "type": "integer",
+            "title": "Seats"
+          },
+          "net_usd": {
+            "type": "number",
+            "title": "Net Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "seats",
+          "net_usd"
+        ],
+        "title": "LiveSalesDay"
+      },
+      "LiveSalesOverview": {
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSalesDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "diplomas": {
+            "items": {
+              "$ref": "#/components/schemas/LiveDiplomaSales"
+            },
+            "type": "array",
+            "title": "Diplomas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stats",
+          "days",
+          "diplomas"
+        ],
+        "title": "LiveSalesOverview"
+      },
+      "LiveSalesStats": {
+        "properties": {
+          "seats_sold": {
+            "type": "integer",
+            "title": "Seats Sold",
+            "description": "Seats of sales not refunded in full.",
+            "default": 0
+          },
+          "paid_seats": {
+            "type": "integer",
+            "title": "Paid Seats",
+            "description": "Of them, those the customer paid for.",
+            "default": 0
+          },
+          "given_seats": {
+            "type": "integer",
+            "title": "Given Seats",
+            "description": "Of them, those that cost nothing: added by staff, a coupon, free.",
+            "default": 0
+          },
+          "refunded_seats": {
+            "type": "integer",
+            "title": "Refunded Seats",
+            "default": 0
+          },
+          "gross_usd": {
+            "type": "number",
+            "title": "Gross Usd",
+            "description": "What customers paid, after coupons.",
+            "default": 0
+          },
+          "refunds_usd": {
+            "type": "number",
+            "title": "Refunds Usd",
+            "default": 0
+          },
+          "net_usd": {
+            "type": "number",
+            "title": "Net Usd",
+            "default": 0
+          },
+          "average_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Usd",
+            "description": "Net dollars per paid seat."
+          },
+          "to_collect_usd": {
+            "type": "number",
+            "title": "To Collect Usd",
+            "description": "Instalments agreed and not collected yet.",
+            "default": 0
+          },
+          "unconverted_orders": {
+            "type": "integer",
+            "title": "Unconverted Orders",
+            "description": "Sales left out of the dollars: no exchange rate was found.",
+            "default": 0
+          },
+          "awaiting_course_seats": {
+            "type": "integer",
+            "title": "Awaiting Course Seats",
+            "description": "Paid seats waiting for the cohort's LMS course.",
+            "default": 0
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried",
+            "description": "People who started paying and did not finish.",
+            "default": 0
+          },
+          "completion_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Percent",
+            "description": "Of the people who started paying, how many finished."
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "description": "People on the waiting list who have not bought.",
+            "default": 0
+          },
+          "saved": {
+            "type": "integer",
+            "title": "Saved",
+            "description": "People who only keep it in their cart or wishlist.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "LiveSalesStats",
+        "description": "All in US dollars."
+      },
+      "LiveSaved": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "places": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cart",
+                "wishlist"
+              ]
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "places",
+          "added_at"
+        ],
+        "title": "LiveSaved"
+      },
+      "LiveWaiting": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "waitlist_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Waitlist Id"
+          },
+          "requested_cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Cohort Id",
+            "description": "Null: any next cohort."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          },
+          "emailed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emailed At"
+          },
+          "bought": {
+            "type": "boolean",
+            "title": "Bought",
+            "description": "They have a seat in this diploma by now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "waitlist_id",
+          "status",
+          "joined_at",
+          "bought"
+        ],
+        "title": "LiveWaiting"
+      },
+      "ProductSales": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_ref": {
+            "type": "string",
+            "title": "Product Ref"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "is_live": {
+            "type": "boolean",
+            "title": "Is Live"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveCohortSummary"
+            },
+            "type": "array",
+            "title": "Cohorts",
+            "description": "A live diploma's cohorts, each with its numbers in the period."
+          },
+          "cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id",
+            "description": "The cohort everything below is limited to."
+          },
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSalesDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "path": {
+            "$ref": "#/components/schemas/BuyingPath"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOrder"
+            },
+            "type": "array",
+            "title": "Orders",
+            "description": "Every order, newest first."
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAttempt"
+            },
+            "type": "array",
+            "title": "Attempts",
+            "description": "Who started paying and has not bought, latest try first."
+          },
+          "interest": {
+            "items": {
+              "$ref": "#/components/schemas/ProductInterest"
+            },
+            "type": "array",
+            "title": "Interest",
+            "description": "Latest first."
+          },
+          "waitlist": {
+            "items": {
+              "$ref": "#/components/schemas/LiveWaiting"
+            },
+            "type": "array",
+            "title": "Waitlist"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_ref",
+          "slug",
+          "title",
+          "product_type",
+          "status",
+          "currency_code",
+          "is_live",
+          "cohorts",
+          "stats",
+          "days",
+          "path",
+          "orders",
+          "attempts",
+          "interest",
+          "waitlist"
+        ],
+        "title": "ProductSales"
+      },
+      "ProductInterest": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "cart_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cart At"
+          },
+          "in_cart": {
+            "type": "boolean",
+            "title": "In Cart",
+            "description": "It is in their cart now.",
+            "default": false
+          },
+          "wishlist_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wishlist At"
+          },
+          "in_wishlist": {
+            "type": "boolean",
+            "title": "In Wishlist",
+            "description": "It is in their wishlist now.",
+            "default": false
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At",
+            "description": "The latest of the two."
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "bought",
+              "tried",
+              "none"
+            ],
+            "title": "Outcome",
+            "description": "What they did about it, whenever that was."
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "added_at",
+          "outcome"
+        ],
+        "title": "ProductInterest",
+        "description": "Someone who put the product in the cart or the wishlist."
+      },
+      "ProductOrder": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp",
+            "description": "The number they left for this cohort."
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_ref": {
+            "type": "string",
+            "title": "Order Ref"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`seat` in a cohort, `purchase` of any other product, or what else was paid for: `installment_payment`, `certificate_addon`, `access_extension`."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sold_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sold At"
+          },
+          "seats": {
+            "type": "integer",
+            "title": "Seats"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "title": "Refunded Minor"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "usd_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Rate"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "payment_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Provider"
+          },
+          "acquired_via": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "team",
+              "coupon",
+              "free"
+            ],
+            "title": "Acquired Via"
+          },
+          "given_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given By"
+          },
+          "given_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Reason"
+          },
+          "with_certificate": {
+            "type": "boolean",
+            "title": "With Certificate",
+            "description": "The CPD certificate was bought with the seat.",
+            "default": false
+          },
+          "awaiting_course": {
+            "type": "boolean",
+            "title": "Awaiting Course",
+            "default": false
+          },
+          "follow_up_status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_progress",
+              "failure",
+              "success",
+              "not_completed"
+            ],
+            "title": "Follow Up Status"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id",
+            "description": "The instalment contract of this seat."
+          },
+          "contract_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Status"
+          },
+          "payments_made": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments Made"
+          },
+          "payments_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments Count"
+          },
+          "to_collect_minor": {
+            "type": "integer",
+            "title": "To Collect Minor",
+            "default": 0
+          },
+          "sold": {
+            "type": "boolean",
+            "title": "Sold",
+            "description": "It was paid for (or given), even if refunded later."
+          },
+          "cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "cohort_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Number"
+          },
+          "payment_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Status",
+            "description": "What became of its latest payment."
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "order_id",
+          "order_ref",
+          "kind",
+          "status",
+          "sold_at",
+          "seats",
+          "amount_minor",
+          "refunded_minor",
+          "currency_code",
+          "acquired_via",
+          "follow_up_status",
+          "sold"
+        ],
+        "title": "ProductOrder",
+        "description": "An order with the product in it, paid or not."
+      },
+      "BuyingPath": {
+        "properties": {
+          "wishlist": {
+            "type": "integer",
+            "title": "Wishlist",
+            "description": "Put it in the wishlist: a step beside the road, not one everyone takes."
+          },
+          "cart": {
+            "type": "integer",
+            "title": "Cart"
+          },
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "description": "Started paying."
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought"
+          },
+          "guest_carts": {
+            "type": "integer",
+            "title": "Guest Carts",
+            "description": "Carts of visitors who did not sign in: a number, nobody to name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "wishlist",
+          "cart",
+          "started",
+          "bought",
+          "guest_carts"
+        ],
+        "title": "BuyingPath",
+        "description": "People at each step, inside the period. Each step holds everyone who went further; seats staff gave are left out."
+      },
+      "ProductSalesList": {
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats",
+            "description": "Of all products together; a person counts once."
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSalesSummary"
+            },
+            "type": "array",
+            "title": "Products",
+            "description": "The ones that sell first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "stats",
+          "products"
+        ],
+        "title": "ProductSalesList"
+      },
+      "ProductSalesSummary": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/LiveSalesStats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "slug",
+          "title",
+          "product_type",
+          "status",
+          "currency_code",
+          "stats"
+        ],
+        "title": "ProductSalesSummary",
+        "description": "One product in the list to choose from."
       }
     },
     "securitySchemes": {

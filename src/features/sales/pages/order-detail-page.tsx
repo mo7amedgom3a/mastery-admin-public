@@ -30,6 +30,7 @@ import { createRefundCase, refundCasesQueries } from "@/lib/api/sales/refund-cas
 import { useCan } from "@/lib/permissions";
 
 import { Acquired } from "../components/acquired";
+import { CohortLink } from "../live/cohort-link";
 import { OrderCoupon } from "../components/order-coupon";
 import { OrderFollowUp } from "../components/order-follow-up";
 import { OrderGift } from "../components/order-gift";
@@ -309,6 +310,7 @@ function Lines({ lines, usdRate }: { lines: AdminOrderLine[]; usdRate?: number |
       key: "title",
       header: t("المنتج", "Product"),
       cell: (row) => (
+        <>
         <AppLink className="ma-cell-flex ma-link ma-link--plain" to={row.product_ref ? productHref(row.product_ref) : "/learning/courses"}>
           <Avatar
             initials={initialsOf(row.title ?? row.slug ?? "")}
@@ -321,6 +323,8 @@ function Lines({ lines, usdRate }: { lines: AdminOrderLine[]; usdRate?: number |
             <span className="ma-cell-sub">{row.product_type}</span>
           </div>
         </AppLink>
+        {row.cohort_id && row.cohort_number != null ? <CohortLink id={row.cohort_id} number={row.cohort_number} /> : null}
+        </>
       ),
     },
     { key: "type", header: t("النوع", "Type"), cell: (row) => row.product_type || "—" },
