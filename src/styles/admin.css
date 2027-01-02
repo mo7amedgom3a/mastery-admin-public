@@ -743,6 +743,7 @@ a.ma-list__title:hover { text-decoration: underline; text-decoration-color: var(
 .ma-studio-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-3); }
 .ma-seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
 .ma-seg button { display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; background: var(--surface); color: var(--text-muted); border: 0; cursor: pointer; }
+.ma-seg--text button { inline-size: auto; padding-inline: var(--space-3); font: inherit; font-size: 13px; white-space: nowrap; }
 .ma-seg button[aria-pressed="true"] { background: var(--fill-soft-active); color: var(--text); }
 
 .ma-studio--workspace { grid-template-columns: minmax(0, 1.2fr) minmax(360px, 1fr); gap: var(--space-4); margin-block-start: var(--space-4); width: 100%; }

@@ -20034,6 +20034,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The page customers see for a cohort's recording
+         * @description For the admin preview, in the shape of `GET /catalog/products/{slug}`: the recording's page as saved, or the page publishing would make when the cohort has no recording yet (without a price). Reads only.
+         */
+        get: operations["get_cohort_recording_page_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/catalog/live-diplomas/{slug}/cohorts/{cohort_id}/recording": {
         parameters: {
             query?: never;
@@ -97211,6 +97231,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvisorHealthResponse"];
+                };
+            };
+        };
+    };
+    get_cohort_recording_page_api_v1_admin_catalog_live_diplomas__slug__cohorts__cohort_id__recording_page_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cohort_id: string;
+            };
+            cookie?: {
+                /** @description Admin access token cookie set by `POST /admin/auth/login`; used when no Bearer header is sent. */
+                b2c_admin_access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

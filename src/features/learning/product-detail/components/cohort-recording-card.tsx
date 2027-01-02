@@ -21,6 +21,8 @@ const BLOCKERS: Record<NonNullable<Cohort["recording_blocker"]>, [string, string
   no_lms_course: ["هذه الدفعة غير مربوطة بدورة LMS، وهي مصدر فيديوهات التسجيل. اربطها أولاً.", "This cohort has no LMS course, where the recording's videos are. Link it first."],
 };
 
+export type RecordingEdits = { price?: string; title?: string; days?: string };
+
 /** «تسجيل الدفعة»: on sale or not, in the list of cohorts. Nothing when the cohort has no recording. */
 export function RecordingBadge({ cohort }: { cohort: Pick<Cohort, "recording"> }) {
   if (cohort.recording?.status !== "published") return null;
@@ -31,13 +33,22 @@ export function RecordingBadge({ cohort }: { cohort: Pick<Cohort, "recording"> }
  * A finished cohort's recording as a program of its own: price, title, access, and putting it on or off sale.
  * It is never part of a subscription, and only a coupon that names it applies to it.
  */
-export function CohortRecordingCard({ slug, cohort }: { slug: string; cohort: Cohort }) {
+export function CohortRecordingCard({ slug, cohort, onEdit }: {
+  slug: string;
+  cohort: Cohort;
+  /** What is typed and not saved yet, for the preview beside the card. */
+  onEdit?: (edits: RecordingEdits) => void;
+}) {
   const t = useT();
   const queryClient = useQueryClient();
   const recording = cohort.recording ?? null;
   const onSale = recording?.status === "published";
   const blocker = onSale ? null : cohort.recording_blocker;
-  const [edits, setEdits] = useState<{ price?: string; title?: string; days?: string }>({});
+  const [edits, setEdits] = useState<RecordingEdits>({});
+  const edit = (next: RecordingEdits) => {
+    setEdits(next);
+    onEdit?.(next);
+  };
   const [confirmOff, setConfirmOff] = useState(false);
 
   const price = edits.price ?? (recording?.price_usd != null ? String(Number(recording.price_usd)) : "");
@@ -48,7 +59,7 @@ export function CohortRecordingCard({ slug, cohort }: { slug: string; cohort: Co
   const editable = can("liveDiplomas.update") && !blocker;
 
   const done = () => {
-    setEdits({});
+    edit({});
     void queryClient.invalidateQueries({ queryKey: liveDiplomaKeys.all });
   };
   const save = useMutation({
@@ -85,9 +96,9 @@ export function CohortRecordingCard({ slug, cohort }: { slug: string; cohort: Co
       {editable ? (
         <>
           <div className="ma-grid-2">
-            <Field id={`rec-price-${cohort.cohort_id}`} type="number" min={0} step="0.01" dir="ltr" required label={t("السعر (USD)", "Price (USD)")} value={price} error={price !== "" && priceInvalid ? t("أدخل سعرًا أكبر من صفر.", "Enter a price greater than zero.") : undefined} onChange={(value) => setEdits((now) => ({ ...now, price: value }))} />
-            <Field id={`rec-days-${cohort.cohort_id}`} type="number" min={1} dir="ltr" label={t("مدة الوصول (أيام)", "Access (days)")} value={days} error={daysInvalid ? t("أدخل عدد أيام صحيحًا.", "Enter a whole number of days.") : undefined} onChange={(value) => setEdits((now) => ({ ...now, days: value }))} />
-            <Field id={`rec-title-${cohort.cohort_id}`} label={t("العنوان", "Title")} hint={t("فارغ = عنوان الدبلوم مع رقم الدفعة.", "Empty = the diploma's title with the cohort number.")} value={title} onChange={(value) => setEdits((now) => ({ ...now, title: value }))} />
+            <Field id={`rec-price-${cohort.cohort_id}`} type="number" min={0} step="0.01" dir="ltr" required label={t("السعر (USD)", "Price (USD)")} value={price} error={price !== "" && priceInvalid ? t("أدخل سعرًا أكبر من صفر.", "Enter a price greater than zero.") : undefined} onChange={(value) => edit({ ...edits, price: value })} />
+            <Field id={`rec-days-${cohort.cohort_id}`} type="number" min={1} dir="ltr" label={t("مدة الوصول (أيام)", "Access (days)")} value={days} error={daysInvalid ? t("أدخل عدد أيام صحيحًا.", "Enter a whole number of days.") : undefined} onChange={(value) => edit({ ...edits, days: value })} />
+            <Field id={`rec-title-${cohort.cohort_id}`} label={t("العنوان", "Title")} hint={t("فارغ = عنوان الدبلوم مع رقم الدفعة.", "Empty = the diploma's title with the cohort number.")} value={title} onChange={(value) => edit({ ...edits, title: value })} />
           </div>
           <div className="ma-cell-flex" style={{ gap: 8, flexWrap: "wrap", marginTop: 12 }}>
             <Button kind="primary" label={save.isPending ? t("جارٍ الحفظ…", "Saving…") : onSale ? t("حفظ التغييرات", "Save changes") : t("عرض للبيع", "Put on sale")} disabled={busy || priceInvalid || daysInvalid} onClick={() => save.mutate("published")} />
